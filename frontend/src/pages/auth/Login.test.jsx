@@ -11,6 +11,7 @@ vi.mock('../../api/auth', () => ({
   getProfile: vi.fn(),
   updateProfile: vi.fn(),
   changePassword: vi.fn(),
+  logout: vi.fn().mockResolvedValue({}),
 }));
 
 const axiosErr = (status, data) => ({ isAxiosError: true, response: { status, data } });
@@ -120,3 +121,35 @@ describe('Register formasi', () => {
     expect(authApi.login).toHaveBeenCalledWith('ali', 'abc12345!');
   });
 });
+
+describe('429 (throttle) xabari', () => {
+  const throttled = (retry) => ({
+    isAxiosError: true,
+    response: { status: 429, data: { detail: 'Request was throttled.', code: 'throttled' }, headers: retry ? { 'retry-after': retry } : {} },
+  });
+
+  it('Login: Retry-After bilan oвЂzbekcha xabar, forma qayta faol', async () => {
+    const user = userEvent.setup();
+    authApi.login.mockRejectedValue(throttled('42'));
+    renderApp('/login');
+    await user.type(await screen.findByLabelText(/^login/i), 'x');
+    await user.type(screen.getByLabelText(/^parol( \*)?$/i), 'y');
+    await user.click(screen.getByRole('button', { name: /^kirish$/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Juda ko'p urinish. 42 soniyadan keyin qayta urinib ko'ring.");
+    expect(screen.getByRole('button', { name: /^kirish$/i })).toBeEnabled();
+  });
+
+  it('Register: Retry-After siz umumiy xabar', async () => {
+    const user = userEvent.setup();
+    authApi.register.mockRejectedValue(throttled());
+    renderApp('/register');
+    await user.type(await screen.findByLabelText(/^login/i), 'ali');
+    await user.type(screen.getByLabelText(/^parol \*/i), 'abc12345!');
+    await user.type(screen.getByLabelText(/parolni takrorlang/i), 'abc12345!');
+    await user.click(screen.getByRole('button', { name: /ro'yxatdan o'tish/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Juda ko'p urinish. Birozdan keyin qayta urinib ko'ring.");
+  });
+});
+

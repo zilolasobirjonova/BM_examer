@@ -58,8 +58,17 @@ export function AuthProvider({ children }) {
 
   const register = useCallback((payload) => authApi.register(payload), []);
 
-  const logout = useCallback(() => {
-    // Backend'da token blacklist yo'q, shuning uchun faqat mijoz tomonda tozalaymiz.
+  const logout = useCallback(async () => {
+    // Avval serverda refresh tokenni bekor qilamiz (timeout 4s). Server xatosi / tarmoq uzilishi
+    // e'tiborga olinmaydi: foydalanuvchi har holda mijoz tomonda chiqadi.
+    const refresh = tokenStorage.getRefresh();
+    if (refresh) {
+      try {
+        await authApi.logout(refresh);
+      } catch {
+        /* ignore */
+      }
+    }
     tokenStorage.clear();
     setUser(null);
   }, []);

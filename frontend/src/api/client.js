@@ -34,7 +34,8 @@ function refreshAccessToken() {
       .then((res) => {
         const { access, refresh: newRefresh } = res.data || {};
         if (!access) throw new Error('Refresh javobida access yo‘q');
-        // Backend ROTATE_REFRESH_TOKENS yoqmagan (faqat access); yoqilsa yangi refresh ham saqlanadi.
+        // Refresh rotation: backend har safar YANGI refresh qaytaradi (eskisi bekor). Uni DARHOL saqlaymiz;
+        // parallel so'rovlar bitta promise'ni kutgani uchun eski refresh bilan ikkinchi so'rov ketmaydi.
         tokenStorage.setTokens({ access, ...(newRefresh ? { refresh: newRefresh } : {}) });
         return access;
       })

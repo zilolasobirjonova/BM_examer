@@ -127,3 +127,69 @@ describe('axios refresh interceptor', () => {
     expect(tokenStorage.getRefresh()).toBe('good-refresh');
   });
 });
+
+describe('refresh rotation', () => {
+  beforeEach(() => {
+    tokenStorage.clear();
+    tokenStorage.setTokens({ access: 'old-access', refresh: 'R1' });
+    setAuthFailureHandler(vi.fn());
+  });
+
+  it('refresh javobidagi YANGI refresh saqlanadi', async () => {
+    install(({ url, auth }) => {
+      if (url === '/auth/refresh/') return { status: 200, data: { access: 'A2', refresh: 'R2' } };
+      return auth === 'Bearer A2' ? { status: 200, data: {} } : { status: 401, data: {} };
+    });
+    await client.get('/x/');
+    expect(tokenStorage.getAccess()).toBe('A2');
+    expect(tokenStorage.getRefresh()).toBe('R2');
+  });
+
+  it('parallel 401 -> BITTA refresh (eski R1 bilan), keyin ikkinchi refresh yuborilmaydi', async () => {
+    let release;
+    const gate = new Promise((r) => {
+      release = r;
+    });
+    const calls = install(async ({ url, auth, data }) => {
+      if (url === '/auth/refresh/') {
+        await gate;
+        // Rotation: R1 faqat bir marta ishlaydi
+        return data.refresh === 'R1' ? { status: 200, data: { access: 'A2', refresh: 'R2' } } : { status: 401, data: {} };
+      }
+      return auth === 'Bearer A2' ? { status: 200, data: { url } } : { status: 401, data: {} };
+    });
+
+    const p = [client.get('/a/'), client.get('/b/'), client.get('/c/')];
+    await vi.waitFor(() => expect(calls.filter((c) => c.url !== '/auth/refresh/')).toHaveLength(3));
+    release();
+    await Promise.all(p);
+
+    const refreshes = calls.filter((c) => c.url === '/auth/refresh/');
+    expect(refreshes).toHaveLength(1);
+    expect(refreshes[0].data).toEqual({ refresh: 'R1' });
+    expect(tokenStorage.getRefresh()).toBe('R2');
+  });
+
+  it('refresh tugagandan keyin kelgan kech 401 (eski access bilan ketgan) yangi tokenni ishlatadi, ikkinchi refresh yo‘q', async () => {
+    let lateRelease;
+    const lateGate = new Promise((r) => {
+      lateRelease = r;
+    });
+    const calls = install(async ({ url, auth }) => {
+      if (url === '/auth/refresh/') return { status: 200, data: { access: 'A2', refresh: 'R2' } };
+      if (auth === 'Bearer A2') return { status: 200, data: { url } };
+      if (url === '/late/') await lateGate; // eski access bilan ketgan, javobi kech keladi
+      return { status: 401, data: {} };
+    });
+
+    const late = client.get('/late/');
+    await vi.waitFor(() => expect(calls.some((c) => c.url === '/late/')).toBe(true));
+    await client.get('/fast/'); // refresh sodir bo'ladi: R1 -> R2
+    lateRelease();
+    const res = await late;
+
+    expect(res.data.url).toBe('/late/');
+    expect(calls.filter((c) => c.url === '/auth/refresh/')).toHaveLength(1);
+    expect(tokenStorage.getRefresh()).toBe('R2');
+  });
+});

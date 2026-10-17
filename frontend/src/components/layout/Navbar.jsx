@@ -33,9 +33,9 @@ export default function Navbar({ onMenuClick, menuOpen = false, menuControls }) 
     };
   }, [open]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setOpen(false);
-    logout();
+    await logout();
     toast.success('Tizimdan chiqdingiz');
   };
 

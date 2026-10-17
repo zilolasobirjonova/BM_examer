@@ -1,4 +1,5 @@
 import client from './client';
+import tokenStorage from './tokenStorage';
 
 // Login/register: Authorization header yuborilmaydi va 401 da refresh urinilmaydi (skipAuth).
 export const login = (username, password) =>
@@ -11,5 +12,17 @@ export const getProfile = () => client.get('/auth/profile/').then((r) => r.data)
 // data — oddiy obyekt (JSON) yoki FormData (avatar yuklash uchun).
 export const updateProfile = (data) => client.put('/auth/profile/', data).then((r) => r.data);
 
+// Javob: {detail, access, refresh} — backend eski refresh tokenlarni bekor qiladi, shuning uchun
+// yangi juftlik DARHOL saqlanadi (aks holda keyingi refresh 401 beradi va foydalanuvchi chiqib ketadi).
 export const changePassword = (old_password, new_password) =>
-  client.post('/auth/change-password/', { old_password, new_password }).then((r) => r.data);
+  client.post('/auth/change-password/', { old_password, new_password }).then((r) => {
+    const { access, refresh } = r.data || {};
+    if (access || refresh) tokenStorage.setTokens({ ...(access ? { access } : {}), ...(refresh ? { refresh } : {}) });
+    return r.data;
+  });
+
+// Serverda refresh tokenni bekor qiladi (blacklist). Authorization yuborilmaydi (skipAuth): access
+// muddati o'tgan bo'lsa ham ishlaydi va 401 -> refresh loop bo'lmaydi. Qisqa timeout — logout osilib qolmasin.
+export const LOGOUT_TIMEOUT_MS = 4000;
+export const logout = (refresh) =>
+  client.post('/auth/logout/', { refresh }, { skipAuth: true, timeout: LOGOUT_TIMEOUT_MS }).then((r) => r.data);

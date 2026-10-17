@@ -15,8 +15,9 @@ export function makeAdapter(handler) {
       data: typeof config.data === 'string' ? JSON.parse(config.data) : config.data,
     };
     calls.push(call);
-    const { status = 200, data = {} } = await handler(call);
-    const response = { data, status, statusText: String(status), headers: {}, config, request: {} };
+    call.timeout = config.timeout;
+    const { status = 200, data = {}, headers = {} } = await handler(call);
+    const response = { data, status, statusText: String(status), headers, config, request: {} };
     if (status >= 200 && status < 300) return response;
     throw new AxiosError(`Request failed with status code ${status}`, 'ERR_BAD_REQUEST', config, {}, response);
   };

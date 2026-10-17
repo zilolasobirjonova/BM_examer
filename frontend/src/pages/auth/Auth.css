@@ -101,7 +101,7 @@
   flex-direction: column;
   gap: 2px;
   padding: 10px 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-md);
   background: var(--input-bg);
   transition: border-color var(--t-fast), background var(--t-fast), box-shadow var(--t-fast);
@@ -114,7 +114,7 @@
   color: var(--text-muted);
 }
 .role-option input:hover + .role-option__box {
-  border-color: var(--border-strong);
+  border-color: var(--text-faint);
 }
 .role-option input:checked + .role-option__box {
   border-color: var(--primary);

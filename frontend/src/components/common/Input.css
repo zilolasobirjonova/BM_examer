@@ -27,7 +27,7 @@
   font: inherit;
   color: var(--text);
   background: var(--input-bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-md);
   transition: border-color var(--t-fast), box-shadow var(--t-fast), background var(--t-fast);
 }
@@ -37,12 +37,12 @@
 }
 
 .field__input:hover {
-  border-color: var(--border-strong);
+  border-color: var(--text-faint);
 }
 
 .field__input:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--primary-text);
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 

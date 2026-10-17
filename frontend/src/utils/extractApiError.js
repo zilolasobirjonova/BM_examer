@@ -11,6 +11,22 @@ export const GENERIC_ERROR = "Kutilmagan xatolik yuz berdi. Qayta urinib ko'ring
 export const NETWORK_ERROR = "Serverga ulanib bo'lmadi. Internet aloqasini tekshiring.";
 export const TIMEOUT_ERROR = "Server javob bermadi. Keyinroq urinib ko'ring.";
 export const SERVER_ERROR = "Serverda xatolik yuz berdi. Keyinroq urinib ko'ring.";
+export const THROTTLE_ERROR = "Juda ko'p urinish. Birozdan keyin qayta urinib ko'ring.";
+
+export const throttleMessage = (seconds) =>
+  seconds > 0 ? `Juda ko'p urinish. ${seconds} soniyadan keyin qayta urinib ko'ring.` : THROTTLE_ERROR;
+
+/** Retry-After (soniya yoki HTTP sana) -> butun soniya; yaroqsiz bo'lsa null. */
+export function parseRetryAfter(headers, now = Date.now()) {
+  if (!headers) return null;
+  const raw = typeof headers.get === 'function' ? headers.get('retry-after') : (headers['retry-after'] ?? headers['Retry-After']);
+  if (raw == null || raw === '') return null;
+  const text = String(raw).trim();
+  if (/^\d+$/.test(text)) return Number(text);
+  const date = Date.parse(text);
+  if (Number.isNaN(date)) return null;
+  return Math.max(0, Math.ceil((date - now) / 1000));
+}
 
 function flatten(value) {
   if (value == null) return [];
@@ -31,7 +47,7 @@ function looksLikeHtml(text) {
  *   fieldErrors — faqat maydonga tegishli xatolar (`non_field_errors`/`detail` bu yerga tushmaydi).
  */
 export function parseApiError(error, fallback = GENERIC_ERROR) {
-  const result = { message: fallback, fieldErrors: {}, status: null, code: null };
+  const result = { message: fallback, fieldErrors: {}, status: null, code: null, retryAfter: null };
 
   if (!error) return result;
 
@@ -51,6 +67,14 @@ export function parseApiError(error, fallback = GENERIC_ERROR) {
 
   const { status, data } = response;
   result.status = status;
+
+  // Throttle: backend matni (ingliz tilida bo'lishi mumkin) o'rniga o'zbekcha xabar + kutish vaqti.
+  if (status === 429) {
+    result.retryAfter = parseRetryAfter(response.headers);
+    result.code = 'throttled';
+    result.message = throttleMessage(result.retryAfter);
+    return result;
+  }
 
   if (status >= 500) {
     result.message = SERVER_ERROR;
@@ -105,7 +129,7 @@ function statusFallback(status, fallback) {
     case 404:
       return "So'ralgan ma'lumot topilmadi.";
     case 429:
-      return "Juda ko'p so'rov yuborildi. Birozdan keyin urinib ko'ring.";
+      return THROTTLE_ERROR;
     default:
       return fallback;
   }

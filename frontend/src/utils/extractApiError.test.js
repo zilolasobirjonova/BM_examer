@@ -3,9 +3,11 @@ import {
   GENERIC_ERROR,
   NETWORK_ERROR,
   SERVER_ERROR,
+  THROTTLE_ERROR,
   TIMEOUT_ERROR,
   extractApiError,
   parseApiError,
+  parseRetryAfter,
 } from './extractApiError';
 
 const axiosErr = (status, data) => ({ isAxiosError: true, response: { status, data } });
@@ -65,3 +67,41 @@ describe('extractApiError', () => {
     expect(extractApiError(undefined, 'Maxsus')).toBe('Maxsus');
   });
 });
+
+describe('429 (throttle)', () => {
+  const err429 = (headers, data = { detail: 'Request was throttled.', code: 'throttled' }) => ({
+    isAxiosError: true,
+    response: { status: 429, data, headers },
+  });
+
+  it('Retry-After soniyasi xabarga qoвЂshiladi', () => {
+    const parsed = parseApiError(err429({ 'retry-after': '37' }));
+    expect(parsed.message).toBe("Juda ko'p urinish. 37 soniyadan keyin qayta urinib ko'ring.");
+    expect(parsed.retryAfter).toBe(37);
+    expect(parsed.status).toBe(429);
+    expect(parsed.code).toBe('throttled');
+  });
+
+  it('AxiosHeaders (get) va bosh harfli kalit ham oвЂqiladi', () => {
+    expect(extractApiError(err429({ get: (k) => (k === 'retry-after' ? '5' : null) }))).toMatch(/5 soniyadan/);
+    expect(extractApiError(err429({ 'Retry-After': '9' }))).toMatch(/9 soniyadan/);
+  });
+
+  it('Retry-After yoвЂq yoki yaroqsiz boвЂlsa umumiy xabar', () => {
+    expect(extractApiError(err429({}))).toBe(THROTTLE_ERROR);
+    expect(extractApiError(err429(undefined))).toBe(THROTTLE_ERROR);
+    expect(extractApiError(err429({ 'retry-after': 'abc' }))).toBe(THROTTLE_ERROR);
+    expect(parseApiError(err429({})).retryAfter).toBeNull();
+  });
+
+  it('backend matni (inglizcha) ishlatilmaydi, tanasiz 429 ham ishlaydi', () => {
+    expect(extractApiError(err429({ 'retry-after': '3' }, ''))).toMatch(/3 soniyadan/);
+    expect(extractApiError(err429({ 'retry-after': '3' }))).not.toMatch(/throttled/i);
+  });
+
+  it('Retry-After HTTP sana boвЂlsa soniyaga aylantiriladi', () => {
+    const now = Date.parse('2026-01-01T00:00:00Z');
+    expect(parseRetryAfter({ 'retry-after': 'Thu, 01 Jan 2026 00:00:30 GMT' }, now)).toBe(30);
+  });
+});
+
