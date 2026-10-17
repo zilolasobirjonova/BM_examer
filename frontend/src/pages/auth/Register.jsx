@@ -1,0 +1,186 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import AuthLayout from './AuthLayout';
+import Button from '../../components/common/Button';
+import Input from '../../components/common/Input';
+import useAuth from '../../hooks/useAuth';
+import useDocumentTitle from '../../hooks/useDocumentTitle';
+import { parseApiError } from '../../utils/extractApiError';
+
+const ROLE_OPTIONS = [
+  { value: 'student', title: "O'quvchi", hint: 'Testlarni yechadi' },
+  { value: 'teacher', title: "O'qituvchi", hint: 'Testlar yaratadi' },
+];
+
+const INITIAL = {
+  username: '',
+  first_name: '',
+  last_name: '',
+  email: '',
+  phone: '',
+  password: '',
+  password2: '',
+  role: 'student',
+};
+
+export default function Register() {
+  useDocumentTitle("Ro'yxatdan o'tish");
+  const { register, login } = useAuth();
+  const navigate = useNavigate();
+  const [form, setForm] = useState(INITIAL);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const onChange = (e) => {
+    const { name, value } = e.target;
+    setForm((f) => ({ ...f, [name]: value }));
+    if (fieldErrors[name]) setFieldErrors((errs) => ({ ...errs, [name]: undefined }));
+  };
+
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    const errors = {};
+    if (!form.username.trim()) errors.username = 'Login kiritilishi shart.';
+    if (!form.password) errors.password = 'Parol kiritilishi shart.';
+    else if (form.password !== form.password2) errors.password2 = 'Parollar mos kelmadi.';
+    setFieldErrors(errors);
+    setFormError('');
+    if (Object.keys(errors).length) return;
+
+    const payload = { username: form.username.trim(), password: form.password, role: form.role };
+    for (const key of ['first_name', 'last_name', 'email', 'phone']) {
+      if (form[key].trim()) payload[key] = form[key].trim();
+    }
+
+    setSubmitting(true);
+    try {
+      await register(payload);
+    } catch (err) {
+      const parsed = parseApiError(err);
+      setFieldErrors(parsed.fieldErrors);
+      setFormError(Object.keys(parsed.fieldErrors).length ? 'Maydonlardagi xatolarni tuzating.' : parsed.message);
+      setSubmitting(false);
+      return;
+    }
+
+    // Ro'yxatdan o'tdi -> avtomatik kirish. Muvaffaqiyatda PublicOnlyRoute rolga mos panelga yo'naltiradi.
+    try {
+      await login(payload.username, payload.password);
+      toast.success("Ro'yxatdan o'tdingiz. Xush kelibsiz!");
+    } catch {
+      toast.success("Ro'yxatdan o'tdingiz. Endi tizimga kiring.");
+      navigate('/login', { replace: true });
+    }
+  };
+
+  return (
+    <AuthLayout
+      title="Ro'yxatdan o'tish"
+      subtitle="Yangi hisob yarating"
+      footer={
+        <>
+          Hisobingiz bormi? <Link to="/login">Kirish</Link>
+        </>
+      }
+    >
+      <form className="auth-form" onSubmit={onSubmit} noValidate>
+        {formError && (
+          <p className="form-alert" role="alert">
+            {formError}
+          </p>
+        )}
+
+        <fieldset className="role-picker">
+          <legend>Men —</legend>
+          <div className="role-picker__options">
+            {ROLE_OPTIONS.map((opt) => (
+              <label key={opt.value} className="role-option">
+                <input type="radio" name="role" value={opt.value} checked={form.role === opt.value} onChange={onChange} />
+                <span className="role-option__box">
+                  <strong>{opt.title}</strong>
+                  <span>{opt.hint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          {fieldErrors.role && (
+            <p className="field__error" role="alert">
+              {fieldErrors.role}
+            </p>
+          )}
+        </fieldset>
+
+        <Input
+          label="Login"
+          name="username"
+          autoComplete="username"
+          required
+          value={form.username}
+          onChange={onChange}
+          error={fieldErrors.username}
+        />
+        <div className="auth-form__row">
+          <Input
+            label="Ism"
+            name="first_name"
+            autoComplete="given-name"
+            value={form.first_name}
+            onChange={onChange}
+            error={fieldErrors.first_name}
+          />
+          <Input
+            label="Familiya"
+            name="last_name"
+            autoComplete="family-name"
+            value={form.last_name}
+            onChange={onChange}
+            error={fieldErrors.last_name}
+          />
+        </div>
+        <Input
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          value={form.email}
+          onChange={onChange}
+          error={fieldErrors.email}
+        />
+        <Input
+          label="Telefon"
+          name="phone"
+          type="tel"
+          autoComplete="tel"
+          value={form.phone}
+          onChange={onChange}
+          error={fieldErrors.phone}
+        />
+        <Input
+          label="Parol"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          required
+          value={form.password}
+          onChange={onChange}
+          error={fieldErrors.password}
+        />
+        <Input
+          label="Parolni takrorlang"
+          name="password2"
+          type="password"
+          autoComplete="new-password"
+          required
+          value={form.password2}
+          onChange={onChange}
+          error={fieldErrors.password2}
+        />
+        <Button type="submit" size="lg" fullWidth loading={submitting}>
+          Ro&apos;yxatdan o&apos;tish
+        </Button>
+      </form>
+    </AuthLayout>
+  );
+}

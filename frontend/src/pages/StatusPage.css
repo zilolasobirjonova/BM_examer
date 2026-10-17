@@ -1,0 +1,34 @@
+.status-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 56px 16px;
+}
+.status-page--standalone {
+  min-height: 100vh;
+  justify-content: center;
+}
+.status-page h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.status-page__code {
+  margin: 0;
+  font-size: clamp(4rem, 18vw, 7rem);
+  font-weight: 800;
+  line-height: 1;
+  background: var(--gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.status-page__text {
+  margin: 0 0 12px;
+  max-width: 420px;
+  color: var(--text-muted);
+}
+.status-page .btn {
+  text-decoration: none;
+}

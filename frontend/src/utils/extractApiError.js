@@ -1,0 +1,117 @@
+// Backend xato formatlarini insoniy matnga aylantiradi.
+//
+// Qo'llab-quvvatlanadigan shakllar:
+//   {detail: "...", code: "..."}          (ApiError, simplejwt)
+//   {field: ["xato", ...], ...}           (DRF maydon xatolari)
+//   {non_field_errors: ["..."]}
+//   ["xato", ...] yoki "matn"
+//   javob yo'q (tarmoq / timeout), 5xx (HTML bo'lishi mumkin)
+
+export const GENERIC_ERROR = "Kutilmagan xatolik yuz berdi. Qayta urinib ko'ring.";
+export const NETWORK_ERROR = "Serverga ulanib bo'lmadi. Internet aloqasini tekshiring.";
+export const TIMEOUT_ERROR = "Server javob bermadi. Keyinroq urinib ko'ring.";
+export const SERVER_ERROR = "Serverda xatolik yuz berdi. Keyinroq urinib ko'ring.";
+
+function flatten(value) {
+  if (value == null) return [];
+  if (typeof value === 'string') return [value];
+  if (typeof value === 'number' || typeof value === 'boolean') return [String(value)];
+  if (Array.isArray(value)) return value.flatMap(flatten);
+  if (typeof value === 'object') return Object.values(value).flatMap(flatten);
+  return [];
+}
+
+function looksLikeHtml(text) {
+  return /^\s*<(!doctype|html|head|body)/i.test(text);
+}
+
+/**
+ * Xatoni tahlil qiladi.
+ * @returns {{message: string, fieldErrors: Record<string,string>, status: number|null, code: string|null}}
+ *   fieldErrors — faqat maydonga tegishli xatolar (`non_field_errors`/`detail` bu yerga tushmaydi).
+ */
+export function parseApiError(error, fallback = GENERIC_ERROR) {
+  const result = { message: fallback, fieldErrors: {}, status: null, code: null };
+
+  if (!error) return result;
+
+  // Axios bo'lmagan oddiy Error
+  const isAxios = Boolean(error.isAxiosError || error.response || error.request);
+  if (!isAxios) {
+    if (typeof error === 'string') result.message = error;
+    else if (error.message) result.message = error.message;
+    return result;
+  }
+
+  const response = error.response;
+  if (!response) {
+    result.message = error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT' ? TIMEOUT_ERROR : NETWORK_ERROR;
+    return result;
+  }
+
+  const { status, data } = response;
+  result.status = status;
+
+  if (status >= 500) {
+    result.message = SERVER_ERROR;
+    return result;
+  }
+
+  if (typeof data === 'string') {
+    if (data.trim() && !looksLikeHtml(data)) result.message = data.trim();
+    else result.message = statusFallback(status, fallback);
+    return result;
+  }
+
+  if (Array.isArray(data)) {
+    const msgs = flatten(data);
+    result.message = msgs.length ? msgs.join(' ') : statusFallback(status, fallback);
+    return result;
+  }
+
+  if (data && typeof data === 'object') {
+    if (typeof data.code === 'string') result.code = data.code;
+
+    const general = [...flatten(data.detail), ...flatten(data.non_field_errors)];
+    const fieldErrors = {};
+    for (const [key, val] of Object.entries(data)) {
+      if (key === 'detail' || key === 'code' || key === 'non_field_errors' || key === 'messages') continue;
+      const msgs = flatten(val);
+      if (msgs.length) fieldErrors[key] = msgs.join(' ');
+    }
+    result.fieldErrors = fieldErrors;
+
+    if (general.length) {
+      result.message = general.join(' ');
+    } else if (Object.keys(fieldErrors).length) {
+      const [firstKey, firstMsg] = Object.entries(fieldErrors)[0];
+      result.message = firstKey ? `${firstKey}: ${firstMsg}` : firstMsg;
+    } else {
+      result.message = statusFallback(status, fallback);
+    }
+    return result;
+  }
+
+  result.message = statusFallback(status, fallback);
+  return result;
+}
+
+function statusFallback(status, fallback) {
+  switch (status) {
+    case 401:
+      return 'Sessiya muddati tugagan. Qaytadan kiring.';
+    case 403:
+      return "Bu amal uchun ruxsatingiz yo'q.";
+    case 404:
+      return "So'ralgan ma'lumot topilmadi.";
+    case 429:
+      return "Juda ko'p so'rov yuborildi. Birozdan keyin urinib ko'ring.";
+    default:
+      return fallback;
+  }
+}
+
+/** Faqat insoniy xabar matni. */
+export function extractApiError(error, fallback = GENERIC_ERROR) {
+  return parseApiError(error, fallback).message;
+}

@@ -1,0 +1,60 @@
+import { useEffect } from 'react';
+import { NavLink } from 'react-router-dom';
+import { FiX } from 'react-icons/fi';
+import useAuth from '../../hooks/useAuth';
+import { NAV_ITEMS } from './navItems';
+import './Sidebar.css';
+
+export default function Sidebar({ open, onClose, id }) {
+  const { user } = useAuth();
+  const items = NAV_ITEMS[user?.role] || [];
+
+  // Mobil drawer ochiq bo'lganda Esc yopadi.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  return (
+    <>
+      <div className={`sidebar-overlay ${open ? 'is-open' : ''}`} onClick={onClose} aria-hidden="true" />
+      <aside id={id} className={`sidebar ${open ? 'is-open' : ''}`} aria-label="Asosiy menyu">
+        <button type="button" className="icon-btn sidebar__close" onClick={onClose} aria-label="Menyuni yopish">
+          <FiX aria-hidden="true" />
+        </button>
+        <nav>
+          <ul className="sidebar__list">
+            {items.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.label}>
+                  {item.to ? (
+                    <NavLink
+                      to={item.to}
+                      end={item.end}
+                      onClick={onClose}
+                      className={({ isActive }) => `sidebar__link ${isActive ? 'is-active' : ''}`}
+                    >
+                      <Icon aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  ) : (
+                    <span className="sidebar__link is-disabled" aria-disabled="true">
+                      <Icon aria-hidden="true" />
+                      <span>{item.label}</span>
+                      <small className="sidebar__soon">{item.soon}</small>
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </aside>
+    </>
+  );
+}

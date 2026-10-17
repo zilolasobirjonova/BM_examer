@@ -1,0 +1,41 @@
+.timer {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: 0.02em;
+  transition: color var(--t-fast), border-color var(--t-fast), background var(--t-fast);
+}
+
+.timer--ok {
+  color: var(--text);
+}
+
+.timer--warning {
+  color: var(--danger-text);
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  animation: timer-pulse 1s ease-in-out infinite;
+}
+
+.timer--expired {
+  color: var(--danger-text);
+  border-color: var(--danger);
+}
+
+@keyframes timer-pulse {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 25%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timer--warning {
+    animation: none;
+  }
+}

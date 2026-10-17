@@ -1,0 +1,34 @@
+import { useCallback, useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import Navbar from './Navbar';
+import Sidebar from './Sidebar';
+import Footer from './Footer';
+import './AppLayout.css';
+
+const SIDEBAR_ID = 'app-sidebar';
+
+export default function AppLayout() {
+  const { pathname } = useLocation();
+  // Menyu qaysi sahifada ochilganini saqlaymiz: sahifa almashsa avtomatik "yopiq" hisoblanadi.
+  const [openedAt, setOpenedAt] = useState(null);
+  const sidebarOpen = openedAt === pathname;
+  const closeSidebar = useCallback(() => setOpenedAt(null), []);
+
+  return (
+    <div className="app-shell">
+      <a href="#main-content" className="skip-link">
+        Asosiy kontentga o&apos;tish
+      </a>
+      <Navbar onMenuClick={() => setOpenedAt(sidebarOpen ? null : pathname)} menuOpen={sidebarOpen} menuControls={SIDEBAR_ID} />
+      <Sidebar id={SIDEBAR_ID} open={sidebarOpen} onClose={closeSidebar} />
+      <div className="app-main">
+        <main id="main-content" className="app-content" tabIndex={-1}>
+          <div className="page-transition" key={pathname}>
+            <Outlet />
+          </div>
+        </main>
+        <Footer />
+      </div>
+    </div>
+  );
+}
