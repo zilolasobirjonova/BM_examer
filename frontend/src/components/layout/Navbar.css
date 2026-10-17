@@ -108,18 +108,6 @@
   color: var(--text-muted);
 }
 
-.avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--gradient);
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.85rem;
-}
 
 .user-menu__panel {
   position: absolute;
@@ -159,6 +147,9 @@
   font: inherit;
   cursor: pointer;
   text-align: left;
+}
+.user-menu__item {
+  text-decoration: none;
 }
 .user-menu__item:hover {
   background: var(--surface-hover);

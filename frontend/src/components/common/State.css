@@ -1,0 +1,40 @@
+.state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 20px;
+  text-align: center;
+}
+.state-box--compact {
+  padding: 24px 16px;
+}
+
+.state-box__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--primary-text);
+  font-size: 1.6rem;
+}
+.state-box--error .state-box__icon {
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  color: var(--danger-text);
+}
+
+.state-box .state-box__title {
+  margin: 4px 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.state-box .state-box__desc {
+  margin: 0 0 6px;
+  max-width: 46ch;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}

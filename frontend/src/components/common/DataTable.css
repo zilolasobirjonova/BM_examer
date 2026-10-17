@@ -1,0 +1,107 @@
+.data-table {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.data-table__scroll {
+  position: relative; /* sr-only elementlar shu hudud ichida qirqilsin (sahifa scrolli paydo bo'lmasin) */
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  box-shadow: var(--shadow-sm);
+  -webkit-overflow-scrolling: touch;
+}
+
+.data-table.is-refreshing .data-table__table {
+  opacity: 0.55;
+  transition: opacity var(--t-fast);
+}
+
+.data-table__table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.data-table__table th,
+.data-table__table td {
+  padding: 12px 14px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+
+.data-table__table th {
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.data-table__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.data-table__table tbody tr:hover {
+  background: var(--surface);
+}
+.data-table__table tr.is-clickable {
+  cursor: pointer;
+}
+
+.data-table__table td {
+  white-space: nowrap;
+}
+.data-table__table td.wrap {
+  min-width: 180px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.data-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.data-table__sort:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.data-table__sort-idle {
+  opacity: 0.6;
+}
+.data-table th[aria-sort='ascending'],
+.data-table th[aria-sort='descending'] {
+  color: var(--primary-text);
+}
+
+.data-table .num,
+.data-table__table .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.data-table__table th.is-num {
+  text-align: right;
+}
+
+.data-table__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}

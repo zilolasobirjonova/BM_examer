@@ -1,0 +1,52 @@
+.field__select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 38px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.field__select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.field__select option {
+  background: var(--surface-solid);
+  color: var(--text);
+}
+.field__select-icon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.field__textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.checkbox__input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+.checkbox__input:disabled {
+  cursor: not-allowed;
+}
+.checkbox__label {
+  font-weight: 600;
+  cursor: pointer;
+}
+.checkbox .field__hint {
+  margin-top: 2px;
+}

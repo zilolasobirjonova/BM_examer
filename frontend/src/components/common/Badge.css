@@ -1,0 +1,37 @@
+.ui-badge {
+  --badge-color: var(--text-muted);
+  --badge-base: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--badge-base) 40%, transparent);
+  background: color-mix(in srgb, var(--badge-base) 16%, transparent);
+  color: var(--badge-color);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.ui-badge--primary {
+  --badge-base: var(--primary);
+  --badge-color: var(--primary-text);
+}
+.ui-badge--success {
+  --badge-base: var(--success);
+  --badge-color: var(--success-text);
+}
+.ui-badge--warning {
+  --badge-base: var(--warning);
+  --badge-color: var(--warning-text);
+}
+.ui-badge--danger {
+  --badge-base: var(--danger);
+  --badge-color: var(--danger-text);
+}
+.ui-badge--info {
+  --badge-base: var(--info);
+  --badge-color: var(--info-text);
+}

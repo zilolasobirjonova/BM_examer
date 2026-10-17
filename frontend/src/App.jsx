@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import AppLayout from './components/layout/AppLayout';
@@ -7,12 +8,19 @@ import RoleRoute from './components/routing/RoleRoute';
 import HomeRedirect from './components/routing/HomeRedirect';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
-import AdminDashboard from './pages/admin/AdminDashboard';
 import TeacherDashboard from './pages/teacher/TeacherDashboard';
 import StudentDashboard from './pages/student/StudentDashboard';
 import NotFound from './pages/NotFound';
 import useTheme from './hooks/useTheme';
 import { ROLES } from './utils/roles';
+
+// Admin sahifalari (recharts, KaTeX) va profil faqat kerak bo'lganda yuklanadi — boshlang'ich bundle kichik qoladi.
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
+const AdminSubjects = lazy(() => import('./pages/admin/AdminSubjects'));
+const AdminTests = lazy(() => import('./pages/admin/AdminTests'));
+const AdminTestDetail = lazy(() => import('./pages/admin/AdminTestDetail'));
+const Profile = lazy(() => import('./pages/Profile'));
 
 export default function App() {
   const { isDark } = useTheme();
@@ -32,8 +40,14 @@ export default function App() {
             <Route element={<RoleRoute roles={[ROLES.ADMIN]} />}>
               <Route path="admin">
                 <Route index element={<AdminDashboard />} />
+                <Route path="users" element={<AdminUsers />} />
+                <Route path="subjects" element={<AdminSubjects />} />
+                <Route path="tests" element={<AdminTests />} />
+                <Route path="tests/:id" element={<AdminTestDetail />} />
               </Route>
             </Route>
+
+            <Route path="profile" element={<Profile />} />
 
             <Route element={<RoleRoute roles={[ROLES.TEACHER]} />}>
               <Route path="teacher">

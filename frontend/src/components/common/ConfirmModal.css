@@ -1,0 +1,21 @@
+.confirm-modal__body {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.confirm-modal__body p {
+  margin: 0 0 8px;
+}
+.confirm-modal__body strong {
+  color: var(--text);
+}
+
+.confirm-modal__error {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger-text);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}

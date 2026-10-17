@@ -16,6 +16,15 @@ if (!window.matchMedia) {
   });
 }
 
+// jsdom'da ResizeObserver yo'q (recharts ResponsiveContainer ishlatadi).
+if (!window.ResizeObserver) {
+  window.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
+
 afterEach(() => {
   cleanup();
   try {

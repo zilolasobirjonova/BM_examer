@@ -1,0 +1,41 @@
+.search-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.search-input__icon {
+  position: absolute;
+  left: 13px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.search-input .search-input__field {
+  padding-left: 38px;
+  padding-right: 42px;
+}
+/* Brauzerning o'z "x" tugmasini yashiramiz: o'zimizniki ko'rinadi va klaviatura bilan ishlaydi */
+.search-input__field::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-input__clear {
+  position: absolute;
+  right: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.search-input__clear:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}

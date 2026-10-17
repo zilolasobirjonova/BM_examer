@@ -1,4 +1,4 @@
-# BM Examer — Frontend (Bosqich 3)
+# BM Examer — Frontend (Bosqich 4)
 
 React 18 + Vite (JavaScript). Dev server: http://localhost:5173 (port band bo'lsa ishga tushmaydi — `strictPort`).
 
@@ -29,3 +29,24 @@ npm run build | npm run lint | npm test
 - **Avtomatik testlar:** `src/test/a11y.test.jsx` (axe-core + jsdom): Login, Register, 404, AppLayout (Navbar/Sidebar/Footer, 3 rol), ochiq foydalanuvchi menyusi, ochiq mobil drawer, Modal. jsdom'da `color-contrast` ISHLAMAYDI (u o'chirilgan) — kontrast faqat brauzerda tekshiriladi. Dashboard sahifalari backend'siz brauzerda tekshirilmagan.
 - **Qo'lda topilgan kontrast kamchiliklari (axe ushlamaydi):** `--text-faint` AA dan past edi (dark 3.9-4.4, light 2.8-3.5) — placeholder va Footer'da ishlatiladi; `Input`/role tanlash chegarasi 1.3-1.45:1 edi (WCAG 1.4.11 uchun 3:1) — yangi `--control-border` tokeni; input fokus chegarasi `--primary-text` ga o'zgartirildi.
 - Cheklov: `Modal` `title` siz ishlatilmasin (`aria-dialog-name`), test shuni qayd etadi.
+
+## Bosqich 4: Admin panel + Profil
+
+**Marshrutlar** (hammasi `ProtectedRoute` + `AppLayout` ichida, admin yo'llari `RoleRoute` bilan — teacher/student 403 ko'radi, API chaqirilmaydi): `/admin` (dashboard + statistika), `/admin/users`, `/admin/subjects`, `/admin/tests`, `/admin/tests/:id` (faqat o'qish), `/profile` (barcha rollar; Navbar menyusida "Profil"). Admin sahifalari va Profil `React.lazy` bilan yuklanadi (recharts asosiy bundle'ga kirmaydi).
+
+**Qarorlar**
+- **Tizim statistikasi** alohida sahifa emas, `/admin` dashboard ichida (KPI kartalar + 4 grafik). Sidebar'dagi "Statistika" o'chirildi (bitta ma'lumot — ikki joy bo'lmasin).
+- **So'rovlar:** `hooks/useAsync` — `AbortController` (cleanup'da abort) + natija faqat hozirgi so'rov identifikatoriga mos bo'lsa qabul qilinadi (eski javob yangisini bosmaydi). Yuklanayotganda eski ma'lumot saqlanadi (jadval miltillamaydi). Xato `parseApiError` bilan (status/code/fieldErrors). `src/api/{users,subjects,tests,results}.js` — `(params, {signal})`.
+- **Filtr/sahifa holati** komponent state'ida (URL'da emas): oddiyroq; minus — tafsilotdan qaytganda filtrlar tiklanmaydi. Har qanday filtr o'zgarsa 1-sahifaga qaytadi; mavjud bo'lmagan sahifa (404) "Qayta urinish" bilan 1-sahifaga qaytaradi; oxirgi sahifadagi yagona yozuv o'chirilsa oldingi sahifaga o'tadi.
+- **Jadval** (`DataTable`): mobil/tor ekranda sahifa emas, jadvalning o'zi gorizontal scroll bo'ladi (`role=region` + `tabindex=0` + nom — klaviatura bilan scroll). `aria-sort` sortable ustunlarda; sarlavha — `<button>`. Sabab: kartalarga aylantirish tartiblash tugmalarini yo'qotardi.
+- **Grafiklar** (`components/charts`, Recharts 3.10.1 — aniq versiya): `<figure>/<figcaption>`, grafik `role=img` + `aria-label` (barcha qiymatlar matnda), "Jadval ko'rinishi" tugmasi (`aria-pressed`), legendda nom+qiymat+foiz (rangga tayanmaydi), ranglar CSS tokenlari `--chart-1..6` (dark/light alohida, >=3:1), `prefers-reduced-motion` da animatsiya o'chiq, `accessibilityLayer={false}` va `Pie rootTabIndex={-1}` (aks holda grafik ichida ortiqcha Tab to'xtash joyi paydo bo'ladi — brauzer axe'si `aria-hidden-focus` topgan).
+- **O'chirish:** foydalanuvchini o'chirish oynasi CASCADE oqibatini aytadi; o'zi uchun "O'chirish" tugmasi `disabled`, o'z roli/faolligi formada `disabled` va payload'ga kirmaydi. Fan o'chirishda 409 `subject_in_use` xabari oyna ichida (`role=alert`).
+- **Profil:** avatar tur/hajmi (JPEG/PNG/GIF/WEBP, 5 MB) yuklashdan oldin tekshiriladi (`utils/avatar.js`); fayl bo'lsa `multipart`, bo'lmasa JSON. "Rasmni olib tashlash" — `{avatar: null}`. Parol o'zgarganda `changePassword` yangi tokenlarni saqlaydi (eski refresh 401 — brauzerda tekshirilgan). `AuthContext.setUser` bilan Navbar yangilanadi.
+- **Modal:** boshlang'ich fokus endi tanadagi birinchi forma maydoniga (`[data-autofocus]` ustuvor); `<header>/<footer>` o'rniga `<div>` (dialog ichida `banner`/`contentinfo` landmark paydo bo'lib, axe `landmark-no-duplicate-*` berardi).
+- **Danger tugma:** oq matn dark temada `--danger` (#ef4444) da 3.76:1 edi — yangi `--danger-solid` (#dc2626, 4.83:1).
+
+**Qayta ishlatiladigan komponentlar** (`components/common`): Avatar, Badge, Checkbox, ConfirmModal, DataTable, EmptyState, ErrorState, PageHeader, Pagination, SearchInput (debounce 300ms), Select, Skeleton, StatCard, Textarea. Test yordamchilari: `src/test/renderPage.jsx` (`renderPage`, `deferred`, `apiError`, `page`).
+
+**Testlar:** `jsdom` da `ResizeObserver` stub (`setup.js`); admin sahifalari lazy bo'lgani uchun `routing`/`a11y` testlarida birinchi yuklashga uzunroq `findBy` timeout, global `testTimeout` 20s.
+
+**Brauzer a11y (axe 4.11.1, dark+light, 1024 va 375px):** `/admin`, `/admin/users`, `/admin/subjects`, `/admin/tests`, `/admin/tests/:id`, `/profile`, shuningdek tahrirlash/o'chirish/fan-formasi modallari — 0 violation. Gradient/shaffof fon sababli `color-contrast` axe'da "incomplete" bo'ladi, shuning uchun alohida qo'lda hisoblash skripti ishlatilgan: har matn elementi uchun rang eng yomon fon (dark #2a3a8a, light #cfd5f5) ustiga qo'yilib, gradient tugmalar uchun ikkala chegara rang (#2563eb, #7c3aed) bilan solishtirilgan (>=4.5:1, katta matn >=3:1). Bu usul topgan kamchilik: `btn--danger` (yuqorida). Cheklov: skript yaqinlashtirish (haqiqiy piksel emas).

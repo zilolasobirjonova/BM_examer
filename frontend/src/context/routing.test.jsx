@@ -14,6 +14,13 @@ vi.mock('../api/auth', () => ({
   logout: vi.fn().mockResolvedValue({}),
 }));
 
+// Admin dashboard statistikasi: bu testlar faqat yo'naltirishni tekshiradi, shuning uchun hech qachon tugamaydigan so'rov.
+vi.mock('../api/users', () => ({ getUserStats: vi.fn(() => new Promise(() => {})) }));
+vi.mock('../api/results', () => ({ getResultsStats: vi.fn(() => new Promise(() => {})) }));
+
+// Admin sahifalari lazy yuklanadi (recharts) — birinchi yuklash jsdom'da sekinroq.
+const SLOW = { timeout: 15000 };
+
 beforeEach(() => {
   vi.clearAllMocks();
   tokenStorage.clear();
@@ -78,7 +85,7 @@ describe('RoleRoute', () => {
     authApi.getProfile.mockResolvedValue(makeUser('admin'));
 
     renderApp('/admin');
-    expect(await screen.findByRole('heading', { name: 'Admin panel' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Admin panel' }, SLOW)).toBeInTheDocument();
   });
 
   it('noma‘lum yo‘l — 404', async () => {
@@ -109,7 +116,7 @@ describe('login / logout oqimi', () => {
     await user.type(screen.getByLabelText(/^parol( \*)?$/i), 'secret-pass');
     await user.click(screen.getByRole('button', { name: /^kirish$/i }));
 
-    expect(await screen.findByRole('heading', { name: 'Admin panel' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Admin panel' }, SLOW)).toBeInTheDocument();
     expect(authApi.login).toHaveBeenCalledWith('admin1', 'secret-pass');
     expect(tokenStorage.getAccess()).toBe('A1');
     expect(tokenStorage.getRefresh()).toBe('R1');

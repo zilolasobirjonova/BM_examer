@@ -1,13 +1,13 @@
 import { FiGrid, FiUsers, FiBookOpen, FiClipboard, FiBarChart2, FiEdit3, FiList, FiAward, FiPlayCircle } from 'react-icons/fi';
 
-// Hozircha faqat dashboard sahifalari bor; qolganlari keyingi bosqichlarda yoqiladi (disabled).
+// Admin: Bosqich 4 da tayyor. Teacher/student: keyingi bosqichlarda yoqiladi (soon = o'chirilgan link).
+// Tizim statistikasi alohida sahifa emas, /admin dashboard ichida.
 export const NAV_ITEMS = {
   admin: [
     { to: '/admin', label: 'Bosh sahifa', icon: FiGrid, end: true },
-    { label: 'Foydalanuvchilar', icon: FiUsers, soon: 'Bosqich 4' },
-    { label: 'Fanlar', icon: FiBookOpen, soon: 'Bosqich 4' },
-    { label: 'Testlar', icon: FiClipboard, soon: 'Bosqich 4' },
-    { label: 'Statistika', icon: FiBarChart2, soon: 'Bosqich 4' },
+    { to: '/admin/users', label: 'Foydalanuvchilar', icon: FiUsers },
+    { to: '/admin/subjects', label: 'Fanlar', icon: FiBookOpen },
+    { to: '/admin/tests', label: 'Testlar', icon: FiClipboard },
   ],
   teacher: [
     { to: '/teacher', label: 'Bosh sahifa', icon: FiGrid, end: true },

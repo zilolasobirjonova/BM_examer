@@ -19,6 +19,9 @@ vi.mock('../api/auth', () => ({
   logout: vi.fn().mockResolvedValue({}),
 }));
 
+vi.mock('../api/users', () => ({ getUserStats: vi.fn(() => new Promise(() => {})) }));
+vi.mock('../api/results', () => ({ getResultsStats: vi.fn(() => new Promise(() => {})) }));
+
 async function expectNoViolations(container, opts) {
   const violations = await axeViolations(container, opts);
   expect(violations, formatViolations(violations)).toEqual([]);
@@ -66,7 +69,7 @@ describe('a11y (axe-core, jsdom; kontrastsiz)', () => {
       tokenStorage.setTokens({ access: 'a', refresh: 'r' });
       authApi.getProfile.mockResolvedValue(makeUser(role));
       const { container } = renderApp(`/${role}`);
-      await screen.findByRole('heading', { name: heading });
+      await screen.findByRole('heading', { name: heading }, { timeout: 15000 });
       // testing-library <main> ichidagi <header> ni ham 'banner' deb hisoblaydi, shuning uchun to'g'ridan-to'g'ri tekshiramiz.
       expect(container.querySelector('body > div header.navbar, header.navbar')).toBeInTheDocument();
       expect(screen.getByRole('main')).toBeInTheDocument();

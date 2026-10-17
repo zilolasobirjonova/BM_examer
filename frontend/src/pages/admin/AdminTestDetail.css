@@ -1,0 +1,136 @@
+.detail-card h2 {
+  margin-bottom: 8px;
+}
+.detail-card .detail-desc {
+  margin: 0 0 14px;
+  overflow-wrap: anywhere;
+}
+
+.detail-dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px 24px;
+  margin: 0;
+}
+.detail-dl__row {
+  min-width: 0;
+}
+.detail-dl dt {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+.detail-dl dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.count-chip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.question-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: q var(--q-start, 0);
+}
+.question-list > .question {
+  counter-increment: q;
+  position: relative;
+  padding-left: 22px;
+}
+.question-list > .question:hover {
+  transform: none;
+}
+
+.question__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.question__meta::before {
+  content: counter(q) '.';
+  margin-right: 4px;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.question__points {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.question__text {
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.question__image {
+  display: block;
+  max-width: min(100%, 420px);
+  margin: 0 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.choice.is-correct {
+  border-color: color-mix(in srgb, var(--success) 60%, transparent);
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+}
+.choice__mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--control-border);
+  border-radius: 50%;
+  font-size: 0.85rem;
+}
+.choice.is-correct .choice__mark {
+  border-color: var(--success-text);
+  color: var(--success-text);
+}
+.choice__text {
+  flex: 1;
+  min-width: 0;
+}
+.choice__tag {
+  flex: none;
+  color: var(--success-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+}

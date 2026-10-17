@@ -34,7 +34,13 @@ export default function Modal({
 
     const previouslyFocused = document.activeElement;
     const dialog = dialogRef.current;
-    const first = dialog?.querySelector(FOCUSABLE);
+    // Boshlang'ich fokus: [data-autofocus] -> tanasidagi birinchi forma maydoni -> birinchi fokuslanadigan element.
+    const first =
+      dialog?.querySelector('[data-autofocus]') ||
+      dialog?.querySelector(
+        '.modal__body input:not([disabled]), .modal__body select:not([disabled]), .modal__body textarea:not([disabled])',
+      ) ||
+      dialog?.querySelector(FOCUSABLE);
     (first || dialog)?.focus();
 
     const prevOverflow = document.body.style.overflow;
@@ -90,7 +96,7 @@ export default function Modal({
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
       >
-        <header className="modal__header">
+        <div className="modal__header">
           {title && (
             <h2 id={titleId} className="modal__title">
               {title}
@@ -99,9 +105,9 @@ export default function Modal({
           <button type="button" className="modal__close" onClick={() => onClose?.()} aria-label="Yopish">
             <FiX aria-hidden="true" />
           </button>
-        </header>
+        </div>
         <div className="modal__body">{children}</div>
-        {footer && <footer className="modal__footer">{footer}</footer>}
+        {footer && <div className="modal__footer">{footer}</div>}
       </div>
     </div>,
     document.body,

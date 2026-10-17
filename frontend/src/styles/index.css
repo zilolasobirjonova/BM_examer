@@ -25,8 +25,23 @@
   --primary-text: #a5b4fc;
   --focus-ring: rgba(99, 102, 241, 0.4);
   --danger: #ef4444;
+  --danger-solid: #dc2626;
   --danger-text: #fca5a5;
   --success: #22c55e;
+  --success-text: #86efac;
+  --warning: #f59e0b;
+  --warning-text: #fcd34d;
+  --info: #3b82f6;
+  --info-text: #93c5fd;
+
+  /* Grafik ranglari: #151b35 fonda >=3:1 (WCAG 1.4.11). Ma'no faqat rangga tayanmaydi (yorliq + qiymat bor). */
+  --chart-1: #60a5fa;
+  --chart-2: #a78bfa;
+  --chart-3: #34d399;
+  --chart-4: #fbbf24;
+  --chart-5: #f87171;
+  --chart-6: #22d3ee;
+  --chart-grid: rgba(255, 255, 255, 0.14);
 
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.5);
@@ -69,8 +84,23 @@
   --primary-text: #4338ca;
   --focus-ring: rgba(79, 70, 229, 0.3);
   --danger: #dc2626;
+  --danger-solid: #dc2626;
   --danger-text: #b91c1c;
   --success: #16a34a;
+  --success-text: #166534;
+  --warning: #d97706;
+  --warning-text: #92400e;
+  --info: #2563eb;
+  --info-text: #1e40af;
+
+  /* Grafik ranglari: oq/och fonda >=3:1 (WCAG 1.4.11). */
+  --chart-1: #2563eb;
+  --chart-2: #7c3aed;
+  --chart-3: #047857;
+  --chart-4: #b45309;
+  --chart-5: #dc2626;
+  --chart-6: #0e7490;
+  --chart-grid: rgba(27, 31, 59, 0.16);
 
   --shadow-sm: 0 2px 8px rgba(27, 31, 59, 0.08);
   --shadow-lg: 0 20px 50px rgba(27, 31, 59, 0.18);

@@ -19,5 +19,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.js'],
     css: false,
+    // 2 yadroli mashinada 28 fayl parallel yurganda alohida 1-2 s lik test 20+ s olgan holat bo'ldi (bir martalik timeout).
+    testTimeout: 60000,
   },
 });

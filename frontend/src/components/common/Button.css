@@ -65,7 +65,7 @@
 
 .btn--danger {
   color: #fff;
-  background: var(--danger);
+  background: var(--danger-solid); /* oq matn bilan >=4.5:1 (dark'dagi --danger #ef4444 da 3.76 edi) */
 }
 .btn--danger:hover:not(:disabled) {
   filter: brightness(1.1);

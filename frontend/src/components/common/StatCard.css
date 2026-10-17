@@ -1,0 +1,66 @@
+.stat-card {
+  --stat-base: var(--primary);
+  --stat-color: var(--primary-text);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px 18px;
+  background: var(--glass-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.stat-card--success {
+  --stat-base: var(--success);
+  --stat-color: var(--success-text);
+}
+.stat-card--warning {
+  --stat-base: var(--warning);
+  --stat-color: var(--warning-text);
+}
+.stat-card--danger {
+  --stat-base: var(--danger);
+  --stat-color: var(--danger-text);
+}
+.stat-card--info {
+  --stat-base: var(--info);
+  --stat-color: var(--info-text);
+}
+
+.stat-card__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--stat-base) 18%, transparent);
+  color: var(--stat-color);
+  font-size: 1.3rem;
+}
+
+.stat-card__body {
+  min-width: 0;
+}
+
+.stat-card .stat-card__label,
+.stat-card .stat-card__hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.stat-card .stat-card__value {
+  margin: 2px 0;
+  min-height: 1.9rem;
+  color: var(--text);
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}

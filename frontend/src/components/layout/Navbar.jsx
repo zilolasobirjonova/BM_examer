@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { FiLogOut, FiMenu, FiChevronDown } from 'react-icons/fi';
+import { Link } from 'react-router-dom';
+import { FiLogOut, FiMenu, FiChevronDown, FiUser } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import useAuth from '../../hooks/useAuth';
+import Avatar from '../common/Avatar';
 import { ROLE_LABELS, roleHome } from '../../utils/roles';
 import Logo from './Logo';
 import ThemeToggle from './ThemeToggle';
@@ -69,9 +71,7 @@ export default function Navbar({ onMenuClick, menuOpen = false, menuControls }) 
               aria-expanded={open}
               aria-label={`Foydalanuvchi menyusi: ${displayName(user)}`}
             >
-              <span className="avatar" aria-hidden="true">
-                {displayName(user).charAt(0).toUpperCase()}
-              </span>
+              <Avatar user={user} />
               <span className="user-menu__name">{displayName(user)}</span>
               <FiChevronDown aria-hidden="true" className="user-menu__chevron" />
             </button>
@@ -82,6 +82,9 @@ export default function Navbar({ onMenuClick, menuOpen = false, menuControls }) 
                   <span>@{user.username}</span>
                   <span className="badge">{ROLE_LABELS[user.role] || user.role}</span>
                 </div>
+                <Link to="/profile" role="menuitem" className="user-menu__item" onClick={() => setOpen(false)}>
+                  <FiUser aria-hidden="true" /> Profil
+                </Link>
                 <button type="button" role="menuitem" className="user-menu__item" onClick={handleLogout}>
                   <FiLogOut aria-hidden="true" /> Chiqish
                 </button>
