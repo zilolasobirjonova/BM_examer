@@ -206,6 +206,8 @@ SIMPLE_JWT = {
     # Eski OutstandingToken/BlacklistedToken yozuvlarini tozalash: manage.py flushexpiredtokens
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
+    # Admin "Foydalanuvchilar" jadvalidagi "Oxirgi kirish" to'g'ri chiqishi uchun (sukut bo'yicha yangilanmaydi).
+    'UPDATE_LAST_LOGIN': True,
 }
 
 # Dev: Vite dev server

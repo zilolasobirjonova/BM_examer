@@ -61,6 +61,18 @@ class AuthTests(TestCase):
         self.c.credentials(HTTP_AUTHORIZATION='Bearer ' + r.data['access'])
         self.assertEqual(self.c.get('/api/auth/profile/').data['username'], 'ali')
 
+    def test_login_updates_last_login(self):
+        """Admin jadvalidagi "Oxirgi kirish" ustuni uchun last_login muvaffaqiyatli loginda yangilanishi kerak."""
+        self.reg()
+        user = User.objects.get(username='ali')
+        self.assertIsNone(user.last_login)
+        self.c.post('/api/auth/login/', {'username': 'ali', 'password': 'nope'}, format='json')
+        user.refresh_from_db()
+        self.assertIsNone(user.last_login)  # xato parol last_login'ni o'zgartirmaydi
+        self.c.post('/api/auth/login/', {'username': 'ali', 'password': PASSWORD}, format='json')
+        user.refresh_from_db()
+        self.assertIsNotNone(user.last_login)
+
     def test_login_wrong_password(self):
         self.reg()
         r = self.c.post('/api/auth/login/', {'username': 'ali', 'password': 'nope'}, format='json')
