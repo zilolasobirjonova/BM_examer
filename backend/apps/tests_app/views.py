@@ -7,7 +7,8 @@ from rest_framework import generics, status, viewsets
 from rest_framework import serializers as drf_serializers
 from rest_framework.decorators import action
 from rest_framework.negotiation import BaseContentNegotiation
-from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -16,7 +17,6 @@ from apps.accounts.pagination import QuestionPagination
 from apps.accounts.permissions import IsAdminOrTeacher, IsStudent, is_admin, is_teacher
 from apps.results import services
 from apps.results.models import TestAttempt
-from rest_framework.permissions import IsAuthenticated
 
 from .models import Question, Test
 from .serializers import QuestionImageSerializer, QuestionSerializer, TestSerializer
@@ -290,7 +290,10 @@ class QuestionImageView(APIView):
 
 
 class QuestionImportView(APIView):
-    """POST multipart: file=<.xlsx>, test_id=<id> YOKI bank_id=<id>. Hammasi atomic: bitta xato bo'lsa hech narsa yozilmaydi."""
+    """POST multipart: file=<.xlsx>, test_id=<id> YOKI bank_id=<id>.
+
+    Hammasi atomic: bitta xato bo'lsa hech narsa yozilmaydi.
+    """
 
     permission_classes = [IsAdminOrTeacher]
     parser_classes = [MultiPartParser, FormParser]

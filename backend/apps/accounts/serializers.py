@@ -2,7 +2,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework.exceptions import AuthenticationFailed
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
 
 from .validators import validate_image_file
 
@@ -100,3 +101,13 @@ class LoginSerializer(TokenObtainPairSerializer):
         data = super().validate(attrs)
         data['user'] = ProfileSerializer(self.user, context=self.context).data
         return data
+
+
+class SafeTokenRefreshSerializer(TokenRefreshSerializer):
+    """simplejwt o'chirilgan foydalanuvchi uchun User.DoesNotExist (500) ko'taradi — 401 qaytaramiz."""
+
+    def validate(self, attrs):
+        try:
+            return super().validate(attrs)
+        except User.DoesNotExist:
+            raise AuthenticationFailed(self.error_messages['no_active_account'], 'no_active_account') from None

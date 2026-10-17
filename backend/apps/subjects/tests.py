@@ -23,7 +23,8 @@ class SubjectApiTests(TestCase):
     def test_write_permissions(self):
         self.assertEqual(client_for(self.student).post('/api/subjects/', {'name': 'X'}).status_code, 403)
         self.assertEqual(client_for().post('/api/subjects/', {'name': 'X'}).status_code, 401)
-        self.assertEqual(client_for(self.student).put(f'/api/subjects/{self.subject.id}/', {'name': 'Y'}).status_code, 403)
+        r = client_for(self.student).put(f'/api/subjects/{self.subject.id}/', {'name': 'Y'})
+        self.assertEqual(r.status_code, 403)
         self.assertEqual(client_for(self.student).delete(f'/api/subjects/{self.subject.id}/').status_code, 403)
         self.assertEqual(client_for(self.teacher).post('/api/subjects/', {'name': 'Physics'}).status_code, 201)
         self.assertEqual(client_for(self.admin).post('/api/subjects/', {'name': 'Chem'}).status_code, 201)

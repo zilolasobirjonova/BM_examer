@@ -1,4 +1,4 @@
-﻿import io
+import io
 from datetime import timedelta
 from unittest import mock
 
@@ -7,9 +7,14 @@ from django.utils import timezone
 from openpyxl import load_workbook
 
 from apps.accounts.testing import (
-    add_question, choice_ids, client_for, correct_ids, make_subject, make_test, make_user,
+    add_question,
+    choice_ids,
+    client_for,
+    correct_ids,
+    make_subject,
+    make_test,
+    make_user,
 )
-from apps.tests_app.models import Test
 
 from . import services
 from .models import Answer, TestAttempt
@@ -152,8 +157,12 @@ class StartTests(Base):
         self.test.save()
         r1 = self.start().data
         r2 = self.start().data  # resume
-        order = lambda d: [q['id'] for q in d['questions']]
-        choices = lambda d: [[c['id'] for c in q['choices']] for q in d['questions']]
+        def order(d):
+            return [q['id'] for q in d['questions']]
+
+        def choices(d):
+            return [[c['id'] for c in q['choices']] for q in d['questions']]
+
         self.assertEqual(order(r1), order(r2))
         self.assertEqual(choices(r1), choices(r2))
         base = [q.id for q in self.test.questions.all()]
@@ -206,7 +215,8 @@ class SaveAnswerTests(Base):
         other_test = make_test(self.t1, self.subject, 'active')
         oq = add_question(other_test)
         self.assertEqual(self.answer(oq, correct_ids(oq)).status_code, 400)  # boshqa testning savoli
-        self.assertEqual(self.answer(self.q_single, choice_ids(self.q_tf)[:1]).status_code, 400)  # boshqa savol varianti
+        # boshqa savol varianti
+        self.assertEqual(self.answer(self.q_single, choice_ids(self.q_tf)[:1]).status_code, 400)
         self.assertEqual(self.answer(self.q_single, [999999]).status_code, 400)
         r = self.c1.post(f'/api/tests/{self.test.id}/save-answer/', {'selected_choices': []}, format='json')
         self.assertEqual(r.status_code, 400)
@@ -495,13 +505,17 @@ class ResultViewTests(Base):
         self.test.max_attempts = 0
         self.test.save()
         s3 = make_user('s3', 'student')
-        w = self.finish(self.s1, correct=False)   # s1: 0%
+        self.finish(self.s1, correct=False)   # s1: 0%
         b = self.finish(self.s1)                  # s1: 100% (eng yaxshi)
         c2 = self.finish(self.s2)                 # s2: 100%, s1 dan sekinroq
-        d3 = self.finish(s3, correct=False)       # s3: 0%
+        self.finish(s3, correct=False)       # s3: 0%
         now = timezone.now()
-        TestAttempt.objects.filter(pk=b.pk).update(started_at=now - timedelta(seconds=100), finished_at=now - timedelta(seconds=90))
-        TestAttempt.objects.filter(pk=c2.pk).update(started_at=now - timedelta(seconds=100), finished_at=now - timedelta(seconds=50))
+        TestAttempt.objects.filter(pk=b.pk).update(
+            started_at=now - timedelta(seconds=100), finished_at=now - timedelta(seconds=90)
+        )
+        TestAttempt.objects.filter(pk=c2.pk).update(
+            started_at=now - timedelta(seconds=100), finished_at=now - timedelta(seconds=50)
+        )
         r = client_for(self.t1).get(f'/api/results/leaderboard/{self.test.id}/')
         self.assertEqual(r.status_code, 200)
         rows = r.data['results']
@@ -557,13 +571,15 @@ class QueryCountTests(Base):
             add_question(self.test)
 
     def test_teacher_endpoints_constant_queries(self):
-        urls = lambda: [
-            (self.t1, f'/api/results/test/{self.test.id}/'),
-            (self.t1, f'/api/results/leaderboard/{self.test.id}/'),
-            (self.t1, f'/api/tests/{self.test.id}/questions/'),
-            (self.t1, '/api/results/stats/'),
-            (self.admin, '/api/users/'),
-        ]
+        def urls():
+            return [
+                (self.t1, f'/api/results/test/{self.test.id}/'),
+                (self.t1, f'/api/results/leaderboard/{self.test.id}/'),
+                (self.t1, f'/api/tests/{self.test.id}/questions/'),
+                (self.t1, '/api/results/stats/'),
+                (self.admin, '/api/users/'),
+            ]
+
         self.grow(2)
         before = [self.count(u, url) for u, url in urls()]
         self.grow(6)

@@ -1,4 +1,6 @@
-﻿import io
+import io
+import shutil
+import tempfile
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -7,9 +9,6 @@ from openpyxl import Workbook, load_workbook
 from apps.accounts.testing import add_question, client_for, make_subject, make_test, make_user
 from apps.tests_app.models import Question, Test
 from apps.tests_app.utils import safe_cell
-
-import shutil
-import tempfile
 
 MEDIA = tempfile.mkdtemp()
 
@@ -128,7 +127,9 @@ class TestLifecycleTests(Base):
         t = make_test(self.t1, self.subject)
         add_question(t)
         c = client_for(self.t1)
-        full = lambda d: {'title': 'T', 'subject': self.subject.id, 'duration_minutes': d, 'max_attempts': 1}
+        def full(d):
+            return {'title': 'T', 'subject': self.subject.id, 'duration_minutes': d, 'max_attempts': 1}
+
         self.assertEqual(c.put(f'/api/tests/{t.id}/', full(99), format='json').status_code, 200)
         c.post(f'/api/tests/{t.id}/activate/')
         # active: title ruxsat, duration/max_attempts taqiqlangan
@@ -290,7 +291,8 @@ class QuestionApiTests(Base):
         self.assertTrue(r.data['image'])
         bad = SimpleUploadedFile('x.png', b'not an image', content_type='image/png')
         self.assertEqual(c.post(f'/api/questions/{qid}/image/', {'image': bad}, format='multipart').status_code, 400)
-        self.assertEqual(client_for(self.t2).post(f'/api/questions/{qid}/image/', {'image': f}, format='multipart').status_code, 404)
+        r = client_for(self.t2).post(f'/api/questions/{qid}/image/', {'image': f}, format='multipart')
+        self.assertEqual(r.status_code, 404)
         self.assertEqual(c.delete(f'/api/questions/{qid}/image/').status_code, 204)
         self.assertFalse(Question.objects.get(pk=qid).image)
 
@@ -298,7 +300,9 @@ class QuestionApiTests(Base):
 def build_xlsx(rows, header=None):
     wb = Workbook()
     ws = wb.active
-    ws.append(header or ['type', 'text', 'option_a', 'option_b', 'option_c', 'option_d', 'correct', 'points', 'difficulty'])
+    ws.append(
+        header or ['type', 'text', 'option_a', 'option_b', 'option_c', 'option_d', 'correct', 'points', 'difficulty']
+    )
     for r in rows:
         ws.append(r)
     buf = io.BytesIO()
@@ -352,11 +356,17 @@ class ImportExportTests(Base):
         self.assertEqual(Question.objects.count(), 0)  # hech narsa yozilmadi
 
     def test_import_target_validation(self):
-        f = lambda: build_xlsx([['single', 'q', 'a', 'b', None, None, 'A', 1, None]])
+        def f():
+            return build_xlsx([['single', 'q', 'a', 'b', None, None, 'A', 1, None]])
+
         self.assertEqual(self.imp(f()).status_code, 400)  # target yo'q
         self.assertEqual(self.imp(f(), test_id=self.test.id, bank_id=1).status_code, 400)
-        self.assertEqual(client_for(self.t2).post('/api/questions/import/', {'file': f(), 'test_id': self.test.id}, format='multipart').status_code, 404)
-        self.assertEqual(client_for(self.student).post('/api/questions/import/', {'file': f(), 'test_id': self.test.id}, format='multipart').status_code, 403)
+        data = {'file': f(), 'test_id': self.test.id}
+        r = client_for(self.t2).post('/api/questions/import/', data, format='multipart')
+        self.assertEqual(r.status_code, 404)
+        data = {'file': f(), 'test_id': self.test.id}
+        r = client_for(self.student).post('/api/questions/import/', data, format='multipart')
+        self.assertEqual(r.status_code, 403)
         self.assertEqual(self.imp(SimpleUploadedFile('q.txt', b'x'), test_id=self.test.id).status_code, 400)
         self.assertEqual(self.imp(SimpleUploadedFile('q.xlsx', b'garbage'), test_id=self.test.id).status_code, 400)
         no_correct = build_xlsx([['q']], header=['text'])

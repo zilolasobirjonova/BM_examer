@@ -1,7 +1,7 @@
 ﻿from django.test import TestCase
 
 from apps.accounts.testing import add_question, client_for, make_subject, make_test, make_user
-from apps.tests_app.models import Choice, Question
+from apps.tests_app.models import Question
 
 from .models import QuestionBank
 
@@ -34,13 +34,16 @@ class QuestionBankTests(TestCase):
     def test_create_list_and_visibility(self):
         b1 = self.make_bank()
         b2 = self.make_bank(self.t2, 'B2')
-        ids = lambda u: {b['id'] for b in client_for(u).get('/api/question-banks/').data['results']}
+        def ids(u):
+            return {b['id'] for b in client_for(u).get('/api/question-banks/').data['results']}
+
         self.assertEqual(ids(self.t1), {b1})
         self.assertEqual(ids(self.t2), {b2})
         self.assertEqual(ids(self.admin), {b1, b2})
         self.assertEqual(QuestionBank.objects.get(pk=b1).created_by, self.t1)
         self.assertEqual(client_for(self.student).get('/api/question-banks/').status_code, 403)
-        self.assertEqual(client_for(self.student).post('/api/question-banks/', {'name': 'x', 'subject': self.subject.id}).status_code, 403)
+        r = client_for(self.student).post('/api/question-banks/', {'name': 'x', 'subject': self.subject.id})
+        self.assertEqual(r.status_code, 403)
         self.assertEqual(client_for().get('/api/question-banks/').status_code, 401)
         self.assertEqual(client_for(self.t1).get('/api/question-banks/?search=B1').data['count'], 1)
         self.assertEqual(client_for(self.t1).get(f'/api/question-banks/?subject={self.subject.id}').data['count'], 1)
@@ -52,7 +55,8 @@ class QuestionBankTests(TestCase):
         self.assertEqual(c2.get(f'/api/question-banks/{b1}/questions/').status_code, 404)
         self.assertEqual(c2.post(f'/api/question-banks/{b1}/questions/', payload(), format='json').status_code, 404)
         t2_test = make_test(self.t2, self.subject)
-        self.assertEqual(c2.post(f'/api/question-banks/{b1}/add-to-test/', {'test_id': t2_test.id}, format='json').status_code, 404)
+        r = c2.post(f'/api/question-banks/{b1}/add-to-test/', {'test_id': t2_test.id}, format='json')
+        self.assertEqual(r.status_code, 404)
         self.assertEqual(c2.delete(f'/api/question-banks/{b1}/').status_code, 404)
         self.assertEqual(client_for(self.admin).get(f'/api/question-banks/{b1}/').status_code, 200)
 
@@ -60,7 +64,8 @@ class QuestionBankTests(TestCase):
         b = self.make_bank()
         r = self.c.post(f'/api/question-banks/{b}/questions/', payload(), format='json')
         self.assertEqual(r.status_code, 201, r.data)
-        self.assertEqual(self.c.post(f'/api/question-banks/{b}/questions/', payload(choices=[]), format='json').status_code, 400)
+        r = self.c.post(f'/api/question-banks/{b}/questions/', payload(choices=[]), format='json')
+        self.assertEqual(r.status_code, 400)
         self.c.post(f'/api/question-banks/{b}/questions/', payload(difficulty='easy', text='Oson'), format='json')
         r = self.c.get(f'/api/question-banks/{b}/questions/')
         self.assertEqual(r.data['count'], 2)
@@ -98,12 +103,19 @@ class QuestionBankTests(TestCase):
 
     def test_add_selected_questions_only_and_validation(self):
         b = self.make_bank()
-        ids = [self.c.post(f'/api/question-banks/{b}/questions/', payload(text=f'Q{i}'), format='json').data['id'] for i in range(3)]
+        ids = [
+            self.c.post(f'/api/question-banks/{b}/questions/', payload(text=f'Q{i}'), format='json').data['id']
+            for i in range(3)
+        ]
         test = make_test(self.t1, self.subject)
-        r = self.c.post(f'/api/question-banks/{b}/add-to-test/', {'test_id': test.id, 'question_ids': ids[:2]}, format='json')
+        r = self.c.post(
+            f'/api/question-banks/{b}/add-to-test/', {'test_id': test.id, 'question_ids': ids[:2]}, format='json'
+        )
         self.assertEqual(r.data['added'], 2)
         foreign = add_question(make_test(self.t1, self.subject))
-        r = self.c.post(f'/api/question-banks/{b}/add-to-test/', {'test_id': test.id, 'question_ids': [foreign.id]}, format='json')
+        r = self.c.post(
+            f'/api/question-banks/{b}/add-to-test/', {'test_id': test.id, 'question_ids': [foreign.id]}, format='json'
+        )
         self.assertEqual(r.status_code, 400)
         self.assertEqual(Question.objects.filter(test=test).count(), 2)
         r = self.c.post(f'/api/question-banks/{b}/add-to-test/', {'test_id': 9999}, format='json')
@@ -121,4 +133,5 @@ class QuestionBankTests(TestCase):
     def test_add_empty_bank_400(self):
         b = self.make_bank()
         test = make_test(self.t1, self.subject)
-        self.assertEqual(self.c.post(f'/api/question-banks/{b}/add-to-test/', {'test_id': test.id}, format='json').status_code, 400)
+        r = self.c.post(f'/api/question-banks/{b}/add-to-test/', {'test_id': test.id}, format='json')
+        self.assertEqual(r.status_code, 400)

@@ -4,10 +4,13 @@ rank, student, username, attempt_number, score, max_score, percentage, correct_a
 total_questions, duration_seconds, tab_switches, finished_at
 """
 import io
+import logging
 import os
 from xml.sax.saxutils import escape
 
 from apps.tests_app.utils import clean_text, safe_cell
+
+logger = logging.getLogger(__name__)
 
 COLUMNS = [
     ('rank', '#'), ('student', 'O\'quvchi'), ('username', 'Username'), ('attempt_number', 'Urinish'),
@@ -46,6 +49,25 @@ def build_results_xlsx(test, rows):
 
 _FONT_CACHE = {}
 
+# Tartib muhim: birinchi mavjud (va yuklanadigan) shrift ishlatiladi.
+PDF_FONT_CANDIDATES = [
+    # Windows
+    r'C:\Windows\Fonts\arial.ttf',
+    r'C:\Windows\Fonts\segoeui.ttf',
+    r'C:\Windows\Fonts\calibri.ttf',
+    r'C:\Windows\Fonts\tahoma.ttf',
+    # Linux
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+    '/usr/share/fonts/dejavu/DejaVuSans.ttf',
+    '/usr/share/fonts/TTF/DejaVuSans.ttf',
+    '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',
+    '/usr/share/fonts/liberation/LiberationSans-Regular.ttf',
+    '/usr/share/fonts/truetype/freefont/FreeSans.ttf',
+    # macOS
+    '/Library/Fonts/Arial.ttf',
+    '/System/Library/Fonts/Supplemental/Arial.ttf',
+]
+
 
 def _pdf_font():
     """Unicode (lotin kengaytmalari/kirill) qo'llaydigan TTF shrift; topilmasa Helvetica."""
@@ -54,22 +76,35 @@ def _pdf_font():
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
 
-    candidates = [
-        r'C:\Windows\Fonts\arial.ttf',
-        '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
-        '/Library/Fonts/Arial.ttf',
-    ]
     name = 'Helvetica'
-    for path in candidates:
+    for path in PDF_FONT_CANDIDATES:
         if os.path.exists(path):
             try:
                 pdfmetrics.registerFont(TTFont('ExportFont', path))
                 name = 'ExportFont'
+                _FONT_CACHE['path'] = path
                 break
             except Exception:
-                continue
+                logger.warning('PDF shrifti yuklanmadi: %s', path, exc_info=True)
+    if name == 'Helvetica':
+        logger.warning(
+            "Unicode TTF shrift topilmadi (%s). PDF Helvetica bilan chiziladi: oʻ/gʻ va kirill harflar "
+            "to'g'ri chiqmaydi. DejaVuSans o'rnating (Linux: fonts-dejavu-core) yoki PDF_FONT_CANDIDATES ga "
+            "yo'l qo'shing.",
+            ', '.join(PDF_FONT_CANDIDATES[:3]) + ', ...',
+        )
     _FONT_CACHE['name'] = name
     return name
+
+
+def pdf_missing_glyphs(text):
+    """Tanlangan PDF shriftida bo'lmagan belgilar to'plami (Helvetica bo'lsa: Latin-1 dan tashqari belgilar)."""
+    if _pdf_font() == 'ExportFont':
+        from reportlab.pdfbase import pdfmetrics
+
+        face = pdfmetrics.getFont('ExportFont').face
+        return {ch for ch in text if not ch.isspace() and ord(ch) not in face.charToGlyph}
+    return {ch for ch in text if ord(ch) > 255}
 
 
 def build_results_pdf(test, rows):

@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from apps.accounts.exceptions import ApiError
 from apps.accounts.pagination import QuestionPagination
 from apps.accounts.permissions import IsAdminOrTeacher, is_admin
-from apps.tests_app.models import Question, Test
+from apps.tests_app.models import Question
 from apps.tests_app.serializers import QuestionSerializer
 from apps.tests_app.utils import clone_question_to_test
 from apps.tests_app.views import ensure_draft, owned_tests

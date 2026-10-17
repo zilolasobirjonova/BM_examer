@@ -118,7 +118,9 @@ class QuestionSerializer(serializers.ModelSerializer):
         if qtype == Question.QuestionType.SINGLE and n_correct != 1:
             raise serializers.ValidationError({'choices': 'Single savolda aniq 1 ta to\'g\'ri javob bo\'lishi kerak.'})
         if qtype == Question.QuestionType.MULTIPLE and n_correct < 1:
-            raise serializers.ValidationError({'choices': 'Multiple savolda kamida 1 ta to\'g\'ri javob bo\'lishi kerak.'})
+            raise serializers.ValidationError(
+                {'choices': 'Multiple savolda kamida 1 ta to\'g\'ri javob bo\'lishi kerak.'}
+            )
         if qtype == Question.QuestionType.TRUE_FALSE and (len(choices) != 2 or n_correct != 1):
             raise serializers.ValidationError(
                 {'choices': 'True/False savolda aynan 2 ta variant va 1 ta to\'g\'ri javob bo\'lishi kerak.'}

@@ -8,7 +8,11 @@ from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from .exceptions import ApiError
 from .permissions import IsAdmin
@@ -17,8 +21,10 @@ from .serializers import (
     LoginSerializer,
     ProfileSerializer,
     RegisterSerializer,
+    SafeTokenRefreshSerializer,
     UserAdminSerializer,
 )
+from .throttles import LoginUserThrottle
 
 User = get_user_model()
 
@@ -27,10 +33,42 @@ class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'register'
 
 
 class LoginView(TokenObtainPairView):
     serializer_class = LoginSerializer
+    throttle_classes = [ScopedRateThrottle, LoginUserThrottle]
+    throttle_scope = 'login'
+
+
+class RefreshView(TokenRefreshView):
+    serializer_class = SafeTokenRefreshSerializer
+
+
+class LogoutView(generics.GenericAPIView):
+    """POST {refresh}: refresh tokenni blacklist qiladi.
+
+    AllowAny + authentication_classes=[]: access muddati o'tgan bo'lsa ham logout ishlaydi; refresh tokenning o'zi
+    (imzo + muddat) egalik isboti. Eskirgan/noto'g'ri Authorization header 401 bermaydi.
+    Muvaffaqiyat: 205 (bo'sh tana). Yaroqsiz/yo'q/allaqachon blacklist qilingan: 400 {detail, code: invalid_token}.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'logout'
+
+    def post(self, request):
+        raw = request.data.get('refresh') if hasattr(request.data, 'get') else None
+        if not raw or not isinstance(raw, str):
+            raise ApiError('Refresh token talab qilinadi.', 'invalid_token')
+        try:
+            RefreshToken(raw).blacklist()
+        except TokenError:
+            raise ApiError('Token yaroqsiz yoki allaqachon bekor qilingan.', 'invalid_token') from None
+        return Response(status=status.HTTP_205_RESET_CONTENT)
 
 
 class ProfileView(generics.RetrieveUpdateAPIView):
@@ -47,13 +85,24 @@ class ProfileView(generics.RetrieveUpdateAPIView):
 
 class ChangePasswordView(generics.GenericAPIView):
     serializer_class = ChangePasswordSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'password'
 
     def post(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         request.user.set_password(serializer.validated_data['new_password'])
         request.user.save(update_fields=['password'])
-        return Response({'detail': 'Parol o\'zgartirildi.'})
+        # Eski refreshlarning hammasi bekor; joriy sessiya uzilmasligi uchun yangi juftlik qaytariladi.
+        # (Eski ACCESS tokenlar muddati tugaguncha ishlaydi — stateless JWT; max 60 daqiqa.)
+        for token in OutstandingToken.objects.filter(user=request.user):
+            BlacklistedToken.objects.get_or_create(token=token)
+        refresh = RefreshToken.for_user(request.user)
+        return Response({
+            'detail': 'Parol o\'zgartirildi.',
+            'access': str(refresh.access_token),
+            'refresh': str(refresh),
+        })
 
 
 class UserViewSet(

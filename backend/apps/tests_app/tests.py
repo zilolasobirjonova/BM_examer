@@ -67,6 +67,16 @@ class ModelsTests(TestCase):
             self.subject.delete()
 
 
+class DatabaseConfigTests(TestCase):
+    def test_sqlite_waits_for_write_lock_instead_of_failing(self):
+        """Parallel start/submit da 'database is locked' (500) bo'lmasligi uchun IMMEDIATE + timeout kerak."""
+        from django.conf import settings
+
+        opts = settings.DATABASES['default']['OPTIONS']
+        self.assertEqual(opts['transaction_mode'], 'IMMEDIATE')
+        self.assertGreaterEqual(opts['timeout'], 10)
+
+
 class AdminPagesTests(TestCase):
     def test_all_admin_pages_render(self):
         from django.apps import apps
@@ -78,4 +88,7 @@ class AdminPagesTests(TestCase):
                 r = self.client.get(url)
                 if r.status_code == 404:
                     continue  # model admin'ga ulanmagan (masalan AnswerChoice)
+                if m._meta.app_label == 'token_blacklist' and url.endswith('/add/'):
+                    self.assertIn(r.status_code, (200, 403), url)  # OutstandingToken admin'da add taqiqlangan
+                    continue
                 self.assertEqual(r.status_code, 200, url)

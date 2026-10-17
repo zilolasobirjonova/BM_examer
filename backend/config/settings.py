@@ -15,6 +15,8 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -33,6 +35,30 @@ DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
 ALLOWED_HOSTS = [h for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if h]
 
+if not DEBUG and SECRET_KEY.startswith('django-insecure'):
+    raise ImproperlyConfigured(
+        "DJANGO_DEBUG=0 bo'lganda DJANGO_SECRET_KEY env o'zgaruvchisida haqiqiy (django-insecure bilan "
+        "boshlanmaydigan, 50+ belgili) kalit berilishi shart."
+    )
+
+
+def _env_bool(name, default='0'):
+    return os.environ.get(name, default) == '1'
+
+
+# Prod xavfsizlik sozlamalari (faqat DJANGO_DEBUG=0 da)
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    # HTTPS ni reverse proxy (nginx) tugatsa, SSL redirect va proxy header ni env bilan yoqing
+    SECURE_SSL_REDIRECT = _env_bool('DJANGO_SECURE_SSL_REDIRECT')
+    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_SECURE_HSTS_SECONDS', '0'))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool('DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS')
+    SECURE_HSTS_PRELOAD = _env_bool('DJANGO_SECURE_HSTS_PRELOAD')
+    if _env_bool('DJANGO_BEHIND_PROXY'):
+        SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
 
 # Application definition
 
@@ -46,6 +72,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'corsheaders',
     'django_filters',
+    'rest_framework_simplejwt.token_blacklist',
     'apps.accounts',
     'apps.subjects',
     'apps.tests_app',
@@ -91,6 +118,14 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'OPTIONS': {
+            # Parallel so'rovlarda (start/submit, select_for_update) SQLite "database is locked" (500) bermasligi uchun:
+            # IMMEDIATE — tranzaksiya boshida yozish qulfi olinadi va timeout davomida KUTILADI (o'qishdan yozishga
+            # "ko'tarilish" deadlock'i yo'q); WAL — o'quvchilar o'qishi yozuvni bloklamaydi.
+            'transaction_mode': 'IMMEDIATE',
+            'timeout': 20,
+            'init_command': 'PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;',
+        },
     }
 }
 
@@ -150,14 +185,33 @@ REST_FRAMEWORK = {
     ),
     'DEFAULT_PAGINATION_CLASS': 'apps.accounts.pagination.StandardPagination',
     'PAGE_SIZE': 20,
+    # Throttle IP si: 0 = faqat REMOTE_ADDR (X-Forwarded-For soxtalashtirilib limit aylanib o'tilmasin).
+    # Reverse proxy ortida bo'lsa proxylar sonini env bilan bering.
+    'NUM_PROXIES': int(os.environ.get('DJANGO_NUM_PROXIES', '0')),
+    'EXCEPTION_HANDLER': 'apps.accounts.exceptions.api_exception_handler',
+    'DEFAULT_THROTTLE_RATES': {
+        # Sinfxona bitta IP (NAT) ortida bo'lishi mumkin: IP limiti keng, asosiy himoya (IP+username) pastda.
+        'login': os.environ.get('DJANGO_THROTTLE_LOGIN', '120/min'),
+        'login_user': os.environ.get('DJANGO_THROTTLE_LOGIN_USER', '10/min'),
+        'register': os.environ.get('DJANGO_THROTTLE_REGISTER', '30/min'),
+        'password': os.environ.get('DJANGO_THROTTLE_PASSWORD', '5/min'),
+        'logout': os.environ.get('DJANGO_THROTTLE_LOGOUT', '30/min'),
+    },
 }
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    # Refresh bir martalik: ishlatilgach yangisi beriladi, eskisi blacklist qilinadi.
+    # Eski OutstandingToken/BlacklistedToken yozuvlarini tozalash: manage.py flushexpiredtokens
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
 }
 
 # Dev: Vite dev server
+# Brauzer cross-origin so'rovda Retry-After (429) ni o'qiy olishi uchun
+CORS_EXPOSE_HEADERS = ['Retry-After']
+
 CORS_ALLOWED_ORIGINS = [
     'http://localhost:5173',
     'http://127.0.0.1:5173',
@@ -171,3 +225,5 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Testlarni tezlashtirish: parol hash'i arzon (faqat 'manage.py test' da)
 if len(sys.argv) > 1 and sys.argv[1] == 'test':
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+    # Throttle testlarda ko'p login/register qilinadi: tezlik oshiriladi (throttle testlari o'zi patch qiladi)
+    REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {k: '100000/min' for k in REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']}

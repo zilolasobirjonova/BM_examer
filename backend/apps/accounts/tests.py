@@ -109,7 +109,8 @@ class UsersApiTests(TestCase):
             self.assertEqual(c.get(f'/api/users/{self.student.id}/').status_code, expected)
             self.assertEqual(c.get('/api/users/stats/').status_code, expected)
             self.assertEqual(c.delete(f'/api/users/{self.student.id}/').status_code, expected)
-            self.assertEqual(c.put(f'/api/users/{self.student.id}/', {'role': 'admin'}, format='json').status_code, expected)
+            r = c.put(f'/api/users/{self.student.id}/', {'role': 'admin'}, format='json')
+            self.assertEqual(r.status_code, expected)
         self.student.refresh_from_db()
         self.assertEqual(self.student.role, 'student')
 

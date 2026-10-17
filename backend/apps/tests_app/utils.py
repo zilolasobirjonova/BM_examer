@@ -209,7 +209,7 @@ def build_template_xlsx():
 def _question_row(q):
     choices = list(q.choices.all())
     letters = OPTION_LETTERS[: len(choices)]
-    correct = ','.join(l for l, c in zip(letters, choices) if c.is_correct)
+    correct = ','.join(ch for ch, c in zip(letters, choices) if c.is_correct)
     opts = [c.text for c in choices] + [''] * (len(OPTION_LETTERS) - len(choices))
     return [
         q.question_type, q.text, *opts[: len(OPTION_LETTERS)], correct, q.points, q.difficulty,
@@ -243,7 +243,7 @@ def export_questions_docx(test, questions):
         choices = list(q.choices.all())
         for letter, c in zip(OPTION_LETTERS, choices):
             doc.add_paragraph(clean_text(f'{letter}) {c.text}'), style='List Bullet')
-        key.append(f'{n}-' + ','.join(l for l, c in zip(OPTION_LETTERS, choices) if c.is_correct))
+        key.append(f'{n}-' + ','.join(ch for ch, c in zip(OPTION_LETTERS, choices) if c.is_correct))
     doc.add_heading('Javoblar kaliti', level=2)
     doc.add_paragraph(clean_text('; '.join(key)))
     buf = io.BytesIO()
