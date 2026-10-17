@@ -1,0 +1,22 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+db.sqlite3
+backend/media/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+coverage/
+
+# Env (namunalar .env.example saqlanadi)
+.env
+.env.*
+!.env.example
+
+# Loglar va Claude lokal sozlamalari
+*.log
+.claude/settings.local.json
