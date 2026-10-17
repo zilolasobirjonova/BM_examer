@@ -1,0 +1,253 @@
+from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, Max, Min, Q, Sum
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
+from rest_framework import generics
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.accounts.exceptions import ApiError
+from apps.accounts.pagination import StandardPagination
+from apps.accounts.permissions import IsAdminOrTeacher, IsStudent, is_admin, is_teacher
+from apps.tests_app.models import Question, Test
+from apps.tests_app.views import IgnoreFormatNegotiation, owned_tests
+
+from . import services
+from .export import build_results_pdf, build_results_xlsx
+from .models import TestAttempt
+from .serializers import StudentAttemptListSerializer, TestResultSerializer, duration_seconds
+
+DURATION = ExpressionWrapper(F('finished_at') - F('started_at'), output_field=DurationField())
+
+
+def completed_attempts(test):
+    return (
+        TestAttempt.objects.filter(test=test, is_completed=True)
+        .select_related('student').annotate(duration=DURATION)
+    )
+
+
+def test_max_score(test):
+    return Question.objects.filter(test=test).aggregate(s=Sum('points'))['s'] or 0
+
+
+def ranked(test):
+    """Reyting tartibi: foiz kamayish, keyin tezroq tugatgan."""
+    return completed_attempts(test).order_by('-percentage', 'duration', 'id')
+
+
+# --------------------------------------------------------------------------- student
+
+class MyResultsView(generics.ListAPIView):
+    """O'quvchining tugallangan urinishlari (tugallanmaganlari ko'rsatilmaydi)."""
+
+    serializer_class = StudentAttemptListSerializer
+    permission_classes = [IsStudent]
+    filterset_fields = ['test']
+    search_fields = ['test__title', 'test__test_code']
+    ordering_fields = ['finished_at', 'percentage', 'score']
+    ordering = ['-finished_at', '-id']
+
+    def get_queryset(self):
+        return (
+            TestAttempt.objects.filter(student=self.request.user, is_completed=True)
+            .select_related('test', 'test__subject')
+            .annotate(max_score=Sum('test__questions__points'))
+        )
+
+
+# --------------------------------------------------------------------------- teacher/admin
+
+class TestResultsView(generics.ListAPIView):
+    """Test natijalari + reyting (teacher: o'z testi; admin: hammasi)."""
+
+    serializer_class = TestResultSerializer
+    permission_classes = [IsAdminOrTeacher]
+    search_fields = ['student__username', 'student__first_name', 'student__last_name']
+    ordering_fields = ['percentage', 'score', 'finished_at', 'attempt_number', 'duration']
+    ordering = ['-percentage', 'duration', 'id']
+
+    def get_test(self):
+        if not hasattr(self, '_test'):
+            self._test = get_object_or_404(owned_tests(self.request.user), pk=self.kwargs['test_id'])
+        return self._test
+
+    def get_queryset(self):
+        return completed_attempts(self.get_test())
+
+    def list(self, request, *args, **kwargs):
+        test = self.get_test()
+        queryset = self.filter_queryset(self.get_queryset())
+        ranks = {att_id: i for i, att_id in enumerate(ranked(test).values_list('id', flat=True), start=1)}
+        ctx = {**self.get_serializer_context(), 'ranks': ranks, 'max_score': test_max_score(test)}
+        agg = completed_attempts(test).aggregate(
+            attempts=Count('id'), students=Count('student', distinct=True),
+            avg_percentage=Avg('percentage'), max_percentage=Max('percentage'),
+            min_percentage=Min('percentage'),
+        )
+        summary = {
+            'attempts': agg['attempts'], 'students': agg['students'],
+            'avg_percentage': round(agg['avg_percentage'] or 0, 2),
+            'max_percentage': agg['max_percentage'] or 0, 'min_percentage': agg['min_percentage'] or 0,
+            'max_score': ctx['max_score'],
+        }
+        page = self.paginate_queryset(queryset)
+        resp = self.get_paginated_response(TestResultSerializer(page, many=True, context=ctx).data)
+        resp.data['test'] = {'id': test.id, 'title': test.title, 'test_code': test.test_code}
+        resp.data['summary'] = summary
+        return resp
+
+
+class TestResultsExportView(APIView):
+    """GET /api/results/test/{id}/export/?format=pdf|xlsx"""
+
+    permission_classes = [IsAdminOrTeacher]
+    content_negotiation_class = IgnoreFormatNegotiation
+
+    def get(self, request, test_id):
+        test = get_object_or_404(owned_tests(request.user), pk=test_id)
+        fmt = request.query_params.get('format', 'xlsx').lower()
+        if fmt not in ('pdf', 'xlsx'):
+            raise ApiError('format pdf yoki xlsx bo\'lishi kerak.', 'invalid_format')
+        max_score = test_max_score(test)
+        rows = []
+        for rank, a in enumerate(ranked(test), start=1):
+            rows.append({
+                'rank': rank,
+                'student': a.student.get_full_name() or a.student.username,
+                'username': a.student.username,
+                'attempt_number': a.attempt_number,
+                'score': a.score, 'max_score': max_score, 'percentage': a.percentage,
+                'correct_answers': a.correct_answers, 'total_questions': a.total_questions,
+                'duration_seconds': duration_seconds(a), 'tab_switches': a.tab_switches,
+                'finished_at': a.finished_at,
+            })
+        if fmt == 'pdf':
+            content, ctype = build_results_pdf(test, rows), 'application/pdf'
+        else:
+            content = build_results_xlsx(test, rows)
+            ctype = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        resp = HttpResponse(content, content_type=ctype)
+        resp['Content-Disposition'] = f'attachment; filename="{test.test_code}_results.{fmt}"'
+        return resp
+
+
+class AttemptDetailView(APIView):
+    """Bitta urinish. Student — faqat o'zining va faqat tugallangan; teacher — o'z testiniki; admin — hammasi."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        user = request.user
+        qs = TestAttempt.objects.select_related('test', 'student')
+        if is_admin(user):
+            staff = True
+        elif is_teacher(user):
+            staff = True
+            qs = qs.filter(test__created_by=user)
+        else:
+            staff = False
+            qs = qs.filter(student=user)
+        attempt = get_object_or_404(qs, pk=pk)
+        if not staff and not attempt.is_completed:
+            raise ApiError('Urinish hali tugallanmagan.', 'attempt_not_completed', status=403)
+        return Response(
+            services.build_attempt_result(attempt, attempt.test.show_results, request, staff=staff)
+        )
+
+
+class StatsView(APIView):
+    """Teacher: o'z testlari statistikasi; admin: butun tizim."""
+
+    permission_classes = [IsAdminOrTeacher]
+
+    def get(self, request):
+        tests = owned_tests(request.user)
+        attempts = TestAttempt.objects.filter(test__in=tests, is_completed=True)
+        status_counts = {
+            row['status']: row['n'] for row in tests.values('status').annotate(n=Count('id'))
+        }
+        agg = attempts.aggregate(
+            total=Count('id'), students=Count('student', distinct=True), avg=Avg('percentage'),
+            b0=Count('id', filter=Q(percentage__lt=20)),
+            b1=Count('id', filter=Q(percentage__gte=20, percentage__lt=40)),
+            b2=Count('id', filter=Q(percentage__gte=40, percentage__lt=60)),
+            b3=Count('id', filter=Q(percentage__gte=60, percentage__lt=80)),
+            b4=Count('id', filter=Q(percentage__gte=80)),
+        )
+        per_test = (
+            tests.select_related('subject')
+            .annotate(
+                attempts_count=Count('attempts', filter=Q(attempts__is_completed=True)),
+                avg_percentage=Avg('attempts__percentage', filter=Q(attempts__is_completed=True)),
+            )
+            .order_by('-created_at')[:50]
+        )
+        return Response({
+            'tests': {
+                'total': sum(status_counts.values()),
+                'draft': status_counts.get('draft', 0),
+                'active': status_counts.get('active', 0),
+                'completed': status_counts.get('completed', 0),
+            },
+            'attempts': agg['total'],
+            'students': agg['students'],
+            'avg_percentage': round(agg['avg'] or 0, 2),
+            'score_distribution': {
+                '0-20': agg['b0'], '20-40': agg['b1'], '40-60': agg['b2'], '60-80': agg['b3'], '80-100': agg['b4'],
+            },
+            'per_test': [
+                {
+                    'id': t.id, 'title': t.title, 'test_code': t.test_code, 'status': t.status,
+                    'subject': t.subject.name, 'attempts': t.attempts_count,
+                    'avg_percentage': round(t.avg_percentage or 0, 2),
+                }
+                for t in per_test
+            ],
+        })
+
+
+class LeaderboardView(APIView):
+    """
+    Har student uchun ENG YAXSHI urinish; tartib: foiz kamayish, keyin tezroq.
+    Teacher (o'z testi)/admin ko'ra oladi; student — faqat o'zi kamida bitta urinishni tugatgan
+    (va test draft bo'lmagan) testning reytingini ko'radi.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, test_id):
+        user = request.user
+        if is_admin(user) or is_teacher(user):
+            test = get_object_or_404(owned_tests(user), pk=test_id)
+        else:
+            test = get_object_or_404(
+                Test.objects.exclude(status=Test.Status.DRAFT).filter(
+                    attempts__student=user, attempts__is_completed=True
+                ).distinct(),
+                pk=test_id,
+            )
+        best, seen = [], set()
+        for a in ranked(test):
+            if a.student_id in seen:
+                continue
+            seen.add(a.student_id)
+            best.append(a)
+        rows = [
+            {
+                'rank': i,
+                'student': a.student.get_full_name() or a.student.username,
+                'username': a.student.username,
+                'score': a.score,
+                'percentage': a.percentage,
+                'duration_seconds': duration_seconds(a),
+                'attempt_number': a.attempt_number,
+                'is_me': a.student_id == user.id,
+            }
+            for i, a in enumerate(best, start=1)
+        ]
+        paginator = StandardPagination()
+        page = paginator.paginate_queryset(rows, request, view=self)
+        resp = paginator.get_paginated_response(page)
+        resp.data['test'] = {'id': test.id, 'title': test.title, 'test_code': test.test_code}
+        return resp

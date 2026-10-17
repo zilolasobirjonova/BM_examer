@@ -1,0 +1,15 @@
+from django.contrib import admin
+
+from .models import Answer, TestAttempt
+
+
+class AnswerInline(admin.TabularInline):
+    model = Answer
+    extra = 0
+
+
+@admin.register(TestAttempt)
+class TestAttemptAdmin(admin.ModelAdmin):
+    list_display = ('student', 'test', 'attempt_number', 'percentage', 'is_completed', 'tab_switches')
+    list_filter = ('is_completed', 'test')
+    inlines = [AnswerInline]

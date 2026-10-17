@@ -1,0 +1,9 @@
+﻿Django>=5.2,<6
+djangorestframework
+djangorestframework-simplejwt
+Pillow
+openpyxl
+python-docx
+reportlab
+django-filter
+django-cors-headers

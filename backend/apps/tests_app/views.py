@@ -1,0 +1,384 @@
+from django.db import transaction
+from django.db.models import Count, F, Q
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from rest_framework import generics, status, viewsets
+from rest_framework import serializers as drf_serializers
+from rest_framework.decorators import action
+from rest_framework.negotiation import BaseContentNegotiation
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.accounts.exceptions import ApiError
+from apps.accounts.pagination import QuestionPagination
+from apps.accounts.permissions import IsAdminOrTeacher, IsStudent, is_admin, is_teacher
+from apps.results import services
+from apps.results.models import TestAttempt
+from rest_framework.permissions import IsAuthenticated
+
+from .models import Question, Test
+from .serializers import QuestionImageSerializer, QuestionSerializer, TestSerializer
+from .utils import (
+    ImportFileError,
+    build_template_xlsx,
+    export_questions_docx,
+    export_questions_xlsx,
+    parse_questions_workbook,
+)
+
+
+class IgnoreFormatNegotiation(BaseContentNegotiation):
+    """`?format=xlsx|docx|pdf` DRF'ning renderer tanlashi bilan to'qnashmasligi uchun (fayl qaytaruvchi viewlar)."""
+
+    def select_parser(self, request, parsers):
+        return parsers[0]
+
+    def select_renderer(self, request, renderers, format_suffix=None):
+        return renderers[0], renderers[0].media_type
+
+
+def owned_tests(user):
+    """Admin — hamma testlar; teacher — faqat o'zinikilari; boshqalar — hech narsa."""
+    if is_admin(user):
+        return Test.objects.all()
+    if is_teacher(user):
+        return Test.objects.filter(created_by=user)
+    return Test.objects.none()
+
+
+def ensure_draft(test):
+    if test.status != Test.Status.DRAFT:
+        raise ApiError(
+            'Savollarni faqat draft holatdagi testda o\'zgartirish mumkin.', 'test_not_draft', status=409
+        )
+
+
+# --------------------------------------------------------------------------- Tests
+
+class SaveAnswerSerializer(drf_serializers.Serializer):
+    question_id = drf_serializers.IntegerField()
+    selected_choices = drf_serializers.ListField(
+        child=drf_serializers.IntegerField(), allow_empty=True, max_length=20
+    )
+
+
+class SubmitSerializer(drf_serializers.Serializer):
+    answers = SaveAnswerSerializer(many=True, required=False)
+    tab_switches = drf_serializers.IntegerField(min_value=0, required=False)
+
+
+class TestViewSet(viewsets.ModelViewSet):
+    serializer_class = TestSerializer
+    filterset_fields = ['status', 'subject', 'difficulty']
+    search_fields = ['title', 'test_code']
+    ordering_fields = ['created_at', 'updated_at', 'title', 'duration_minutes']
+    ordering = ['-created_at']
+
+    STUDENT_ACTIONS = ('start', 'submit', 'save_answer', 'tab_switch')
+    TEACHER_ACTIONS = ('create', 'update', 'partial_update', 'destroy', 'activate', 'complete')
+
+    def get_permissions(self):
+        if self.action in self.STUDENT_ACTIONS:
+            return [IsStudent()]
+        if self.action in self.TEACHER_ACTIONS:
+            return [IsAdminOrTeacher()]
+        return [IsAuthenticated()]
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = Test.objects.select_related('subject', 'created_by').annotate(
+            questions_count=Count('questions', distinct=True)
+        )
+        if is_admin(user):
+            return qs
+        if is_teacher(user):
+            return qs.filter(created_by=user)
+        # student: faqat faol testlar (draft/completed ko'rinmaydi)
+        return qs.filter(status=Test.Status.ACTIVE).annotate(
+            my_attempts_count=Count(
+                'attempts', filter=Q(attempts__student=user, attempts__is_completed=True), distinct=True
+            )
+        )
+
+    def filter_queryset(self, queryset):
+        # Detail action'larda (start, activate, ...) query-param filtrlari obyektni topishga ta'sir qilmasin
+        return queryset if self.detail else super().filter_queryset(queryset)
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
+
+    def destroy(self, request, *args, **kwargs):
+        test = self.get_object()
+        if test.attempts.exists():
+            raise ApiError(
+                'Bu testda urinishlar mavjud, natijalarni saqlash uchun o\'chirib bo\'lmaydi.',
+                'test_has_attempts', status=409,
+            )
+        test.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def _transition(self, request, from_status, to_status, needs_questions=False):
+        test = self.get_object()
+        if test.status != from_status:
+            raise ApiError(
+                f'Testni faqat "{from_status}" holatidan "{to_status}" ga o\'tkazish mumkin '
+                f'(hozir: "{test.status}").', 'invalid_transition',
+            )
+        if needs_questions and not test.questions.exists():
+            raise ApiError('Savolsiz testni aktivlashtirib bo\'lmaydi.', 'no_questions')
+        changed = Test.objects.filter(pk=test.pk, status=from_status).update(
+            status=to_status, updated_at=timezone.now()
+        )
+        if not changed:  # parallel so'rov oldin o'tkazib bo'ldi
+            raise ApiError('Test holati allaqachon o\'zgargan.', 'invalid_transition', status=409)
+        test.refresh_from_db()
+        return Response(self.get_serializer(test).data)
+
+    @action(detail=True, methods=['post'])
+    def activate(self, request, pk=None):
+        return self._transition(request, Test.Status.DRAFT, Test.Status.ACTIVE, needs_questions=True)
+
+    @action(detail=True, methods=['post'])
+    def complete(self, request, pk=None):
+        return self._transition(request, Test.Status.ACTIVE, Test.Status.COMPLETED)
+
+    @action(detail=False, methods=['get'], url_path=r'by-code/(?P<code>[^/.]+)')
+    def by_code(self, request, code=None):
+        test = get_object_or_404(self.get_queryset(), test_code__iexact=code)
+        return Response(self.get_serializer(test).data)
+
+    # ---- o'quvchi
+
+    @action(detail=True, methods=['post'])
+    def start(self, request, pk=None):
+        test = self.get_object()  # student uchun faqat active testlar
+        attempt, created = services.start_attempt(test, request.user)
+        attempt.test = test
+        data = services.attempt_state(attempt, request, created=created)
+        return Response(data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+    def _open_attempt(self, request, pk):
+        attempt = (
+            TestAttempt.objects.filter(test_id=pk, student=request.user, is_completed=False)
+            .select_related('test').order_by('-started_at').first()
+        )
+        if attempt is None:
+            done = TestAttempt.objects.filter(test_id=pk, student=request.user, is_completed=True).exists()
+            if done:
+                raise ApiError('Test allaqachon topshirilgan.', 'already_submitted')
+            raise ApiError('Faol urinish topilmadi. Avval testni boshlang.', 'no_active_attempt')
+        return attempt
+
+    @action(detail=True, methods=['post'], url_path='save-answer')
+    def save_answer(self, request, pk=None):
+        attempt = self._open_attempt(request, pk)
+        ser = SaveAnswerSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        services.save_answer(attempt, ser.validated_data['question_id'], ser.validated_data['selected_choices'])
+        return Response({
+            'detail': 'Saqlandi.',
+            'question_id': ser.validated_data['question_id'],
+            'selected_choices': list(dict.fromkeys(ser.validated_data['selected_choices'])),
+        })
+
+    @action(detail=True, methods=['post'], url_path='tab-switch')
+    def tab_switch(self, request, pk=None):
+        """Tab almashtirishni 1 ga oshiradi (frontend har blur/visibilitychange da chaqiradi)."""
+        attempt = self._open_attempt(request, pk)
+        TestAttempt.objects.filter(pk=attempt.pk, tab_switches__lt=1000).update(
+            tab_switches=F('tab_switches') + 1
+        )
+        attempt.refresh_from_db(fields=['tab_switches'])
+        return Response({'tab_switches': attempt.tab_switches})
+
+    @action(detail=True, methods=['post'])
+    def submit(self, request, pk=None):
+        attempt = self._open_attempt(request, pk)
+        ser = SubmitSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        finished, ignored = services.submit_attempt(
+            attempt, ser.validated_data.get('answers'), ser.validated_data.get('tab_switches')
+        )
+        finished = TestAttempt.objects.select_related('test', 'student').get(pk=finished.pk)
+        data = services.build_attempt_result(finished, finished.test.show_results, request)
+        if ignored:
+            data['ignored_answers'] = ignored
+        return Response(data)
+
+
+# --------------------------------------------------------------------------- Questions
+
+class TestQuestionListCreateView(generics.ListCreateAPIView):
+    serializer_class = QuestionSerializer
+    permission_classes = [IsAdminOrTeacher]
+    pagination_class = QuestionPagination
+    filterset_fields = ['question_type', 'difficulty']
+    search_fields = ['text']
+    ordering_fields = ['order', 'id', 'points']
+    ordering = ['order', 'id']
+
+    def get_test(self):
+        return get_object_or_404(owned_tests(self.request.user), pk=self.kwargs['test_pk'])
+
+    def get_queryset(self):
+        return Question.objects.filter(test=self.get_test()).prefetch_related('choices')
+
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            test = Test.objects.select_for_update().get(pk=self.get_test().pk)
+            ensure_draft(test)
+            serializer.save(test=test)
+
+
+class QuestionDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = QuestionSerializer
+    permission_classes = [IsAdminOrTeacher]
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = Question.objects.select_related('test', 'bank').prefetch_related('choices')
+        if is_admin(user):
+            return qs
+        return qs.filter(Q(test__created_by=user) | Q(bank__created_by=user))
+
+    def _check_editable(self, question):
+        if question.test_id:
+            ensure_draft(question.test)
+
+    def update(self, request, *args, **kwargs):
+        kwargs['partial'] = True
+        self._check_editable(self.get_object())
+        return super().update(request, *args, **kwargs)
+
+    def destroy(self, request, *args, **kwargs):
+        question = self.get_object()
+        self._check_editable(question)
+        question.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class QuestionImageView(APIView):
+    """POST (multipart, maydon: image) — rasm yuklash/almashtirish; DELETE — rasmni olib tashlash."""
+
+    permission_classes = [IsAdminOrTeacher]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def _question(self, request, pk):
+        qs = Question.objects.select_related('test', 'bank')
+        if not is_admin(request.user):
+            qs = qs.filter(Q(test__created_by=request.user) | Q(bank__created_by=request.user))
+        question = get_object_or_404(qs, pk=pk)
+        if question.test_id:
+            ensure_draft(question.test)
+        return question
+
+    def post(self, request, pk):
+        question = self._question(request, pk)
+        ser = QuestionImageSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        question.image = ser.validated_data['image']
+        question.save(update_fields=['image'])
+        return Response(QuestionSerializer(question, context={'request': request}).data)
+
+    def delete(self, request, pk):
+        question = self._question(request, pk)
+        question.image = None  # fayl diskdan o'chirilmaydi (nusxalar ulashgan bo'lishi mumkin)
+        question.save(update_fields=['image'])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class QuestionImportView(APIView):
+    """POST multipart: file=<.xlsx>, test_id=<id> YOKI bank_id=<id>. Hammasi atomic: bitta xato bo'lsa hech narsa yozilmaydi."""
+
+    permission_classes = [IsAdminOrTeacher]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        from apps.question_bank.models import QuestionBank
+
+        test_id, bank_id = request.data.get('test_id'), request.data.get('bank_id')
+        if bool(test_id) == bool(bank_id):
+            raise ApiError('test_id yoki bank_id dan faqat bittasini yuboring.', 'invalid_target')
+        file = request.FILES.get('file')
+        if file is None:
+            raise ApiError('"file" maydonida .xlsx fayl yuboring.', 'file_required')
+
+        try:
+            if test_id:
+                target = get_object_or_404(owned_tests(request.user), pk=int(test_id))
+                ensure_draft(target)
+                scope = {'test': target}
+            else:
+                banks = QuestionBank.objects.all() if is_admin(request.user) else QuestionBank.objects.filter(
+                    created_by=request.user
+                )
+                target = get_object_or_404(banks, pk=int(bank_id))
+                scope = {'bank': target}
+        except ValueError:
+            raise ApiError('ID butun son bo\'lishi kerak.', 'invalid_target')
+
+        try:
+            items, errors = parse_questions_workbook(file)
+        except ImportFileError as exc:
+            raise ApiError(str(exc), 'invalid_file')
+
+        # Qator-qator validatsiya (xuddi API'dagi qoidalar bilan)
+        serializers_ok = []
+        for item in items:
+            ser = QuestionSerializer(data=item['data'])
+            if ser.is_valid():
+                serializers_ok.append(ser)
+            else:
+                msgs = []
+                for field, errs in ser.errors.items():
+                    errs = errs if isinstance(errs, list) else [errs]
+                    msgs.append(f'{field}: ' + '; '.join(str(e) for e in errs))
+                errors.append({'row': item['row'], 'errors': msgs})
+        if errors:
+            errors.sort(key=lambda e: e['row'])
+            return Response(
+                {'detail': 'Import bekor qilindi: xato qatorlar bor.', 'code': 'import_errors', 'errors': errors},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            ids = [ser.save(**scope).id for ser in serializers_ok]
+        return Response({'created': len(ids), 'question_ids': ids}, status=status.HTTP_201_CREATED)
+
+
+class QuestionImportTemplateView(APIView):
+    permission_classes = [IsAdminOrTeacher]
+    content_negotiation_class = IgnoreFormatNegotiation
+
+    def get(self, request):
+        resp = HttpResponse(
+            build_template_xlsx(),
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+        resp['Content-Disposition'] = 'attachment; filename="questions_template.xlsx"'
+        return resp
+
+
+class QuestionExportView(APIView):
+    """GET /api/questions/export/{test_id}/?format=xlsx|docx"""
+
+    permission_classes = [IsAdminOrTeacher]
+    content_negotiation_class = IgnoreFormatNegotiation
+
+    def get(self, request, test_id):
+        test = get_object_or_404(owned_tests(request.user), pk=test_id)
+        fmt = request.query_params.get('format', 'xlsx').lower()
+        if fmt not in ('xlsx', 'docx'):
+            raise ApiError('format xlsx yoki docx bo\'lishi kerak.', 'invalid_format')
+        questions = list(test.questions.prefetch_related('choices').order_by('order', 'id'))
+        if fmt == 'xlsx':
+            content = export_questions_xlsx(questions)
+            ctype = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        else:
+            content = export_questions_docx(test, questions)
+            ctype = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        resp = HttpResponse(content, content_type=ctype)
+        resp['Content-Disposition'] = f'attachment; filename="{test.test_code}_questions.{fmt}"'
+        return resp

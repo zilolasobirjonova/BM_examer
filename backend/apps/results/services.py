@@ -1,0 +1,316 @@
+"""
+Urinish (attempt) hayot sikli: start / save-answer / submit / scoring / natija ko'rinishi.
+
+QOIDALAR
+- Vaqt: deadline = started_at + test.duration_minutes; GRACE_SECONDS (30s) imtiyoz bilan javob saqlash qabul qilinadi.
+- Grace'dan keyin save-answer rad etiladi (400, code=time_expired). Submit esa har doim qabul qilinadi
+  (auto-submit uchun), lekin submit body'dagi `answers` faqat grace ichida hisobga olinadi.
+- Scoring: javob to'g'ri <=> tanlangan variantlar to'plami to'g'ri variantlar to'plamiga TENG
+  (single/true_false uchun: to'g'ri variant tanlangan; multiple uchun: qisman javob = 0 ball).
+  To'g'ri bo'lsa savolning to'liq `points`i, aks holda 0. Javobsiz savol = 0.
+- percentage = score / (savollar ballari yig'indisi) * 100.
+"""
+import random
+from collections import defaultdict
+from datetime import timedelta
+
+from django.db import IntegrityError, transaction
+from django.db.models import Count, Max
+from django.utils import timezone
+
+from apps.accounts.exceptions import ApiError
+from apps.tests_app.models import Question, Test
+from apps.tests_app.serializers import StudentQuestionSerializer
+
+from .models import Answer, AnswerChoice, TestAttempt
+
+GRACE_SECONDS = 30
+
+
+# ----------------------------------------------------------------- vaqt
+
+def attempt_deadline(attempt):
+    return attempt.started_at + timedelta(minutes=attempt.test.duration_minutes)
+
+
+def within_grace(attempt, now=None):
+    now = now or timezone.now()
+    return now <= attempt_deadline(attempt) + timedelta(seconds=GRACE_SECONDS)
+
+
+# ----------------------------------------------------------------- scoring
+
+def finalize_attempt(attempt_id, finished_at=None):
+    """Urinishni hisoblab yopadi. Idempotent: yopilgan bo'lsa o'zgartirmaydi."""
+    with transaction.atomic():
+        attempt = TestAttempt.objects.select_for_update().select_related('test').get(pk=attempt_id)
+        if attempt.is_completed:
+            return attempt
+        questions = list(Question.objects.filter(test_id=attempt.test_id).prefetch_related('choices'))
+        answers = {a.question_id: a for a in Answer.objects.filter(attempt=attempt)}
+        selected = defaultdict(set)
+        for ans_id, choice_id in AnswerChoice.objects.filter(answer__attempt=attempt).values_list(
+            'answer_id', 'choice_id'
+        ):
+            selected[ans_id].add(choice_id)
+
+        score = 0.0
+        total_points = 0
+        correct_count = 0
+        to_update, to_create = [], []
+        for q in questions:
+            total_points += q.points
+            correct_ids = {c.id for c in q.choices.all() if c.is_correct}
+            ans = answers.get(q.id)
+            chosen = selected.get(ans.id, set()) if ans else set()
+            ok = bool(chosen) and chosen == correct_ids
+            earned = float(q.points) if ok else 0.0
+            if ok:
+                correct_count += 1
+                score += earned
+            if ans is None:
+                to_create.append(Answer(attempt=attempt, question=q, is_correct=False, points_earned=0.0))
+            else:
+                ans.is_correct, ans.points_earned = ok, earned
+                to_update.append(ans)
+        if to_update:
+            Answer.objects.bulk_update(to_update, ['is_correct', 'points_earned'])
+        if to_create:
+            Answer.objects.bulk_create(to_create)
+
+        attempt.score = score
+        attempt.total_questions = len(questions)
+        attempt.correct_answers = correct_count
+        attempt.percentage = round(score / total_points * 100, 2) if total_points else 0.0
+        attempt.finished_at = finished_at or timezone.now()
+        attempt.is_completed = True
+        attempt.save(update_fields=[
+            'score', 'total_questions', 'correct_answers', 'percentage', 'finished_at', 'is_completed',
+        ])
+        return attempt
+
+
+# ----------------------------------------------------------------- start
+
+def _close_expired(test, student):
+    """Vaqti (grace bilan) o'tib ketgan tugallanmagan urinishlarni avtomatik yopadi."""
+    for att in TestAttempt.objects.filter(test=test, student=student, is_completed=False).select_related('test'):
+        if not within_grace(att):
+            finalize_attempt(att.pk, finished_at=attempt_deadline(att))
+
+
+def start_attempt(test, student):
+    """(attempt, created). Tugallanmagan urinish bo'lsa — o'sha qaytariladi (resume)."""
+    if test.status != Test.Status.ACTIVE:
+        raise ApiError('Test faol emas.', 'test_not_active')
+    _close_expired(test, student)
+    for _ in range(3):
+        try:
+            with transaction.atomic():
+                open_att = (
+                    TestAttempt.objects.select_for_update()
+                    .filter(test=test, student=student, is_completed=False)
+                    .select_related('test').order_by('-started_at').first()
+                )
+                if open_att:
+                    return open_att, False
+                used = TestAttempt.objects.filter(test=test, student=student).aggregate(
+                    n=Count('id'), last=Max('attempt_number')
+                )
+                if test.max_attempts and used['n'] >= test.max_attempts:
+                    raise ApiError('Urinishlar limiti tugagan.', 'max_attempts_reached', status=403)
+                attempt = TestAttempt.objects.create(
+                    test=test, student=student, attempt_number=(used['last'] or 0) + 1
+                )
+                return attempt, True
+        except IntegrityError:
+            # Parallel start: unique(test, student, attempt_number) ushlab qoldi -> qayta urinib, resume qilamiz
+            continue
+    raise ApiError('Urinishni boshlab bo\'lmadi, qayta urinib ko\'ring.', 'conflict', status=409)
+
+
+def ordered_questions(attempt, request=None):
+    """Urinish uchun savollar: shuffle bo'lsa attempt.id asosida BARQAROR tartib."""
+    test = attempt.test
+    questions = list(test.questions.prefetch_related('choices').order_by('order', 'id'))
+    if test.shuffle_questions:
+        random.Random(f'q:{attempt.id}').shuffle(questions)
+    for q in questions:
+        choices = list(q.choices.all())  # Meta.ordering = order, id
+        if test.shuffle_choices and q.question_type != Question.QuestionType.TRUE_FALSE:
+            random.Random(f'c:{attempt.id}:{q.id}').shuffle(choices)
+        q.shuffled_choices = choices
+    return questions
+
+
+def attempt_state(attempt, request, created=None):
+    now = timezone.now()
+    deadline = attempt_deadline(attempt)
+    saved = defaultdict(list)
+    for q_id, c_id in AnswerChoice.objects.filter(answer__attempt=attempt).values_list(
+        'answer__question_id', 'choice_id'
+    ):
+        saved[q_id].append(c_id)
+    test = attempt.test
+    return {
+        'attempt': {
+            'id': attempt.id,
+            'attempt_number': attempt.attempt_number,
+            'started_at': attempt.started_at,
+            'expires_at': deadline,
+            'server_time': now,
+            'remaining_seconds': max(0, int((deadline - now).total_seconds())),
+            'tab_switches': attempt.tab_switches,
+            'resumed': created is False,
+        },
+        'test': {
+            'id': test.id, 'title': test.title, 'test_code': test.test_code,
+            'duration_minutes': test.duration_minutes,
+        },
+        'questions': StudentQuestionSerializer(
+            ordered_questions(attempt), many=True, context={'request': request}
+        ).data,
+        'saved_answers': dict(saved),
+    }
+
+
+# ----------------------------------------------------------------- javob saqlash
+
+def _validate_selection(attempt, question_id, choice_ids):
+    question = (
+        Question.objects.filter(pk=question_id, test_id=attempt.test_id).prefetch_related('choices').first()
+    )
+    if question is None:
+        raise ApiError('Savol bu testga tegishli emas.', 'invalid_question')
+    ids = list(dict.fromkeys(choice_ids))
+    valid = {c.id for c in question.choices.all()}
+    if not set(ids) <= valid:
+        raise ApiError('Tanlangan variant bu savolga tegishli emas.', 'invalid_choice')
+    if question.question_type != Question.QuestionType.MULTIPLE and len(ids) > 1:
+        raise ApiError('Bu savol turida faqat 1 ta variant tanlanadi.', 'too_many_choices')
+    return question, ids
+
+
+def save_answer(attempt, question_id, choice_ids, now=None):
+    """Javobni saqlaydi/almashtiradi (idempotent). Bo'sh ro'yxat = javobni o'chirish."""
+    now = now or timezone.now()
+    if attempt.is_completed:
+        raise ApiError('Urinish allaqachon topshirilgan.', 'already_submitted')
+    if not within_grace(attempt, now):
+        raise ApiError('Test vaqti tugagan.', 'time_expired')
+    question, ids = _validate_selection(attempt, question_id, choice_ids)
+    with transaction.atomic():
+        fresh = TestAttempt.objects.select_for_update().get(pk=attempt.pk)
+        if fresh.is_completed:
+            raise ApiError('Urinish allaqachon topshirilgan.', 'already_submitted')
+        if not ids:
+            Answer.objects.filter(attempt=attempt, question=question).delete()
+            return None
+        answer, _ = Answer.objects.get_or_create(attempt=attempt, question=question)
+        AnswerChoice.objects.filter(answer=answer).delete()
+        AnswerChoice.objects.bulk_create([AnswerChoice(answer=answer, choice_id=c) for c in ids])
+        return answer
+
+
+def submit_attempt(attempt, answers=None, tab_switches=None, now=None):
+    """
+    Topshirish. `answers` (ixtiyoriy) faqat grace ichida qo'llanadi; yaroqsizlari o'tkazib yuboriladi.
+    Qaytaradi: (attempt, ignored_question_ids)
+    """
+    now = now or timezone.now()
+    if attempt.is_completed:
+        raise ApiError('Test allaqachon topshirilgan.', 'already_submitted')
+    ignored = []
+    for item in answers or []:
+        try:
+            save_answer(attempt, item['question_id'], item['selected_choices'], now=now)
+        except ApiError:
+            ignored.append(item['question_id'])
+    if tab_switches is not None and tab_switches > attempt.tab_switches:
+        TestAttempt.objects.filter(pk=attempt.pk).update(tab_switches=min(tab_switches, 1000))
+    # finished_at deadline'dan keyin bo'lmaydi (kech topshirish reyting vaqtini buzmasin)
+    finished = finalize_attempt(attempt.pk, finished_at=min(now, attempt_deadline(attempt)))
+    return finished, ignored
+
+
+# ----------------------------------------------------------------- natija ko'rinishi
+
+LEVELS = ('score_only', 'correct_answers', 'detailed')
+
+
+def _abs_url(request, field):
+    if not field:
+        return None
+    return request.build_absolute_uri(field.url) if request else field.url
+
+
+def build_attempt_result(attempt, level, request=None, staff=False):
+    """
+    level: score_only | correct_answers | detailed.
+    staff=True (teacher/admin) -> doim 'detailed' + o'quvchi ma'lumoti + tab_switches.
+    """
+    if staff:
+        level = 'detailed'
+    test = attempt.test
+    questions = list(Question.objects.filter(test_id=attempt.test_id).prefetch_related('choices'))
+    max_score = sum(q.points for q in questions)
+    duration = (
+        int((attempt.finished_at - attempt.started_at).total_seconds()) if attempt.finished_at else None
+    )
+    data = {
+        'id': attempt.id,
+        'test': test.id,
+        'test_title': test.title,
+        'test_code': test.test_code,
+        'attempt_number': attempt.attempt_number,
+        'is_completed': attempt.is_completed,
+        'started_at': attempt.started_at,
+        'finished_at': attempt.finished_at,
+        'duration_seconds': duration,
+        'score': attempt.score,
+        'max_score': max_score,
+        'percentage': attempt.percentage,
+        'total_questions': attempt.total_questions,
+        'show_results': level,
+    }
+    if staff:
+        s = attempt.student
+        data['student'] = {
+            'id': s.id, 'username': s.username, 'full_name': s.get_full_name() or s.username,
+        }
+        data['tab_switches'] = attempt.tab_switches
+    if level == 'score_only':
+        return data
+
+    data['correct_answers'] = attempt.correct_answers
+    selected = defaultdict(set)
+    for q_id, c_id in AnswerChoice.objects.filter(answer__attempt=attempt).values_list(
+        'answer__question_id', 'choice_id'
+    ):
+        selected[q_id].add(c_id)
+    answers = {a.question_id: a for a in Answer.objects.filter(attempt=attempt)}
+    items = []
+    for q in questions:
+        ans = answers.get(q.id)
+        chosen = selected.get(q.id, set())
+        choices = list(q.choices.all())
+        item = {
+            'question_id': q.id,
+            'text': q.text,
+            'question_type': q.question_type,
+            'points': q.points,
+            'points_earned': ans.points_earned if ans else 0.0,
+            'is_correct': bool(ans.is_correct) if ans else False,
+            'selected_choices': sorted(chosen),
+            'correct_choices': [{'id': c.id, 'text': c.text} for c in choices if c.is_correct],
+        }
+        if level == 'detailed':
+            item['has_formula'] = q.has_formula
+            item['image'] = _abs_url(request, q.image)
+            item['choices'] = [
+                {'id': c.id, 'text': c.text, 'is_correct': c.is_correct, 'selected': c.id in chosen}
+                for c in choices
+            ]
+        items.append(item)
+    data['questions'] = items
+    return data
