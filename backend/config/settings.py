@@ -107,6 +107,7 @@ INSTALLED_APPS = [
     'apps.tests_app',
     'apps.question_bank',
     'apps.results',
+    'apps.notifications',
 ]
 
 MIDDLEWARE = [

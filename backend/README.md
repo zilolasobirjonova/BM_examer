@@ -140,6 +140,25 @@ yoki rolini tushirish `409 last_admin`. Admin o'zini o'chira olmaydi (`cannot_de
 - `GET /api/results/leaderboard/{test_id}/`: studentga boshqalarning ismi `A. K.`, username `a***` ko'rinishida
   maskalanadi (`is_me` qatori to'liq); teacher/admin hammani to'liq ko'radi.
 
+## Bildirishnomalar (`apps/notifications`)
+
+- Model `Notification`: `user` (FK, CASCADE), `kind` (`teacher_request_approved` | `teacher_request_rejected` |
+  `answers_revealed`), `title` (<=200), `body` (<=500, bo'sh mumkin), `link` (<=200; faqat `/` bilan boshlanuvchi
+  ichki yo'l, `http://...`, `//...` rad etiladi), `is_read`, `created_at`. Tartib: yangisi birinchi.
+  Indeks `(user, is_read, -created_at)` — `unread-count` bitta indeksli COUNT.
+- API (faqat autentifikatsiyalangan, faqat O'Z bildirishnomalari; boshqasiniki 404): `GET /api/notifications/`
+  (sahifalangan, `?is_read=true|false`), `GET /api/notifications/unread-count/` -> `{"count": N}`,
+  `POST /api/notifications/{id}/read/` (idempotent, bildirishnomani qaytaradi), `POST /api/notifications/read-all/`
+  -> `{"updated": n}`, `DELETE /api/notifications/{id}/` (204).
+- Triggerlar: admin `approve-teacher` (yoki pending bo'lgan studentga admin PUT/PATCH bilan `role=teacher`) ->
+  `teacher_request_approved`, link `/teacher`; `reject-teacher` -> `teacher_request_rejected`, link `/profile`;
+  test `complete` -> tugallangan urinishi bor HAR BIR o'quvchiga bitta `answers_revealed`
+  (link `/student/results/<eng oxirgi tugallangan urinish id>`; `score_only` testda matni "Natijalar yakuniy.").
+- Saqlash chegarasi: har foydalanuvchida eng ko'pi 200 ta (`MAX_PER_USER`); yaratishda faqat ta'sirlangan
+  foydalanuvchilar uchun indeksli COUNT, 200 dan oshsa eng eskilari o'chadi.
+- Bildirishnoma xatosi asosiy amalni (tasdiqlash, `complete`) yiqitmaydi: savepoint ichida bajariladi, xato log'ga
+  yoziladi (`apps.notifications.services`).
+
 ## Fanlar (subjects)
 
 `POST` — admin va teacher; `PUT/PATCH/DELETE` — faqat admin. Nom katta-kichik harfsiz unikal.
@@ -193,3 +212,10 @@ Requirements: `requirements.txt` — aniq pin qilingan runtime paketlar; `requir
 - [ ] `/admin/` URL ni almashtiring yoki nginx'da IP bilan cheklang (`config/urls.py`)
 - [ ] PDF shrifti: Linuxda `apt install fonts-dejavu-core`
 - [ ] Zaxira nusxa: baza va `media/`
+
+## Test sozlamalari: to'liq ekran
+
+`Test.require_fullscreen` (bool, default `false`): o'qituvchi yaratish/tahrirlashda belgilaydi; test `active`/`completed`
+bo'lgach o'zgartirib bo'lmaydi (boshqa qulflangan maydonlar bilan bir xil `400`). Student `start` javobida
+`test.require_fullscreen` bor; test ro'yxati/detailida ham ko'rinadi. To'liq ekrandan chiqishni frontend mavjud
+`POST /api/tests/{id}/tab-switch/` orqali yuboradi (alohida endpoint yo'q; hisob `tab_switches` ga qo'shiladi).

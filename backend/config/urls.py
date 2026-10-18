@@ -26,6 +26,7 @@ urlpatterns = [
     path('api/', include('apps.tests_app.urls')),     # tests/, questions/
     path('api/', include('apps.question_bank.urls')), # question-banks/
     path('api/', include('apps.results.urls')),       # results/
+    path('api/', include('apps.notifications.urls')), # notifications/
 ]
 
 if settings.DEBUG:

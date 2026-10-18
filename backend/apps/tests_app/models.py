@@ -37,6 +37,7 @@ class Test(models.Model):
     show_results = models.CharField(
         max_length=20, choices=ShowResults.choices, default=ShowResults.SCORE_ONLY
     )
+    require_fullscreen = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

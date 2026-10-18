@@ -16,6 +16,9 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, Ou
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from apps.notifications import services as notif
+from apps.notifications.models import Notification
+
 from .exceptions import ApiError
 from .permissions import IsAdmin, IsStudent
 from .serializers import (
@@ -153,6 +156,13 @@ def _last_admin_error():
     )
 
 
+def _notify_teacher_approved(user):
+    notif.safe_notify(
+        user, Notification.Kind.TEACHER_REQUEST_APPROVED, "O'qituvchi so'rovingiz tasdiqlandi",
+        'Endi test yarata olasiz.', '/teacher',
+    )
+
+
 class UserViewSet(
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
@@ -181,7 +191,13 @@ class UserViewSet(
                 stays_admin = data.get('role', user.role) == User.Role.ADMIN and data.get('is_active', True)
                 if not stays_admin and not _other_active_admins(user):
                     raise _last_admin_error()
+            promoted = (
+                user.role == User.Role.STUDENT and user.teacher_request == User.TeacherRequest.PENDING
+                and data.get('role') == User.Role.TEACHER
+            )
             serializer.save()
+            if promoted:
+                _notify_teacher_approved(user)
         return Response(serializer.data)
 
     def destroy(self, request, *args, **kwargs):
@@ -210,6 +226,13 @@ class UserViewSet(
                 "Bu foydalanuvchida kutilayotgan o'qituvchi so'rovi yo'q.", 'no_pending_request', status=409
             )
         user.refresh_from_db()
+        if changes.get('role') == User.Role.TEACHER:
+            _notify_teacher_approved(user)
+        else:
+            notif.safe_notify(
+                user, Notification.Kind.TEACHER_REQUEST_REJECTED, "So'rovingiz rad etildi",
+                "O'qituvchi bo'lish so'rovingiz rad etildi.", '/profile',
+            )
         return Response(self.get_serializer(user).data)
 
     @action(detail=True, methods=['post'], url_path='approve-teacher')

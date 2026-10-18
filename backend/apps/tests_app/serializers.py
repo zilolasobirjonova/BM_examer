@@ -12,6 +12,7 @@ MIN_CHOICES = 2
 # Active testda o'zgartirib bo'lmaydigan maydonlar (o'quvchilar test yechayotgan bo'lishi mumkin).
 LOCKED_WHEN_NOT_DRAFT = (
     'subject', 'duration_minutes', 'difficulty', 'shuffle_questions', 'shuffle_choices', 'max_attempts',
+    'require_fullscreen',
 )
 
 
@@ -29,7 +30,8 @@ class TestSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'title', 'description', 'subject', 'subject_name', 'created_by', 'created_by_name',
             'test_code', 'duration_minutes', 'difficulty', 'status', 'shuffle_questions',
-            'shuffle_choices', 'max_attempts', 'show_results', 'questions_count', 'my_attempts_count',
+            'shuffle_choices', 'max_attempts', 'show_results', 'require_fullscreen', 'questions_count',
+            'my_attempts_count',
             'attempts_count', 'created_at', 'updated_at',
         ]
         # status faqat activate/complete orqali o'zgaradi

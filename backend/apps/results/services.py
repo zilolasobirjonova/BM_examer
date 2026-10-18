@@ -124,6 +124,31 @@ def close_open_attempts(test, now=None):
     return len(attempts)
 
 
+def notify_students_test_completed(test):
+    """Test yakunlanganda tugallangan urinishi bor har bir o'quvchiga BITTA bildirishnoma (eng oxirgi urinishga havola).
+
+    Xato asosiy amalni (complete) yiqitmaydi. Bitta so'rov: tugallangan urinishlar (student, id) bo'yicha.
+    """
+    from apps.notifications.models import Notification
+    from apps.notifications.services import safe_notify_many
+
+    latest = {}
+    for att_id, student_id in (
+        TestAttempt.objects.filter(test=test, is_completed=True).order_by('id').values_list('id', 'student_id')
+    ):
+        latest[student_id] = att_id  # id o'sish tartibida -> oxirgisi eng so'nggi urinish
+    if not latest:
+        return
+    body = 'Natijalar yakuniy.' if test.show_results == Test.ShowResults.SCORE_ONLY else "To'g'ri javoblar endi ochiq."
+    safe_notify_many(
+        [
+            (sid, {'link': f'/student/results/{att_id}'})
+            for sid, att_id in latest.items()
+        ],
+        kind=Notification.Kind.ANSWERS_REVEALED, title=f'«{test.title}» testi yakunlandi', body=body,
+    )
+
+
 # ----------------------------------------------------------------- start
 
 def _close_expired(test, student):
@@ -219,7 +244,7 @@ def attempt_state(attempt, request, created=None):
         },
         'test': {
             'id': test.id, 'title': test.title, 'test_code': test.test_code,
-            'duration_minutes': test.duration_minutes,
+            'duration_minutes': test.duration_minutes, 'require_fullscreen': test.require_fullscreen,
         },
         'questions': StudentQuestionSerializer(
             ordered_questions(attempt), many=True, context={'request': request}

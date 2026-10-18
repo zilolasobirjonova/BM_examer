@@ -148,6 +148,7 @@ class TestViewSet(viewsets.ModelViewSet):
                 raise ApiError('Test holati allaqachon o\'zgargan.', 'invalid_transition', status=409)
             if to_status == Test.Status.COMPLETED:
                 closed = services.close_open_attempts(test)
+                services.notify_students_test_completed(test)
         test.refresh_from_db()
         data = dict(self.get_serializer(test).data)
         if to_status == Test.Status.COMPLETED:
