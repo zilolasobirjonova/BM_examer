@@ -1,9 +1,11 @@
 .app-shell {
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .app-main {
   min-height: calc(100vh - var(--navbar-h));
+  min-height: calc(100dvh - var(--navbar-h));
   margin-left: var(--sidebar-w);
   display: flex;
   flex-direction: column;

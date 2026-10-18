@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Modal from './Modal';
 import Button from './Button';
 import './ConfirmModal.css';
@@ -8,7 +8,8 @@ import './ConfirmModal.css';
  *
  * onConfirm — async funksiya. Rad etilsa (throw) oyna ochiq qoladi va xato matni `role="alert"` bilan
  * ko'rsatiladi (`getErrorMessage(err)` yoki err.message). Resolve bo'lsa oyna yopilishi — chaqiruvchi mas'uliyati
- * (`open` ni false qiladi). Yuklanish paytida Esc/backdrop/Bekor qilish bloklanadi.
+ * (`open` ni false qiladi). `onError(err)` (ixtiyoriy) — xatoni chaqiruvchiga ham beradi (masalan, xato kodiga qarab
+ * dialog ichida muqobil amal ko'rsatish uchun). Yuklanish paytida Esc/backdrop/Bekor qilish bloklanadi.
  * children — oqibatlar tavsifi.
  */
 function ConfirmDialog({
@@ -21,8 +22,18 @@ function ConfirmDialog({
   onConfirm,
   onCancel,
   getErrorMessage,
+  onError,
 }) {
   const [state, setState] = useState({ busy: false, error: '' });
+  const bodyRef = useRef(null);
+  const confirmRef = useRef(null);
+
+  // Fokus boshqaruvi: yuklanayotganda tugma disabled bo'lib fokus body'ga tushmasin (matn blokida ushlanadi);
+  // xato chiqqach fokus tasdiqlash tugmasida (qayta urinish uchun) — "Esc bloklangan" holatidan keyin ham.
+  useEffect(() => {
+    if (state.busy) bodyRef.current?.focus();
+    else if (state.error) confirmRef.current?.focus();
+  }, [state.busy, state.error]);
 
   const close = () => {
     if (state.busy) return;
@@ -36,6 +47,7 @@ function ConfirmDialog({
       await onConfirm();
       setState({ busy: false, error: '' });
     } catch (err) {
+      onError?.(err);
       setState({ busy: false, error: (getErrorMessage ? getErrorMessage(err) : err?.message) || "Amalni bajarib bo'lmadi." });
     }
   };
@@ -53,13 +65,13 @@ function ConfirmDialog({
           <Button variant="secondary" onClick={close} disabled={state.busy}>
             {cancelLabel}
           </Button>
-          <Button variant={danger ? 'danger' : 'primary'} onClick={confirm} loading={state.busy}>
+          <Button ref={confirmRef} variant={danger ? 'danger' : 'primary'} onClick={confirm} loading={state.busy}>
             {confirmLabel}
           </Button>
         </>
       }
     >
-      <div className="confirm-modal__body">{children}</div>
+      <div className="confirm-modal__body" ref={bodyRef} tabIndex={-1}>{children}</div>
       {state.error && (
         <p className="confirm-modal__error" role="alert">
           {state.error}

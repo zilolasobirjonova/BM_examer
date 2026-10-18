@@ -117,11 +117,11 @@ describe('Profil marshruti (hamma rollar)', () => {
     signIn(role);
     renderApp(`/${role}`);
     await userEvent.click(await screen.findByRole('button', { name: /foydalanuvchi menyusi/i }, SLOW));
-    const link = await screen.findByRole('menuitem', { name: 'Profil' });
+    const link = await screen.findByRole('link', { name: 'Profil' });
     expect(link).toHaveAttribute('href', '/profile');
     await userEvent.click(link);
     expect(await screen.findByRole('heading', { name: 'Profil', level: 1 }, SLOW)).toBeInTheDocument();
-    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.queryByRole('button', { name: /foydalanuvchi menyusi/i, expanded: true })).toBeNull();
     expect(document.title).toBe('Profil | BM Examer');
   });
 

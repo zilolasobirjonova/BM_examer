@@ -1,5 +1,6 @@
 .stat-card {
   --stat-base: var(--primary);
+  --stat-rgb: var(--primary-rgb);
   --stat-color: var(--primary-text);
   display: flex;
   align-items: center;
@@ -16,18 +17,22 @@
 
 .stat-card--success {
   --stat-base: var(--success);
+  --stat-rgb: var(--success-rgb);
   --stat-color: var(--success-text);
 }
 .stat-card--warning {
   --stat-base: var(--warning);
+  --stat-rgb: var(--warning-rgb);
   --stat-color: var(--warning-text);
 }
 .stat-card--danger {
   --stat-base: var(--danger);
+  --stat-rgb: var(--danger-rgb);
   --stat-color: var(--danger-text);
 }
 .stat-card--info {
   --stat-base: var(--info);
+  --stat-rgb: var(--info-rgb);
   --stat-color: var(--info-text);
 }
 
@@ -39,6 +44,7 @@
   width: 44px;
   height: 44px;
   border-radius: var(--radius-md);
+  background: rgb(var(--stat-rgb) / 18%);
   background: color-mix(in srgb, var(--stat-base) 18%, transparent);
   color: var(--stat-color);
   font-size: 1.3rem;
@@ -63,4 +69,18 @@
   font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+.stat-card--link {
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+.stat-card--link:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-solid);
+}
+.stat-card--attention {
+  border-width: 2px;
+  border-color: var(--warning);
 }

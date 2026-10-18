@@ -8,13 +8,13 @@ import {
   DataTable,
   EmptyState,
   ErrorState,
-  MathRenderer,
   PageHeader,
   Pagination,
   SearchInput,
   Skeleton,
   StatCard,
 } from '../../components/common';
+import MathRenderer from '../../components/common/MathRenderer';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { formatDate } from '../../utils/formatDate';
@@ -130,6 +130,8 @@ function ResultsSection({ testId }) {
 
   const rows = data?.results ?? [];
   const summary = data?.summary;
+  // Urinish yo'q bo'lsa foizlar "0%" emas, "—" (dashboard bilan izchil: ma'lumot yo'q != 0%).
+  const pct = (value) => (summary ? (summary.attempts ? formatPercent(value) : '—') : undefined);
 
   const columns = [
     { key: 'rank', header: "O'rin", className: 'is-num', render: (r) => <strong>{r.rank ?? '—'}</strong> },
@@ -164,9 +166,9 @@ function ResultsSection({ testId }) {
           <div className="kpi-grid">
             <StatCard label="Urinishlar" value={summary?.attempts} loading={!summary} icon={<FiAward />} />
             <StatCard label="O'quvchilar" value={summary?.students} loading={!summary} />
-            <StatCard label="O'rtacha natija" value={summary ? formatPercent(summary.avg_percentage) : undefined} loading={!summary} tone="info" />
-            <StatCard label="Eng yuqori" value={summary ? formatPercent(summary.max_percentage) : undefined} loading={!summary} tone="success" />
-            <StatCard label="Eng past" value={summary ? formatPercent(summary.min_percentage) : undefined} loading={!summary} tone="warning" />
+            <StatCard label="O'rtacha natija" value={pct(summary?.avg_percentage)} loading={!summary} tone="info" />
+            <StatCard label="Eng yuqori" value={pct(summary?.max_percentage)} loading={!summary} tone="success" />
+            <StatCard label="Eng past" value={pct(summary?.min_percentage)} loading={!summary} tone="warning" />
           </div>
           <div className="toolbar">
             <SearchInput label="O'quvchini qidirish" placeholder="O'quvchi logini yoki ismi…" onChange={(search) => update({ search })} />

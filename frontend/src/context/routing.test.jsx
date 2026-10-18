@@ -122,7 +122,7 @@ describe('login / logout oqimi', () => {
     expect(tokenStorage.getRefresh()).toBe('R1');
 
     await user.click(screen.getByRole('button', { name: /admin1/i }));
-    await user.click(await screen.findByRole('menuitem', { name: /chiqish/i }));
+    await user.click(await screen.findByRole('button', { name: /^chiqish$/i }));
 
     await waitFor(() => expect(screen.getByRole('heading', { name: /tizimga kirish/i })).toBeInTheDocument());
     expect(tokenStorage.getAccess()).toBeNull();

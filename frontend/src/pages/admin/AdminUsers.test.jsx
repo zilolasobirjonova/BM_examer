@@ -11,6 +11,8 @@ vi.mock('../../api/users', () => ({
   updateUser: vi.fn(),
   deleteUser: vi.fn(),
   getUserStats: vi.fn(),
+  approveTeacher: vi.fn(),
+  rejectTeacher: vi.fn(),
 }));
 
 const U = (id, username, role, extra = {}) => ({
@@ -111,7 +113,7 @@ describe('AdminUsers: filtr, qidiruv, tartib, sahifalash', () => {
     renderPage(<AdminUsers />);
     await screen.findByText('@ali');
     const [params, opts] = usersApi.listUsers.mock.calls[0];
-    expect(params).toEqual({ page: 1, page_size: 20, search: '', role: '', is_active: '', ordering: '-created_at' });
+    expect(params).toEqual({ page: 1, page_size: 20, search: '', role: '', is_active: '', teacher_request: '', ordering: '-created_at' });
     expect(opts.signal).toBeInstanceOf(AbortSignal);
   });
 
@@ -270,14 +272,14 @@ describe('AdminUsers: o‘chirish', () => {
     expect(screen.getByRole('button', { name: "O'chirish: @ali" })).toBeEnabled();
   });
 
-  it('tasdiqlash oynasi oqibatni aytadi (testlar va natijalar ham o‘chadi); tasdiqlansa deleteUser chaqiriladi', async () => {
+  it('tasdiqlash oynasi nofaol qilishni tavsiya qiladi (CASCADE endi yo‘q); tasdiqlansa deleteUser chaqiriladi', async () => {
     usersApi.deleteUser.mockResolvedValue(undefined);
     renderPage(<AdminUsers />);
     await screen.findByText('@ali');
     await userEvent.click(screen.getByRole('button', { name: "O'chirish: @ali" }));
     const dialog = screen.getByRole('dialog', { name: "Foydalanuvchini o'chirish" });
-    expect(dialog).toHaveTextContent(/testlari va test urinishlari/i);
-    expect(dialog).toHaveTextContent(/birga o'chib ketadi/i);
+    expect(dialog).toHaveTextContent(/nofaol qiling/i);
+    expect(dialog).not.toHaveTextContent(/birga o'chib ketadi/i);
     await userEvent.click(within(dialog).getByRole('button', { name: "Ha, o'chirish" }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(usersApi.deleteUser).toHaveBeenCalledWith(2);

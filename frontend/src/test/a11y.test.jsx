@@ -32,9 +32,6 @@ beforeEach(() => {
   tokenStorage.clear();
 });
 
-// axe + jsdom sekin: standart 5s timeout yuklangan mashinada yetmaydi.
-vi.setConfig({ testTimeout: 30000 });
-
 describe('a11y (axe-core, jsdom; kontrastsiz)', () => {
   it('Login', async () => {
     const { container } = renderApp('/login');
@@ -85,7 +82,8 @@ describe('a11y (axe-core, jsdom; kontrastsiz)', () => {
     authApi.getProfile.mockResolvedValue(makeUser('teacher'));
     const { container } = renderApp('/teacher');
     await user.click(await screen.findByRole('button', { name: /foydalanuvchi menyusi/i }));
-    expect(await screen.findByRole('menu')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Profil' })).toBeInTheDocument();
+    expect(screen.queryByRole('menu')).toBeNull();
     await expectNoViolations(container, { region: true });
   });
 

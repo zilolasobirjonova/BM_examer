@@ -16,6 +16,11 @@ export const ROLE_LABELS = Object.freeze({
   student: "O'quvchi",
 });
 
+/** Rol ma'lum (admin/teacher/student) mi? Noma'lum rolda redirect sikli bo'lmasligi uchun tekshiriladi. */
+export function isKnownRole(role) {
+  return Object.prototype.hasOwnProperty.call(ROLE_HOME, role);
+}
+
 /** Rolga mos bosh sahifa yo'li; noma'lum rol uchun /login. */
 export function roleHome(role) {
   return ROLE_HOME[role] || '/login';

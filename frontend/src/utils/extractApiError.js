@@ -16,6 +16,19 @@ export const THROTTLE_ERROR = "Juda ko'p urinish. Birozdan keyin qayta urinib ko
 export const throttleMessage = (seconds) =>
   seconds > 0 ? `Juda ko'p urinish. ${seconds} soniyadan keyin qayta urinib ko'ring.` : THROTTLE_ERROR;
 
+// Kod bo'yicha qo'shimcha yo'l-yo'riq (backend xabari `message` da QOLADI, bu — undan KEYIN ko'rsatiladigan maslahat).
+export const CODE_HINTS = Object.freeze({
+  user_has_data: "O'chirish o'rniga foydalanuvchini nofaol qiling (Tahrirlash orqali).",
+  last_admin: "Avval boshqa foydalanuvchini admin qiling, keyin qayta urinib ko'ring.",
+  already_requested: "So'rovingiz ko'rib chiqilmoqda, admin javobini kuting.",
+  no_pending_request: "Ro'yxatni yangilang: so'rov allaqachon ko'rib chiqilgan bo'lishi mumkin.",
+  test_not_active: "Test yakunlangan yoki faol emas, javob qabul qilinmaydi.",
+});
+
+// Login xatosi: backend "Username yoki parol noto'g'ri." deydi; ilovada maydon yorlig'i "Login" — matn BITTA joyda
+// (shu yerda) izchil qilinadi, sahifalarda alohida tarjima yo'q.
+export const LOGIN_FAILED_MESSAGE = "Login yoki parol noto'g'ri.";
+
 /** Retry-After (soniya yoki HTTP sana) -> butun soniya; yaroqsiz bo'lsa null. */
 export function parseRetryAfter(headers, now = Date.now()) {
   if (!headers) return null;
@@ -47,7 +60,7 @@ function looksLikeHtml(text) {
  *   fieldErrors — faqat maydonga tegishli xatolar (`non_field_errors`/`detail` bu yerga tushmaydi).
  */
 export function parseApiError(error, fallback = GENERIC_ERROR) {
-  const result = { message: fallback, fieldErrors: {}, status: null, code: null, retryAfter: null };
+  const result = { message: fallback, fieldErrors: {}, status: null, code: null, retryAfter: null, hint: null };
 
   if (!error) return result;
 
@@ -94,7 +107,10 @@ export function parseApiError(error, fallback = GENERIC_ERROR) {
   }
 
   if (data && typeof data === 'object') {
-    if (typeof data.code === 'string') result.code = data.code;
+    if (typeof data.code === 'string') {
+      result.code = data.code;
+      result.hint = CODE_HINTS[data.code] || null;
+    }
 
     const general = [...flatten(data.detail), ...flatten(data.non_field_errors)];
     const fieldErrors = {};
@@ -113,6 +129,9 @@ export function parseApiError(error, fallback = GENERIC_ERROR) {
     } else {
       result.message = statusFallback(status, fallback);
     }
+    if (result.code === 'no_active_account') result.message = LOGIN_FAILED_MESSAGE;
+    // Backend matnidagi texnik iboralar ("is_active=false") foydalanuvchiga ko'rsatilmaydi.
+    result.message = result.message.replace(/\s*\(is_active=false\)/g, '');
     return result;
   }
 

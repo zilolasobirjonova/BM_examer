@@ -74,3 +74,30 @@ describe('admin API qatlami', () => {
     expect(calls[0].data).toEqual({ email: '', is_active: false });
   });
 });
+
+describe('o‘qituvchi so‘rovi API (2-bosqich)', () => {
+  it('approveTeacher / rejectTeacher / requestTeacher to‘g‘ri URL va POST', async () => {
+    const { approveTeacher, rejectTeacher } = await import('./users');
+    const { requestTeacher } = await import('./auth');
+    await approveTeacher(7);
+    await rejectTeacher(8);
+    await requestTeacher();
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      'post /users/7/approve-teacher/',
+      'post /users/8/reject-teacher/',
+      'post /auth/request-teacher/',
+    ]);
+  });
+
+  it('listUsers teacher_request parametrini yuboradi, bo‘shini tashlaydi', async () => {
+    let seen;
+    client.defaults.adapter = async (config) => {
+      seen = config;
+      return { data: {}, status: 200, statusText: 'OK', headers: {}, config, request: {} };
+    };
+    await listUsers({ teacher_request: 'pending' });
+    expect(seen.params).toEqual({ teacher_request: 'pending' });
+    await listUsers({ teacher_request: '' });
+    expect(seen.params).toEqual({});
+  });
+});

@@ -105,3 +105,45 @@ describe('429 (throttle)', () => {
   });
 });
 
+
+describe('yangi backend kodlari (2-bosqich)', () => {
+  const err = (status, data) => ({ isAxiosError: true, response: { status, data, headers: {} } });
+
+  it.each([
+    ['user_has_data', /nofaol qiling/i],
+    ['last_admin', /boshqa foydalanuvchini admin qiling/i],
+    ['already_requested', /ko'rib chiqilmoqda/i],
+    ['no_pending_request', /ro'yxatni yangilang/i],
+    ['test_not_active', /yakunlangan/i],
+  ])('%s: backend xabari message da QOLADI, hint alohida', (code, hintRx) => {
+    const p = parseApiError(err(409, { detail: 'Backend xabari.', code }));
+    expect(p.message).toBe('Backend xabari.');
+    expect(p.code).toBe(code);
+    expect(p.hint).toMatch(hintRx);
+    expect(p.status).toBe(409);
+  });
+
+  it('tanilmagan kodda hint yo‘q', () => {
+    expect(parseApiError(err(400, { detail: 'x', code: 'cannot_delete_self' })).hint).toBeNull();
+  });
+
+  it('login xatosi (no_active_account): bitta izchil matn "Login yoki parol noto‘g‘ri."', () => {
+    const p = parseApiError(err(401, { detail: "Username yoki parol noto'g'ri.", code: 'no_active_account' }));
+    expect(p.message).toBe("Login yoki parol noto'g'ri.");
+  });
+
+  it('o‘zbekcha field xatolari (already_taken) maydon bo‘yicha', () => {
+    const p = parseApiError(err(400, { username: ['Bu username band. Boshqasini tanlang.'] }));
+    expect(p.fieldErrors).toEqual({ username: 'Bu username band. Boshqasini tanlang.' });
+  });
+});
+
+describe('texnik iboralar', () => {
+  it('"(is_active=false)" xabardan olib tashlanadi', () => {
+    const p = parseApiError({
+      isAxiosError: true,
+      response: { status: 409, data: { detail: "O'chirib bo'lmaydi. Uni nofaol qiling (is_active=false).", code: 'user_has_data' }, headers: {} },
+    });
+    expect(p.message).toBe("O'chirib bo'lmaydi. Uni nofaol qiling.");
+  });
+});

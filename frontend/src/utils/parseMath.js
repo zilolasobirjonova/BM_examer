@@ -35,6 +35,13 @@ export function parseMath(input) {
   while (i < text.length) {
     const ch = text[i];
 
+    // Juft backslash escape EMAS: `C:\\$x$` -> matn `C:\\` + formula `x` (ikkala backslash matnda qoladi).
+    if (ch === '\\' && text[i + 1] === '\\') {
+      buffer += '\\\\';
+      i += 2;
+      continue;
+    }
+
     if (ch === '\\' && text[i + 1] === '$') {
       buffer += '$';
       i += 2;

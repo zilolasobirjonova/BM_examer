@@ -35,6 +35,7 @@ export default function ChartCard({ title, description, summary, table, empty = 
       {empty ? (
         <EmptyState compact icon={<FiBarChart2 />} title={emptyText} />
       ) : showTable ? (
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- skroll qilinadigan hudud klaviatura bilan fokuslanishi shart (axe: scrollable-region-focusable)
         <div className="chart-card__table-wrap" role="region" aria-label={`${title}: jadval`} tabIndex={0}>
           <table className="chart-table">
             <caption className="sr-only">{title}</caption>

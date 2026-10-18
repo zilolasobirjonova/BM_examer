@@ -1,12 +1,15 @@
 .ui-badge {
   --badge-color: var(--text-muted);
   --badge-base: var(--text-muted);
+  --badge-rgb: var(--muted-rgb);
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 2px 10px;
   border-radius: 999px;
+  border: 1px solid rgb(var(--badge-rgb) / 40%);
   border: 1px solid color-mix(in srgb, var(--badge-base) 40%, transparent);
+  background: rgb(var(--badge-rgb) / 16%);
   background: color-mix(in srgb, var(--badge-base) 16%, transparent);
   color: var(--badge-color);
   font-size: 0.78rem;
@@ -17,21 +20,26 @@
 
 .ui-badge--primary {
   --badge-base: var(--primary);
+  --badge-rgb: var(--primary-rgb);
   --badge-color: var(--primary-text);
 }
 .ui-badge--success {
   --badge-base: var(--success);
+  --badge-rgb: var(--success-rgb);
   --badge-color: var(--success-text);
 }
 .ui-badge--warning {
   --badge-base: var(--warning);
+  --badge-rgb: var(--warning-rgb);
   --badge-color: var(--warning-text);
 }
 .ui-badge--danger {
   --badge-base: var(--danger);
+  --badge-rgb: var(--danger-rgb);
   --badge-color: var(--danger-text);
 }
 .ui-badge--info {
   --badge-base: var(--info);
+  --badge-rgb: var(--info-rgb);
   --badge-color: var(--info-text);
 }

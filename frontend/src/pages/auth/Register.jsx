@@ -10,7 +10,7 @@ import { parseApiError } from '../../utils/extractApiError';
 
 const ROLE_OPTIONS = [
   { value: 'student', title: "O'quvchi", hint: 'Testlarni yechadi' },
-  { value: 'teacher', title: "O'qituvchi", hint: 'Testlar yaratadi' },
+  { value: 'teacher', title: "O'qituvchi bo'lish uchun so'rov yuborish", hint: 'Admin tasdiqlaydi' },
 ];
 
 const INITIAL = {
@@ -55,8 +55,11 @@ export default function Register() {
     }
 
     setSubmitting(true);
+    let teacherRequested = false;
     try {
-      await register(payload);
+      const created = await register(payload);
+      // Backend 'teacher' yuborilsa ham akkauntni STUDENT qiladi va teacher_request='pending' qo'yadi.
+      teacherRequested = form.role === 'teacher' || created?.teacher_request === 'pending';
     } catch (err) {
       const parsed = parseApiError(err);
       setFieldErrors(parsed.fieldErrors);
@@ -68,9 +71,18 @@ export default function Register() {
     // Ro'yxatdan o'tdi -> avtomatik kirish. Muvaffaqiyatda PublicOnlyRoute rolga mos panelga yo'naltiradi.
     try {
       await login(payload.username, payload.password);
-      toast.success("Ro'yxatdan o'tdingiz. Xush kelibsiz!");
+      if (teacherRequested) {
+        toast.success("Ro'yxatdan o'tdingiz. O'qituvchi bo'lish so'rovingiz yuborildi: hozircha o'quvchi sifatida kirdingiz, admin tasdiqlagach o'qituvchi bo'lasiz.", { duration: 8000 });
+      } else {
+        toast.success("Ro'yxatdan o'tdingiz. Xush kelibsiz!");
+      }
     } catch {
-      toast.success("Ro'yxatdan o'tdingiz. Endi tizimga kiring.");
+      toast.success(
+        teacherRequested
+          ? "Ro'yxatdan o'tdingiz, o'qituvchi so'rovingiz yuborildi. Endi tizimga kiring (admin tasdiqlagach o'qituvchi bo'lasiz)."
+          : "Ro'yxatdan o'tdingiz. Endi tizimga kiring.",
+        { duration: teacherRequested ? 8000 : undefined },
+      );
       navigate('/login', { replace: true });
     }
   };
@@ -97,7 +109,14 @@ export default function Register() {
           <div className="role-picker__options">
             {ROLE_OPTIONS.map((opt) => (
               <label key={opt.value} className="role-option">
-                <input type="radio" name="role" value={opt.value} checked={form.role === opt.value} onChange={onChange} />
+                <input
+                  type="radio"
+                  name="role"
+                  value={opt.value}
+                  checked={form.role === opt.value}
+                  onChange={onChange}
+                  aria-describedby={opt.value === 'teacher' && form.role === 'teacher' ? 'role-teacher-note' : undefined}
+                />
                 <span className="role-option__box">
                   <strong>{opt.title}</strong>
                   <span>{opt.hint}</span>
@@ -105,6 +124,11 @@ export default function Register() {
               </label>
             ))}
           </div>
+          {form.role === 'teacher' && (
+            <p className="role-note" id="role-teacher-note">
+              Dastlab o&apos;quvchi sifatida kirasiz; admin tasdiqlagach o&apos;qituvchi bo&apos;lasiz.
+            </p>
+          )}
           {fieldErrors.role && (
             <p className="field__error" role="alert">
               {fieldErrors.role}

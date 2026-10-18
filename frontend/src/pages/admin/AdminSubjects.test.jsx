@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AdminSubjects from './AdminSubjects';
 import * as subjectsApi from '../../api/subjects';
@@ -90,9 +90,9 @@ describe('AdminSubjects: qo‘shish / tahrirlash', () => {
     expect(within(dialog).getByLabelText(/nomi/i)).toHaveAttribute('aria-invalid', 'true');
     expect(subjectsApi.createSubject).not.toHaveBeenCalled();
 
-    await userEvent.type(within(dialog).getByLabelText(/nomi/i), '  Kimyo ');
-    await userEvent.type(within(dialog).getByLabelText('Tavsif'), 'Organik');
-    await userEvent.type(within(dialog).getByLabelText(/belgi/i), '⚗');
+    fireEvent.change(within(dialog).getByLabelText(/nomi/i), { target: { value: '  Kimyo ' } });
+    fireEvent.change(within(dialog).getByLabelText('Tavsif'), { target: { value: 'Organik' } });
+    fireEvent.change(within(dialog).getByLabelText(/belgi/i), { target: { value: '⚗' } });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Saqlash' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(subjectsApi.createSubject).toHaveBeenCalledWith({ name: 'Kimyo', description: 'Organik', icon: '⚗' });
@@ -106,7 +106,7 @@ describe('AdminSubjects: qo‘shish / tahrirlash', () => {
     await screen.findByText('Fizika');
     await userEvent.click(screen.getByRole('button', { name: /fan qo'shish/i }));
     const dialog = screen.getByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText(/nomi/i), 'Fizika');
+    fireEvent.change(within(dialog).getByLabelText(/nomi/i), { target: { value: 'Fizika' } });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Saqlash' }));
     await waitFor(() => expect(within(dialog).getByLabelText(/nomi/i)).toHaveAccessibleDescription('subject with this name already exists.'));
     expect(screen.getByRole('dialog')).toBeInTheDocument();

@@ -8,6 +8,7 @@
   width: var(--spinner-size, 20px);
   height: var(--spinner-size, 20px);
   border-radius: 50%;
+  border: 2.5px solid rgba(128, 128, 128, 0.35);
   border: 2.5px solid color-mix(in srgb, currentColor 25%, transparent);
   border-top-color: currentColor;
   animation: spin 0.8s linear infinite;
@@ -25,6 +26,7 @@
 
 .loader--fullscreen {
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .loader__text {

@@ -5,24 +5,34 @@ import './SearchInput.css';
 /**
  * Qidiruv maydoni (debounce). `onChange(value)` faqat foydalanuvchi yozishni to'xtatganidan keyin
  * (`debounceMs`, default 300) chaqiriladi; Enter darhol yuboradi; tozalash tugmasi darhol "" yuboradi.
- * `defaultValue` faqat boshlang'ich qiymat (uncontrolled) — tashqaridan tiklash uchun `key` o'zgartiring.
+ * `defaultValue` — boshlang'ich qiymat. `value` (ixtiyoriy) — TASHQI manba (masalan URL query): u foydalanuvchi
+ * yozganidan farq qilib o'zgarsa (brauzer "orqaga"), maydon shunga moslanadi; yozish paytida (hali yuborilmagan) tegmaydi.
  */
 export default function SearchInput({
   onChange,
   defaultValue = '',
+  value: externalValue,
   label = 'Qidirish',
   placeholder = 'Qidirish…',
   debounceMs = 300,
   className = '',
 }) {
   const id = useId();
-  const [text, setText] = useState(defaultValue);
+  const [text, setText] = useState(externalValue ?? defaultValue);
   const onChangeRef = useRef(onChange);
-  const lastEmitted = useRef(defaultValue.trim());
+  const lastEmitted = useRef((externalValue ?? defaultValue).trim());
 
   useEffect(() => {
     onChangeRef.current = onChange;
   });
+
+  useEffect(() => {
+    if (externalValue === undefined) return;
+    if (externalValue.trim() !== lastEmitted.current) {
+      lastEmitted.current = externalValue.trim();
+      setText(externalValue);
+    }
+  }, [externalValue]);
 
   useEffect(() => {
     const value = text.trim();

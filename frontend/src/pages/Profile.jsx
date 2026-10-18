@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiKey, FiSave, FiTrash2, FiUser } from 'react-icons/fi';
-import { changePassword, updateProfile } from '../api/auth';
-import { Avatar, Badge, Button, Input, PageHeader } from '../components/common';
+import { FiAward, FiKey, FiSave, FiTrash2, FiUser } from 'react-icons/fi';
+import { changePassword, requestTeacher, updateProfile } from '../api/auth';
+import { Avatar, Badge, Button, ConfirmModal, Input, PageHeader } from '../components/common';
 import useAuth from '../hooks/useAuth';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { AVATAR_TYPES, validateAvatarFile } from '../utils/avatar';
-import { parseApiError } from '../utils/extractApiError';
+import { extractApiError, parseApiError } from '../utils/extractApiError';
 import { formatDate } from '../utils/formatDate';
 import { fullName } from '../utils/labels';
 import { ROLE_LABELS } from '../utils/roles';
@@ -276,14 +276,78 @@ function PasswordForm() {
   );
 }
 
+// O'quvchi uchun: o'qituvchi bo'lish so'rovi holati ('' | 'pending' | 'rejected'). Teacher/admin ko'rmaydi.
+function TeacherRequestCard() {
+  const { user, setUser, refreshUser } = useAuth();
+  const [open, setOpen] = useState(false);
+  if (user.role !== 'student') return null;
+
+  const state = user.teacher_request || '';
+  const confirm = async () => {
+    try {
+      const updated = await requestTeacher();
+      setUser(updated);
+      toast.success("So'rovingiz yuborildi. Admin ko'rib chiqadi.");
+    } catch (err) {
+      if (parseApiError(err).code === 'already_requested') {
+        // So'rov allaqachon yuborilgan (boshqa tab/qurilma): holatni serverdan yangilab, muloyim xabar beramiz.
+        await refreshUser().catch(() => {});
+        toast("So'rovingiz allaqachon yuborilgan, ko'rib chiqilmoqda.");
+      } else {
+        throw err;
+      }
+    }
+    setOpen(false);
+  };
+
+  return (
+    <section className="card profile-card profile-card--wide" aria-labelledby="profile-teacher">
+      <h2 id="profile-teacher">
+        <FiAward aria-hidden="true" /> O&apos;qituvchi bo&apos;lish
+      </h2>
+      {state === 'pending' ? (
+        <p className="teacher-request__state">
+          <Badge variant="warning">Kutilmoqda</Badge> <span>So&apos;rovingiz ko&apos;rib chiqilmoqda. Admin tasdiqlagach o&apos;qituvchi bo&apos;lasiz.</span>
+        </p>
+      ) : (
+        <>
+          {state === 'rejected' ? (
+            <p className="teacher-request__state">
+              <Badge variant="danger">Rad etilgan</Badge> <span>So&apos;rov rad etilgan. Xohlasangiz, qayta so&apos;rov yuborishingiz mumkin.</span>
+            </p>
+          ) : (
+            <p>Testlar yaratish uchun o&apos;qituvchi bo&apos;lishni so&apos;rashingiz mumkin. So&apos;rovni admin tasdiqlaydi.</p>
+          )}
+          <Button variant="secondary" icon={<FiAward aria-hidden="true" />} onClick={() => setOpen(true)}>
+            {state === 'rejected' ? "Qayta so'rash" : "O'qituvchi bo'lishni so'rash"}
+          </Button>
+        </>
+      )}
+      <ConfirmModal
+        open={open}
+        title="O'qituvchi bo'lishni so'rash"
+        confirmLabel="So'rov yuborish"
+        onConfirm={confirm}
+        onCancel={() => setOpen(false)}
+        getErrorMessage={extractApiError}
+      >
+        <p>So&apos;rov adminga yuboriladi. Tasdiqlanguncha siz o&apos;quvchi sifatida qolasiz.</p>
+      </ConfirmModal>
+    </section>
+  );
+}
+
 export default function Profile() {
   useDocumentTitle('Profil');
+  const { user } = useAuth();
   return (
     <div className="admin-page">
       <PageHeader title="Profil" description="Shaxsiy ma'lumotlaringiz va xavfsizlik sozlamalari." />
       <div className="profile-grid">
-        <ProfileForm />
-        <PasswordForm />
+        {/* key={user.id}: boshqa tab akkauntni almashtirsa (storage event) forma eski foydalanuvchi qiymatlarini ushlab qolmasin */}
+        <ProfileForm key={user.id} />
+        <PasswordForm key={`pw-${user.id}`} />
+        <TeacherRequestCard />
       </div>
     </div>
   );

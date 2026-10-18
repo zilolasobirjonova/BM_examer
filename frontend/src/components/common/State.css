@@ -17,11 +17,13 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
+  background: rgb(var(--primary-rgb) / 16%);
   background: color-mix(in srgb, var(--primary) 16%, transparent);
   color: var(--primary-text);
   font-size: 1.6rem;
 }
 .state-box--error .state-box__icon {
+  background: rgb(var(--danger-rgb) / 16%);
   background: color-mix(in srgb, var(--danger) 16%, transparent);
   color: var(--danger-text);
 }
@@ -37,4 +39,12 @@
   max-width: 46ch;
   color: var(--text-muted);
   overflow-wrap: anywhere;
+}
+
+.boot-error {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
 }

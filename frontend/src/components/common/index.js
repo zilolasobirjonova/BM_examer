@@ -3,7 +3,8 @@ export { default as Input } from './Input';
 export { default as Modal } from './Modal';
 export { default as Loader, Spinner } from './Spinner';
 export { default as Timer } from './Timer';
-export { default as MathRenderer } from './MathRenderer';
+// MathRenderer ATAYIN barreldan chiqarilgan: KaTeX (~270 kB) `common` chunk'ga tushmasin.
+// Kerakli joyda: import MathRenderer from '../../components/common/MathRenderer';
 export { default as Avatar } from './Avatar';
 export { default as Badge } from './Badge';
 export { default as Checkbox } from './Checkbox';

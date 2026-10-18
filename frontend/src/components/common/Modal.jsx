@@ -6,10 +6,37 @@ import './Modal.css';
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+// Ochiq modallar steki (modul darajasida): Esc va Tab-trap faqat ENG YUQORI modalga ishlaydi.
+const modalStack = [];
+// Body scroll qulfi: birinchi modal ochilganda qulflanadi, oxirgisi yopilganda tiklanadi.
+let savedOverflow = '';
+
+/** Fokus tiklanadigan eng mantiqiy joy: [data-focus-fallback] (jadval/sarlavha), bo'lmasa <main>. */
+function focusFallback() {
+  const target = document.querySelector('[data-focus-fallback]') || document.querySelector('main');
+  if (!target) return false;
+  if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+  target.focus();
+  return true;
+}
+
+function restoreFocus(previous) {
+  // Avvalgi element hali DOM'da bo'lsa (va ko'rinadigan bo'lsa) — o'sha; aks holda (masalan, o'chirilgan qator tugmasi) mantiqiy joyga.
+  if (previous && previous.isConnected && typeof previous.focus === 'function') {
+    previous.focus();
+    if (document.activeElement === previous) return;
+  }
+  focusFallback();
+}
+
 /**
  * Accessible modal: portal, Esc bilan yopish, backdrop bosilganda yopish (ixtiyoriy),
  * focus ichkarida ushlanadi (Tab aylanadi), yopilganda avvalgi element fokusi tiklanadi,
- * ochiq paytda body scroll bloklanadi.
+ * ochiq paytda body scroll bloklanadi. Ichma-ich modallar: Esc/Tab faqat eng yuqorisiga ta'sir qiladi,
+ * u yopilganda fokus pastdagi modal ichiga qaytadi.
+ *
+ * Fokus va body-lock effekti FAQAT `open` ga bog'liq: `closeOnEsc`/`onClose` o'zgarishi (masalan
+ * ConfirmModal'da busy) fokusni sakratmaydi — ular ref orqali o'qiladi.
  */
 export default function Modal({
   open,
@@ -24,16 +51,22 @@ export default function Modal({
   const titleId = useId();
   const dialogRef = useRef(null);
   const onCloseRef = useRef(onClose);
+  const closeOnEscRef = useRef(closeOnEsc);
 
   useEffect(() => {
     onCloseRef.current = onClose;
-  }, [onClose]);
+    closeOnEscRef.current = closeOnEsc;
+  }, [onClose, closeOnEsc]);
 
   useEffect(() => {
     if (!open) return undefined;
 
     const previouslyFocused = document.activeElement;
     const dialog = dialogRef.current;
+    const entry = { dialog };
+    modalStack.push(entry);
+    const isTop = () => modalStack[modalStack.length - 1] === entry;
+
     // Boshlang'ich fokus: [data-autofocus] -> tanasidagi birinchi forma maydoni -> birinchi fokuslanadigan element.
     const first =
       dialog?.querySelector('[data-autofocus]') ||
@@ -43,17 +76,24 @@ export default function Modal({
       dialog?.querySelector(FOCUSABLE);
     (first || dialog)?.focus();
 
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    if (modalStack.length === 1) {
+      savedOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
 
     const onKeyDown = (e) => {
-      if (e.key === 'Escape' && closeOnEsc) {
-        e.stopPropagation();
-        onCloseRef.current?.();
+      if (!isTop() || e.__modalHandled) return;
+      if (e.key === 'Escape') {
+        e.__modalHandled = true; // pastdagi modal ayni hodisada qayta ishlamasin
+        if (closeOnEscRef.current) {
+          e.stopPropagation();
+          onCloseRef.current?.();
+        }
         return;
       }
       if (e.key === 'Tab' && dialog) {
         const items = Array.from(dialog.querySelectorAll(FOCUSABLE));
+        const active = document.activeElement;
         if (items.length === 0) {
           e.preventDefault();
           dialog.focus();
@@ -61,10 +101,14 @@ export default function Modal({
         }
         const firstEl = items[0];
         const lastEl = items[items.length - 1];
-        if (e.shiftKey && (document.activeElement === firstEl || document.activeElement === dialog)) {
+        if (!dialog.contains(active)) {
+          // Fokus dialogdan tashqarida (masalan, bosilgan tugma o'chirilgani uchun body'ga tushgan).
+          e.preventDefault();
+          (e.shiftKey ? lastEl : firstEl).focus();
+        } else if (e.shiftKey && (active === firstEl || active === dialog)) {
           e.preventDefault();
           lastEl.focus();
-        } else if (!e.shiftKey && document.activeElement === lastEl) {
+        } else if (!e.shiftKey && active === lastEl) {
           e.preventDefault();
           firstEl.focus();
         }
@@ -74,16 +118,19 @@ export default function Modal({
 
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = prevOverflow;
-      if (previouslyFocused && typeof previouslyFocused.focus === 'function') previouslyFocused.focus();
+      const idx = modalStack.indexOf(entry);
+      if (idx !== -1) modalStack.splice(idx, 1);
+      if (modalStack.length === 0) document.body.style.overflow = savedOverflow;
+      restoreFocus(previouslyFocused);
     };
-  }, [open, closeOnEsc]);
+  }, [open]);
 
   if (!open) return null;
 
   return createPortal(
     <div
       className="modal-backdrop"
+      role="presentation"
       onMouseDown={(e) => {
         if (closeOnBackdrop && e.target === e.currentTarget) onClose?.();
       }}

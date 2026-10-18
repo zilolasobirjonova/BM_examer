@@ -40,22 +40,25 @@ export default function useCountdown({ seconds, expiresAt, serverOffsetMs = 0, o
 
   const endRef = useRef(null); // faqat effect/tick ichida o'qiladi va yoziladi
   const hasTarget = expiresMs != null || seconds != null;
-  const [remainingMs, setRemainingMs] = useState(() => {
+  // Holat "qaysi maqsad uchun hisoblangani" (key) bilan saqlanadi: expiresAt undefined'dan qiymatga (yoki
+  // boshqa qiymatga) o'tganda effect yangi qiymatni hisoblab bo'lguncha eski 0 "tugadi" deb o'qilmaydi.
+  const key = `${expiresMs ?? ''}|${serverOffsetMs}|${seconds ?? ''}`;
+  const [state, setState] = useState(() => {
     const end = getEndTime();
-    return end == null ? 0 : Math.max(0, end - Date.now());
+    return { key, ms: end == null ? null : Math.max(0, end - Date.now()) };
   });
 
   useEffect(() => {
     firedRef.current = false;
     endRef.current = getEndTime();
     if (endRef.current == null) {
-      setRemainingMs(0);
+      setState({ key, ms: null });
       return undefined;
     }
 
     const tick = () => {
       const left = Math.max(0, endRef.current - Date.now());
-      setRemainingMs(left);
+      setState({ key, ms: left });
       if (left <= 0 && !firedRef.current) {
         firedRef.current = true;
         clearInterval(id);
@@ -74,11 +77,13 @@ export default function useCountdown({ seconds, expiresAt, serverOffsetMs = 0, o
       clearInterval(id);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [getEndTime, intervalMs]);
+  }, [getEndTime, intervalMs, key]);
 
+  const fresh = state.key === key && state.ms !== null;
+  const remainingMs = state.ms ?? 0;
   return {
     remainingMs,
     remainingSeconds: Math.ceil(remainingMs / 1000),
-    expired: hasTarget && remainingMs <= 0,
+    expired: hasTarget && fresh && remainingMs <= 0,
   };
 }

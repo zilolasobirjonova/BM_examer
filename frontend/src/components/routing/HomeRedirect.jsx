@@ -1,9 +1,11 @@
 import { Navigate } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
-import { roleHome } from '../../utils/roles';
+import UnknownRole from '../../pages/UnknownRole';
+import { isKnownRole, roleHome } from '../../utils/roles';
 
-/** "/" -> rolga mos bosh sahifa (ProtectedRoute ichida, ya'ni user mavjud). */
+/** "/" -> rolga mos bosh sahifa (ProtectedRoute ichida, ya'ni user mavjud). Noma'lum rol -> tushuntirish sahifasi (sikl yo'q). */
 export default function HomeRedirect() {
   const { user } = useAuth();
-  return <Navigate to={roleHome(user?.role)} replace />;
+  if (!isKnownRole(user?.role)) return <UnknownRole />;
+  return <Navigate to={roleHome(user.role)} replace />;
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import tokenStorage from '../../api/tokenStorage';
 import * as authApi from '../../api/auth';
@@ -107,16 +107,16 @@ describe('Register formasi', () => {
   it('o‘qituvchi rolini tanlash payload ga tushadi', async () => {
     const user = userEvent.setup();
     authApi.register.mockResolvedValue({});
-    authApi.login.mockResolvedValue({ access: 'A', refresh: 'R', user: { id: 2, username: 'ali', role: 'teacher' } });
+    authApi.login.mockResolvedValue({ access: 'A', refresh: 'R', user: { id: 2, username: 'ali', role: 'student', teacher_request: 'pending' } });
     renderApp('/register');
 
     await user.click(await screen.findByRole('radio', { name: /o'qituvchi/i }));
-    await user.type(screen.getByLabelText(/^login/i), 'ali');
-    await user.type(screen.getByLabelText(/^parol \*/i), 'abc12345!');
-    await user.type(screen.getByLabelText(/parolni takrorlang/i), 'abc12345!');
+    fireEvent.change(screen.getByLabelText(/^login/i), { target: { value: 'ali' } });
+    fireEvent.change(screen.getByLabelText(/^parol \*/i), { target: { value: 'abc12345!' } });
+    fireEvent.change(screen.getByLabelText(/parolni takrorlang/i), { target: { value: 'abc12345!' } });
     await user.click(screen.getByRole('button', { name: /ro'yxatdan o'tish/i }));
 
-    expect(await screen.findByRole('heading', { name: "O'qituvchi paneli" })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: "O'quvchi paneli" })).toBeInTheDocument();
     expect(authApi.register).toHaveBeenCalledWith({ username: 'ali', password: 'abc12345!', role: 'teacher' });
     expect(authApi.login).toHaveBeenCalledWith('ali', 'abc12345!');
   });

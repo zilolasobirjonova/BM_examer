@@ -20,6 +20,9 @@ export const SHOW_RESULTS_LABELS = Object.freeze({
 
 export const ROLE_VARIANTS = Object.freeze({ admin: 'danger', teacher: 'info', student: 'primary' });
 
+export const TEACHER_REQUEST_LABELS = Object.freeze({ pending: "So'rov: kutilmoqda", rejected: "So'rov: rad etilgan" });
+export const TEACHER_REQUEST_VARIANTS = Object.freeze({ pending: 'warning', rejected: 'danger' });
+
 export const label = (map, key) => map[key] || key || '—';
 
 /** To'liq ism yoki (bo'sh bo'lsa) username. */

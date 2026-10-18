@@ -1,6 +1,7 @@
 .auth-page {
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -58,6 +59,7 @@
   padding: 10px 14px;
   border-radius: var(--radius-md);
   border: 1px solid var(--danger);
+  background: rgb(var(--danger-rgb) / 12%);
   background: color-mix(in srgb, var(--danger) 12%, transparent);
   color: var(--danger-text);
   font-size: 0.9rem;
@@ -118,6 +120,7 @@
 }
 .role-option input:checked + .role-option__box {
   border-color: var(--primary);
+  background: rgb(var(--primary-rgb) / 14%);
   background: color-mix(in srgb, var(--primary) 14%, transparent);
   box-shadow: 0 0 0 1px var(--primary);
 }
@@ -130,4 +133,14 @@
   .auth-form__row {
     grid-template-columns: 1fr;
   }
+}
+
+.role-note {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
 }

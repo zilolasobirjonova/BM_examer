@@ -54,6 +54,7 @@
   border-color: var(--danger);
 }
 .field--error .field__input:focus {
+  box-shadow: 0 0 0 3px rgb(var(--danger-rgb) / 30%);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 30%, transparent);
 }
 

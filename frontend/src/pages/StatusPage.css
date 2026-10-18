@@ -8,6 +8,7 @@
 }
 .status-page--standalone {
   min-height: 100vh;
+  min-height: 100dvh;
   justify-content: center;
 }
 .status-page h1 {

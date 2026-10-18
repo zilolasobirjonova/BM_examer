@@ -71,3 +71,14 @@
 .profile-file[aria-invalid='true'] {
   border-color: var(--danger);
 }
+
+.profile-card--wide {
+  grid-column: 1 / -1;
+}
+.teacher-request__state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+}

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AdminDashboard from './AdminDashboard';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import * as usersApi from '../../api/users';
 import * as resultsApi from '../../api/results';
 import { apiError, deferred, renderPage } from '../../test/renderPage';
@@ -146,5 +147,46 @@ describe('AdminDashboard', () => {
     await screen.findByRole('figure', { name: /testlar bo'yicha o'rtacha natija/i });
     const v = await axeViolations(document.body);
     expect(v, formatViolations(v)).toEqual([]);
+  });
+});
+
+describe('AdminDashboard: kutilayotgan o‘qituvchi so‘rovlari KPI', () => {
+  it('pending_teacher_requests > 0: e‘tiborli karta, havola /admin/users?teacher_request=pending ga olib boradi', async () => {
+    usersApi.getUserStats.mockResolvedValue({ ...USER_STATS, pending_teacher_requests: 3 });
+    function Where() {
+      const l = useLocation();
+      return <output data-testid="where">{`${l.pathname}${l.search}`}</output>;
+    }
+    renderPage(
+      <Routes>
+        <Route path="/" element={<AdminDashboard />} />
+        <Route path="/admin/users" element={<Where />} />
+      </Routes>,
+    );
+    const link = await screen.findByRole('link', { name: /kutilayotgan o'qituvchi so'rovlari/i });
+    expect(link).toHaveTextContent('3');
+    expect(link).toHaveClass('stat-card--attention');
+    expect(link).toHaveAttribute('href', '/admin/users?teacher_request=pending');
+    await userEvent.click(link);
+    expect(screen.getByTestId('where')).toHaveTextContent('/admin/users?teacher_request=pending');
+  });
+
+  it('0 yoki yo‘q bo‘lsa karta ko‘rsatilmaydi', async () => {
+    usersApi.getUserStats.mockResolvedValue({ ...USER_STATS, pending_teacher_requests: 0 });
+    renderPage(<AdminDashboard />);
+    await screen.findByText('Jami foydalanuvchilar');
+    expect(screen.queryByRole('link', { name: /so'rovlari/i })).toBeNull();
+  });
+
+  it('a11y: e‘tiborli karta bilan axe violation yo‘q', async () => {
+    usersApi.getUserStats.mockResolvedValue({ ...USER_STATS, pending_teacher_requests: 2 });
+    renderPage(
+      <main>
+        <AdminDashboard />
+      </main>,
+    );
+    await screen.findByRole('link', { name: /so'rovlari/i });
+    const violations = await axeViolations(document.body);
+    expect(violations, formatViolations(violations)).toEqual([]);
   });
 });

@@ -48,6 +48,17 @@ function UsersSection() {
             <StatCard label="Jami foydalanuvchilar" value={data?.total} icon={<FiUsers />} loading={loading} />
             <StatCard label="Faol" value={data?.active} icon={<FiUserCheck />} tone="success" loading={loading} />
             <StatCard label="Nofaol" value={data?.inactive} icon={<FiUserX />} tone="warning" loading={loading} />
+            {data?.pending_teacher_requests > 0 && (
+              <StatCard
+                label="Kutilayotgan o'qituvchi so'rovlari"
+                value={data.pending_teacher_requests}
+                hint="Ko'rib chiqish uchun bosing"
+                icon={<FiUserCheck />}
+                tone="warning"
+                attention
+                to="/admin/users?teacher_request=pending"
+              />
+            )}
             <StatCard
               label="Yangi foydalanuvchilar"
               value={data?.new_last_30_days}

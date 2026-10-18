@@ -1,4 +1,4 @@
-import client from './client';
+import client, { UPLOAD_TIMEOUT_MS } from './client';
 import tokenStorage from './tokenStorage';
 
 // Login/register: Authorization header yuborilmaydi va 401 da refresh urinilmaydi (skipAuth).
@@ -7,10 +7,16 @@ export const login = (username, password) =>
 
 export const register = (payload) => client.post('/auth/register/', payload, { skipAuth: true }).then((r) => r.data);
 
+// Faqat student. Javob: yangilangan profil (teacher_request: 'pending'). 409 already_requested.
+export const requestTeacher = () => client.post('/auth/request-teacher/').then((r) => r.data);
+
 export const getProfile = () => client.get('/auth/profile/').then((r) => r.data);
 
 // data — oddiy obyekt (JSON) yoki FormData (avatar yuklash uchun).
-export const updateProfile = (data) => client.put('/auth/profile/', data).then((r) => r.data);
+export const updateProfile = (data) => {
+  const isUpload = typeof FormData !== 'undefined' && data instanceof FormData;
+  return client.put('/auth/profile/', data, isUpload ? { timeout: UPLOAD_TIMEOUT_MS } : undefined).then((r) => r.data);
+};
 
 // Javob: {detail, access, refresh} — backend eski refresh tokenlarni bekor qiladi, shuning uchun
 // yangi juftlik DARHOL saqlanadi (aks holda keyingi refresh 401 beradi va foydalanuvchi chiqib ketadi).

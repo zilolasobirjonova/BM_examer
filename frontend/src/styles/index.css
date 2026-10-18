@@ -33,6 +33,13 @@
   --warning-text: #fcd34d;
   --info: #3b82f6;
   --info-text: #93c5fd;
+  /* RGB tripletlar: color-mix() ni bilmaydigan brauzerlar uchun fallback (rgb(var(--x-rgb) / 12%)) */
+  --primary-rgb: 99 102 241;
+  --danger-rgb: 239 68 68;
+  --success-rgb: 34 197 94;
+  --warning-rgb: 245 158 11;
+  --info-rgb: 59 130 246;
+  --muted-rgb: 163 171 207;
 
   /* Grafik ranglari: #151b35 fonda >=3:1 (WCAG 1.4.11). Ma'no faqat rangga tayanmaydi (yorliq + qiymat bor). */
   --chart-1: #60a5fa;
@@ -57,7 +64,7 @@
   --t-fast: 0.18s ease;
   --navbar-h: 64px;
   --sidebar-w: 248px;
-  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 :root[data-theme='light'] {
@@ -92,6 +99,12 @@
   --warning-text: #92400e;
   --info: #2563eb;
   --info-text: #1e40af;
+  --primary-rgb: 79 70 229;
+  --danger-rgb: 220 38 38;
+  --success-rgb: 22 163 74;
+  --warning-rgb: 217 119 6;
+  --info-rgb: 37 99 235;
+  --muted-rgb: 61 68 104;
 
   /* Grafik ranglari: oq/och fonda >=3:1 (WCAG 1.4.11). */
   --chart-1: #2563eb;
@@ -122,6 +135,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   font-family: var(--font);
   font-size: 16px;
   line-height: 1.55;
@@ -199,7 +213,9 @@ svg {
   -webkit-backdrop-filter: blur(14px);
   transition: transform var(--t-fast), box-shadow var(--t-fast), border-color var(--t-fast);
 }
-.card:hover {
+/* Ko'tarilish (hover) faqat havola-kartochkalar uchun: forma va ma'lumot kartalari "qochmasin". */
+a.card:hover,
+.card--link:hover {
   transform: translateY(-2px);
   border-color: var(--border-strong);
   box-shadow: var(--shadow-lg);
@@ -216,6 +232,27 @@ svg {
   background-image: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(124, 58, 237, 0.16));
 }
 
+/* Mobil: fixed fon (har skrollda qayta chizish) va ko'p kartadagi backdrop-filter og'ir; shaffoflik fonda qoladi. */
+@media (max-width: 640px) {
+  body {
+    background-attachment: scroll;
+  }
+  /* :root prefiksi — komponent CSS'lari qaysi tartibda yuklanmasin, shu qoida ustun bo'ladi */
+  :root .card,
+  :root .stat-card,
+  :root .chart-card,
+  :root .auth-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  /* Doimiy ko'rinadigan navbar: blur o'rniga zich fon (scroll paytida qayta chizish arzon) */
+  :root .navbar {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -225,7 +262,8 @@ svg {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .card:hover {
+  a.card:hover,
+  .card--link:hover {
     transform: none;
   }
 }

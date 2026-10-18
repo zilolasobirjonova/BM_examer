@@ -19,6 +19,7 @@
 .timer--warning {
   color: var(--danger-text);
   border-color: var(--danger);
+  background: rgb(var(--danger-rgb) / 12%);
   background: color-mix(in srgb, var(--danger) 12%, transparent);
   animation: timer-pulse 1s ease-in-out infinite;
 }
@@ -30,6 +31,7 @@
 
 @keyframes timer-pulse {
   50% {
+    box-shadow: 0 0 0 4px rgb(var(--danger-rgb) / 25%);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 25%, transparent);
   }
 }

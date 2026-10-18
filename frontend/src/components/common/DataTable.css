@@ -41,6 +41,7 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--text-muted);
+  background: var(--surface);
   background: color-mix(in srgb, var(--surface) 70%, transparent);
 }
 
@@ -104,4 +105,23 @@
   display: flex;
   justify-content: flex-end;
   gap: 6px;
+}
+
+/* Amal ustuni (sarlavhasiz ustun): FAQAT mobilda (<=640px) o'ng chetda yopishib turadi — gorizontal scroll bo'lsa ham
+   "Tahrirlash/O'chirish" tugmalari doim bosiladi; chap soya "yana ustunlar bor" ishorasi. Kengroq ekranda yopishmaydi
+   (aks holda u o'rta ustunlarni (masalan, rol/so'rov badge) yopib qo'yardi). */
+@media (max-width: 640px) {
+  .data-table__table .is-sticky-end {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background-color: var(--surface-solid);
+    box-shadow: -10px 0 10px -10px rgba(0, 0, 0, 0.35);
+  }
+  .data-table__table thead .is-sticky-end {
+    z-index: 2;
+  }
+  .data-table__table tbody tr:hover .is-sticky-end {
+    background-image: linear-gradient(var(--surface), var(--surface));
+  }
 }

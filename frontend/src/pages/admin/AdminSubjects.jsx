@@ -15,6 +15,7 @@ import {
   SearchInput,
   Textarea,
 } from '../../components/common';
+import useUrlFilters from '../../hooks/useUrlFilters';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { extractApiError, parseApiError } from '../../utils/extractApiError';
@@ -99,13 +100,14 @@ function SubjectFormModal({ subject, onClose, onSaved }) {
   );
 }
 
+const DEFAULT_FILTERS = { search: '', ordering: 'name', page: 1, pageSize: 20 };
+
 export default function AdminSubjects() {
   useDocumentTitle('Fanlar');
-  const [filters, setFilters] = useState({ search: '', ordering: 'name', page: 1, pageSize: 20 });
+  const [filters, update] = useUrlFilters(DEFAULT_FILTERS);
   const [formFor, setFormFor] = useState(undefined); // undefined = yopiq, null = yangi, obyekt = tahrirlash
   const [deleting, setDeleting] = useState(null);
 
-  const update = (patch) => setFilters((f) => ({ ...f, page: 1, ...patch }));
   const params = { page: filters.page, page_size: filters.pageSize, search: filters.search, ordering: filters.ordering };
   const { data, error, loading, reload } = useAsync((signal) => listSubjects(params, { signal }), JSON.stringify(params));
 
@@ -174,7 +176,7 @@ export default function AdminSubjects() {
       />
 
       <div className="toolbar">
-        <SearchInput label="Fanni qidirish" placeholder="Nomi yoki tavsif…" onChange={(search) => update({ search })} />
+        <SearchInput label="Fanni qidirish" placeholder="Nomi yoki tavsif…" value={filters.search} onChange={(search) => update({ search })} />
       </div>
 
       {error ? (

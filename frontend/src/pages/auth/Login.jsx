@@ -6,7 +6,7 @@ import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import useAuth from '../../hooks/useAuth';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
-import { parseApiError } from '../../utils/extractApiError';
+import { LOGIN_FAILED_MESSAGE, parseApiError } from '../../utils/extractApiError';
 
 export default function Login() {
   useDocumentTitle('Kirish');
@@ -39,7 +39,8 @@ export default function Login() {
     } catch (err) {
       const parsed = parseApiError(err);
       if (parsed.status === 401) {
-        setFormError("Login yoki parol noto'g'ri.");
+        // Xabar extractApiError'dan (no_active_account -> "Login yoki parol noto'g'ri."); boshqa 401 uchun ham xavfsiz matn.
+        setFormError(parsed.code === 'no_active_account' ? parsed.message : LOGIN_FAILED_MESSAGE);
       } else {
         setFieldErrors(parsed.fieldErrors);
         setFormError(Object.keys(parsed.fieldErrors).length ? '' : parsed.message);
@@ -68,6 +69,7 @@ export default function Login() {
           label="Login"
           name="username"
           autoComplete="username"
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- sahifaning yagona maqsadi shu forma; fokus birinchi maydonda
           autoFocus
           required
           value={form.username}

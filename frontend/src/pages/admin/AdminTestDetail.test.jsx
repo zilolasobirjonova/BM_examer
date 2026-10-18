@@ -136,6 +136,14 @@ describe('AdminTestDetail', () => {
     renderDetail();
     expect(await screen.findByText("Bu testda hali savollar yo'q")).toBeInTheDocument();
     expect(await screen.findByText("Hali natijalar yo'q")).toBeInTheDocument();
+    // Urinish yo'q: "0%" emas, "—" (dashboard bilan izchil)
+    const kpis = document.querySelector('.kpi-grid');
+    expect(kpis).not.toHaveTextContent('0%');
+    for (const label of ["O'rtacha natija", 'Eng yuqori', 'Eng past']) {
+      const card = screen.getByText(label).closest('.stat-card');
+      expect(card).toHaveTextContent('—');
+    }
+    expect(screen.getByText('Urinishlar').closest('.stat-card')).toHaveTextContent('0');
   });
 
   it('bo‘limlar mustaqil: natijalar xatosi savollarni yashirmaydi, qayta urinish ishlaydi', async () => {

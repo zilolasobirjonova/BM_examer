@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FiClipboard } from 'react-icons/fi';
 import { listSubjects } from '../../api/subjects';
 import { listTests } from '../../api/tests';
 import { Badge, DataTable, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
+import useUrlFilters from '../../hooks/useUrlFilters';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { formatDate } from '../../utils/formatDate';
 import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, STATUS_LABELS, STATUS_VARIANTS, label } from '../../utils/labels';
@@ -13,11 +14,12 @@ import './Admin.css';
 const STATUS_FILTER = [{ value: '', label: 'Barcha holatlar' }, ...Object.entries(STATUS_LABELS).map(([value, text]) => ({ value, label: text }))];
 const DIFFICULTY_FILTER = [{ value: '', label: 'Barcha qiyinliklar' }, ...Object.entries(DIFFICULTY_LABELS).map(([value, text]) => ({ value, label: text }))];
 
+const DEFAULT_FILTERS = { search: '', status: '', subject: '', difficulty: '', ordering: '-created_at', page: 1, pageSize: 20 };
+
 export default function AdminTests() {
   useDocumentTitle('Testlar monitoringi');
   const navigate = useNavigate();
-  const [filters, setFilters] = useState({ search: '', status: '', subject: '', difficulty: '', ordering: '-created_at', page: 1, pageSize: 20 });
-  const update = (patch) => setFilters((f) => ({ ...f, page: 1, ...patch }));
+  const [filters, update] = useUrlFilters(DEFAULT_FILTERS);
 
   const params = {
     page: filters.page,
@@ -73,7 +75,7 @@ export default function AdminTests() {
       <PageHeader title="Testlar monitoringi" description="Tizimdagi barcha testlar (faqat ko'rish). Batafsil ma'lumot uchun testni tanlang." />
 
       <div className="toolbar">
-        <SearchInput label="Testni qidirish" placeholder="Nomi yoki kodi (BM-…)" onChange={(search) => update({ search })} />
+        <SearchInput label="Testni qidirish" placeholder="Nomi yoki kodi (BM-…)" value={filters.search} onChange={(search) => update({ search })} />
         <Select label="Holat bo'yicha" hideLabel value={filters.status} onChange={(status) => update({ status })} options={STATUS_FILTER} />
         <Select label="Fan bo'yicha" hideLabel value={filters.subject} onChange={(subject) => update({ subject })} options={subjectOptions} />
         <Select label="Qiyinlik bo'yicha" hideLabel value={filters.difficulty} onChange={(difficulty) => update({ difficulty })} options={DIFFICULTY_FILTER} />

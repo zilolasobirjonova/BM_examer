@@ -106,7 +106,9 @@
   overflow-wrap: anywhere;
 }
 .choice.is-correct {
+  border-color: rgb(var(--success-rgb) / 60%);
   border-color: color-mix(in srgb, var(--success) 60%, transparent);
+  background: rgb(var(--success-rgb) / 14%);
   background: color-mix(in srgb, var(--success) 14%, transparent);
 }
 .choice__mark {

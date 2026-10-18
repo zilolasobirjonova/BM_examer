@@ -160,6 +160,7 @@
   margin-top: 4px;
   padding: 2px 10px;
   border-radius: 999px;
+  background: rgb(var(--primary-rgb) / 18%);
   background: color-mix(in srgb, var(--primary) 18%, transparent);
   color: var(--primary-text);
   font-size: 0.75rem;
@@ -203,4 +204,9 @@
   .user-menu__panel {
     animation: none;
   }
+}
+
+.user-menu__item:disabled {
+  opacity: 0.7;
+  cursor: progress;
 }

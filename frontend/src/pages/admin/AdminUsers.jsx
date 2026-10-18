@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiEdit2, FiTrash2, FiUsers } from 'react-icons/fi';
-import { deleteUser, listUsers, updateUser } from '../../api/users';
+import { FiCheck, FiEdit2, FiTrash2, FiUsers, FiX } from 'react-icons/fi';
+import { approveTeacher, deleteUser, listUsers, rejectTeacher, updateUser } from '../../api/users';
 import {
   Badge,
   Button,
@@ -17,12 +17,13 @@ import {
   SearchInput,
   Select,
 } from '../../components/common';
+import useUrlFilters from '../../hooks/useUrlFilters';
 import useAsync from '../../hooks/useAsync';
 import useAuth from '../../hooks/useAuth';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
-import { extractApiError, parseApiError } from '../../utils/extractApiError';
+import { parseApiError } from '../../utils/extractApiError';
 import { formatDate } from '../../utils/formatDate';
-import { ROLE_VARIANTS, fullName } from '../../utils/labels';
+import { ROLE_VARIANTS, TEACHER_REQUEST_LABELS, TEACHER_REQUEST_VARIANTS, fullName } from '../../utils/labels';
 import { ROLE_LABELS } from '../../utils/roles';
 import './Admin.css';
 
@@ -38,9 +39,37 @@ const ACTIVE_FILTER = [
   { value: 'true', label: 'Faol' },
   { value: 'false', label: 'Nofaol' },
 ];
+const REQUEST_FILTER = [
+  { value: '', label: "So'rov: barchasi" },
+  { value: 'pending', label: "So'rov: kutilmoqda" },
+  { value: 'rejected', label: "So'rov: rad etilgan" },
+];
 const FORM_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'role', 'is_active'];
 
-const INITIAL_FILTERS = { search: '', role: '', active: '', ordering: '-created_at', page: 1, pageSize: 20 };
+// URL query: ?search=&role=&active=&teacher_request=&ordering=&page=&page_size= (useUrlFilters)
+const INITIAL_FILTERS = { search: '', role: '', active: '', teacher_request: '', ordering: '-created_at', page: 1, pageSize: 20 };
+
+// Xato matni + kodga mos yo'l-yo'riq (backend xabari birinchi).
+// (user_has_data dialogda alohida "Nofaol qilish" tugmasi bor — hint takrorlanmaydi.)
+const withHint = (err) => {
+  const p = parseApiError(err);
+  return p.hint && p.code !== 'user_has_data' ? `${p.message} ${p.hint}` : p.message;
+};
+
+const ACTION_TEXT = {
+  approve: {
+    title: "O'qituvchi so'rovini tasdiqlash",
+    confirm: 'Ha, tasdiqlash',
+    run: (id) => approveTeacher(id),
+    done: (u) => `@${u.username} o'qituvchi bo'ldi`,
+  },
+  reject: {
+    title: "O'qituvchi so'rovini rad etish",
+    confirm: 'Ha, rad etish',
+    run: (id) => rejectTeacher(id),
+    done: (u) => `@${u.username} so'rovi rad etildi`,
+  },
+};
 
 function UserEditModal({ user, isSelf, onClose, onSaved }) {
   const [values, setValues] = useState({
@@ -75,7 +104,7 @@ function UserEditModal({ user, isSelf, onClose, onSaved }) {
       const parsed = parseApiError(err);
       setErrors(parsed.fieldErrors);
       const hasUnknown = Object.keys(parsed.fieldErrors).some((k) => !FORM_FIELDS.includes(k));
-      if (Object.keys(parsed.fieldErrors).length === 0 || hasUnknown) setBanner(parsed.message);
+      if (Object.keys(parsed.fieldErrors).length === 0 || hasUnknown) setBanner(parsed.hint ? `${parsed.message} ${parsed.hint}` : parsed.message);
       setSaving(false);
     }
   };
@@ -111,6 +140,13 @@ function UserEditModal({ user, isSelf, onClose, onSaved }) {
         <Input label="Familiya" value={values.last_name} onChange={set('last_name')} error={errors.last_name} maxLength={150} autoComplete="off" />
         <Input className="span-2" label="Email" type="email" value={values.email} onChange={set('email')} error={errors.email} autoComplete="off" />
         <Input className="span-2" label="Telefon" type="tel" value={values.phone} onChange={set('phone')} error={errors.phone} maxLength={20} autoComplete="off" />
+        {user.teacher_request && (
+          <p className="span-2 form-note">
+            So&apos;rov holati:{' '}
+            <Badge variant={TEACHER_REQUEST_VARIANTS[user.teacher_request]}>{TEACHER_REQUEST_LABELS[user.teacher_request] || user.teacher_request}</Badge>
+            <span className="form-note__hint"> (faqat ko&apos;rish; tasdiqlash/rad etish ro&apos;yxatdagi amallar orqali)</span>
+          </p>
+        )}
         <Select
           className="span-2"
           label="Rol"
@@ -137,12 +173,12 @@ function UserEditModal({ user, isSelf, onClose, onSaved }) {
 export default function AdminUsers() {
   useDocumentTitle('Foydalanuvchilar');
   const { user: me, refreshUser } = useAuth();
-  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  // Filtrlar URL query'da: orqaga/oldinga va tafsilotdan qaytganda tiklanadi; har o'zgarishda 1-sahifa.
+  const [filters, update] = useUrlFilters(INITIAL_FILTERS);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
-
-  // Har qanday filtr o'zgarsa 1-sahifaga qaytamiz (patch ichida page berilsa o'sha ustun turadi).
-  const update = (patch) => setFilters((f) => ({ ...f, page: 1, ...patch }));
+  const [deleteCode, setDeleteCode] = useState(null); // 409 kodi (user_has_data -> "Nofaol qilish" taklifi)
+  const [resolving, setResolving] = useState(null); // { user, action: 'approve' | 'reject' }
 
   const params = {
     page: filters.page,
@@ -150,13 +186,14 @@ export default function AdminUsers() {
     search: filters.search,
     role: filters.role,
     is_active: filters.active,
+    teacher_request: filters.teacher_request,
     ordering: filters.ordering,
   };
   const { data, error, loading, reload } = useAsync((signal) => listUsers(params, { signal }), JSON.stringify(params));
 
   const rows = data?.results ?? [];
   const count = data?.count ?? 0;
-  const hasFilters = Boolean(filters.search || filters.role || filters.active);
+  const hasFilters = Boolean(filters.search || filters.role || filters.active || filters.teacher_request);
 
   const handleRetry = () => {
     // Mavjud bo'lmagan sahifa (404 "Invalid page") — 1-sahifaga qaytamiz.
@@ -171,10 +208,39 @@ export default function AdminUsers() {
     reload();
   };
 
+  const closeDelete = () => {
+    setDeleting(null);
+    setDeleteCode(null);
+  };
+
+  // 409 user_has_data: o'chirish o'rniga nofaol qilish (kirish to'xtaydi, ma'lumotlar saqlanadi).
+  const deactivate = async () => {
+    const target = deleting;
+    await updateUser(target.id, { is_active: false });
+    closeDelete();
+    toast.success(`@${target.username} nofaol qilindi`);
+    reload();
+  };
+
+  const confirmResolve = async () => {
+    const { user: target, action } = resolving;
+    const cfg = ACTION_TEXT[action];
+    try {
+      await cfg.run(target.id);
+    } catch (err) {
+      // Boshqa admin allaqachon hal qilgan bo'lishi mumkin: ro'yxatni yangilaymiz (xato dialogda qoladi).
+      if (parseApiError(err).code === 'no_pending_request') reload();
+      throw err;
+    }
+    setResolving(null);
+    toast.success(cfg.done(target));
+    reload();
+  };
+
   const confirmDelete = async () => {
     const target = deleting;
     await deleteUser(target.id);
-    setDeleting(null);
+    closeDelete();
     toast.success(`@${target.username} o'chirildi`);
     // So'nggi sahifadagi yagona yozuv o'chirilsa — oldingi sahifaga.
     if (rows.length === 1 && filters.page > 1) update({ page: filters.page - 1 });
@@ -200,7 +266,22 @@ export default function AdminUsers() {
     },
     { key: 'name', header: "To'liq ism", className: 'wrap', render: (u) => fullName({ first_name: u.first_name, last_name: u.last_name }) || '—' },
     { key: 'email', header: 'Email', className: 'wrap', render: (u) => u.email || '—' },
-    { key: 'role', header: 'Rol', sortable: true, render: (u) => <Badge variant={ROLE_VARIANTS[u.role]}>{ROLE_LABELS[u.role] || u.role}</Badge> },
+    {
+      key: 'role',
+      header: 'Rol',
+      sortable: true,
+      render: (u) => (
+        <>
+          <Badge variant={ROLE_VARIANTS[u.role]}>{ROLE_LABELS[u.role] || u.role}</Badge>
+          {u.teacher_request && (
+            <>
+              {' '}
+              <Badge variant={TEACHER_REQUEST_VARIANTS[u.teacher_request]}>{TEACHER_REQUEST_LABELS[u.teacher_request] || u.teacher_request}</Badge>
+            </>
+          )}
+        </>
+      ),
+    },
     {
       key: 'is_active',
       header: 'Holati',
@@ -221,6 +302,28 @@ export default function AdminUsers() {
         const isSelf = u.id === me?.id;
         return (
           <div className="row-actions">
+            {u.teacher_request === 'pending' && (
+              <>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon={<FiCheck aria-hidden="true" />}
+                  onClick={() => setResolving({ user: u, action: 'approve' })}
+                  aria-label={`Tasdiqlash: @${u.username}`}
+                >
+                  Tasdiqlash
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<FiX aria-hidden="true" />}
+                  onClick={() => setResolving({ user: u, action: 'reject' })}
+                  aria-label={`Rad etish: @${u.username}`}
+                >
+                  Rad etish
+                </Button>
+              </>
+            )}
             <Button variant="secondary" size="sm" icon={<FiEdit2 aria-hidden="true" />} onClick={() => setEditing(u)} aria-label={`Tahrirlash: @${u.username}`}>
               Tahrirlash
             </Button>
@@ -246,9 +349,16 @@ export default function AdminUsers() {
       <PageHeader title="Foydalanuvchilar" description="Barcha foydalanuvchilarni qidirish, tahrirlash va boshqarish." />
 
       <div className="toolbar">
-        <SearchInput label="Foydalanuvchini qidirish" placeholder="Login, ism yoki email…" onChange={(search) => update({ search })} />
+        <SearchInput label="Foydalanuvchini qidirish" placeholder="Login, ism yoki email…" value={filters.search} onChange={(search) => update({ search })} />
         <Select label="Rol bo'yicha" hideLabel value={filters.role} onChange={(role) => update({ role })} options={ROLE_FILTER} />
         <Select label="Holat bo'yicha" hideLabel value={filters.active} onChange={(active) => update({ active })} options={ACTIVE_FILTER} />
+        <Select
+          label="O'qituvchi so'rovi bo'yicha"
+          hideLabel
+          value={filters.teacher_request}
+          onChange={(teacher_request) => update({ teacher_request })}
+          options={REQUEST_FILTER}
+        />
       </div>
 
       {error ? (
@@ -284,23 +394,54 @@ export default function AdminUsers() {
       {editing && <UserEditModal key={editing.id} user={editing} isSelf={editing.id === me?.id} onClose={() => setEditing(null)} onSaved={onSaved} />}
 
       <ConfirmModal
+        open={Boolean(resolving)}
+        title={resolving ? ACTION_TEXT[resolving.action].title : ''}
+        confirmLabel={resolving ? ACTION_TEXT[resolving.action].confirm : 'Tasdiqlash'}
+        danger={resolving?.action === 'reject'}
+        onConfirm={confirmResolve}
+        onCancel={() => setResolving(null)}
+        getErrorMessage={withHint}
+      >
+        {resolving && (
+          <p>
+            {resolving.action === 'approve' ? (
+              <>
+                <strong>@{resolving.user.username}</strong> ({fullName(resolving.user)}) o&apos;qituvchi roliga o&apos;tkaziladi va testlar yarata oladi.
+              </>
+            ) : (
+              <>
+                <strong>@{resolving.user.username}</strong> ({fullName(resolving.user)}) so&apos;rovi rad etiladi. U o&apos;quvchi bo&apos;lib qoladi va keyinroq qayta so&apos;rov
+                yuborishi mumkin.
+              </>
+            )}
+          </p>
+        )}
+      </ConfirmModal>
+
+      <ConfirmModal
         open={Boolean(deleting)}
         danger
         title="Foydalanuvchini o'chirish"
         confirmLabel="Ha, o'chirish"
         onConfirm={confirmDelete}
-        onCancel={() => setDeleting(null)}
-        getErrorMessage={extractApiError}
+        onCancel={closeDelete}
+        onError={(err) => setDeleteCode(parseApiError(err).code)}
+        getErrorMessage={withHint}
       >
         {deleting && (
           <>
             <p>
-              <strong>@{deleting.username}</strong> ({fullName(deleting)}) butunlay o&apos;chiriladi.
+              <strong>@{deleting.username}</strong> ({fullName(deleting)}) o&apos;chiriladi. Bu amalni qaytarib bo&apos;lmaydi.
             </p>
             <p>
-              Diqqat: foydalanuvchining barcha testlari va test urinishlari (natijalari) ham <strong>birga o&apos;chib ketadi</strong>. Bu amalni
-              qaytarib bo&apos;lmaydi. Faqat kirishni to&apos;xtatmoqchi bo&apos;lsangiz, &quot;Tahrirlash&quot; orqali foydalanuvchini nofaol qiling.
+              Testlari, savol banklari yoki natijalari bor foydalanuvchini o&apos;chirib bo&apos;lmaydi — uni <strong>nofaol qiling</strong>: tizimga kira
+              olmaydi, ma&apos;lumotlari esa saqlanadi.
             </p>
+            {deleteCode === 'user_has_data' && deleting.is_active && (
+              <Button variant="secondary" size="sm" onClick={deactivate}>
+                Nofaol qilish
+              </Button>
+            )}
           </>
         )}
       </ConfirmModal>

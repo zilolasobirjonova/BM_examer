@@ -11,6 +11,11 @@ function ariaSortFor(column, ordering) {
   return 'none';
 }
 
+// Sarlavhasiz (amal) ustun o'ng chetga yopishadi (DataTable.css `.is-sticky-end`).
+function headClass(column) {
+  return [column.className, column.hideHeader && 'is-sticky-end'].filter(Boolean).join(' ') || undefined;
+}
+
 /** Interaktiv element ustidagi bosish qatorni "ochmasin". */
 function isInteractiveTarget(target) {
   return Boolean(target.closest?.('a, button, input, select, textarea, label, [role="button"]'));
@@ -48,7 +53,8 @@ export default function DataTable({
 
   return (
     <div className={`data-table ${loading && rows.length > 0 ? 'is-refreshing' : ''}`} aria-busy={loading || undefined}>
-      <div className="data-table__scroll" role="region" aria-label={caption} tabIndex={0}>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- skroll qilinadigan hudud klaviatura bilan fokuslanishi shart (axe: scrollable-region-focusable) */}
+      <div className="data-table__scroll" role="region" aria-label={caption} tabIndex={0} data-focus-fallback>
         <table className="data-table__table">
           <caption className="sr-only">{caption}</caption>
           <thead>
@@ -56,7 +62,7 @@ export default function DataTable({
               {columns.map((column) => {
                 const sort = ariaSortFor(column, ordering);
                 return (
-                  <th key={column.key} scope="col" aria-sort={sort} className={column.className} style={column.width ? { width: column.width } : undefined}>
+                  <th key={column.key} scope="col" aria-sort={sort} className={headClass(column)} style={column.width ? { width: column.width } : undefined}>
                     {column.sortable ? (
                       <button type="button" className="data-table__sort" onClick={() => toggleSort(column)}>
                         <span>{column.header}</span>
@@ -102,7 +108,7 @@ export default function DataTable({
                 }
               >
                 {columns.map((column) => (
-                  <td key={column.key} className={column.className}>
+                  <td key={column.key} className={headClass(column)}>
                     {column.render ? column.render(row) : (row[column.key] ?? '—')}
                   </td>
                 ))}
