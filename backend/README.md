@@ -188,6 +188,8 @@ Requirements: `requirements.txt` — aniq pin qilingan runtime paketlar; `requir
 - [ ] nginx: `client_max_body_size 6m;` (Excel import 5 MB, rasm 5 MB), `proxy_set_header X-Forwarded-For
       $remote_addr;` (mijozning o'z sarlavhasini ustiga yozing) va `X-Forwarded-Proto $scheme;`
 - [ ] Cron: `manage.py flushexpiredtokens` (kuniga bir marta)
+- [ ] Cron: `manage.py close_expired_attempts` (har 5 daqiqada): vaqti o'tib qaytib kirmagan o'quvchilarning ochiq urinishlarini hisoblab yopadi
+  (zaxira sifatida natija ko'rinishlari ham buni lazy bajaradi, lekin cron natijalarni o'z vaqtida beradi)
 - [ ] `/admin/` URL ni almashtiring yoki nginx'da IP bilan cheklang (`config/urls.py`)
 - [ ] PDF shrifti: Linuxda `apt install fonts-dejavu-core`
 - [ ] Zaxira nusxa: baza va `media/`

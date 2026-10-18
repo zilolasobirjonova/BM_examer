@@ -133,6 +133,26 @@ def _close_expired(test, student):
             finalize_attempt(att.pk, finished_at=attempt_deadline(att))
 
 
+def close_expired_attempts(test=None, tests=None):
+    """Vaqti (grace bilan) o'tgan HAMMA tugallanmagan urinishlarni hisoblab yopadi. Yopilganlar soni qaytadi.
+
+    Nima uchun: o'quvchi vaqt tugagach qaytib kirmasa (brauzer yopilgan, internet yo'q) urinish abadiy ochiq qolar,
+    o'qituvchi natijalarida ko'rinmas edi. Endi `manage.py close_expired_attempts` (cron) va natija ko'rinishlari
+    (teacher natijalari/eksport/statistika, student o'z urinishi) buni lazy bajaradi. finished_at = deadline.
+    """
+    qs = TestAttempt.objects.filter(is_completed=False).select_related('test')
+    if test is not None:
+        qs = qs.filter(test=test)
+    if tests is not None:
+        qs = qs.filter(test__in=tests)
+    closed = 0
+    for att in qs:
+        if not within_grace(att):
+            finalize_attempt(att.pk, finished_at=attempt_deadline(att))
+            closed += 1
+    return closed
+
+
 def start_attempt(test, student):
     """(attempt, created). Tugallanmagan urinish bo'lsa — o'sha qaytariladi (resume)."""
     if test.status != Test.Status.ACTIVE:

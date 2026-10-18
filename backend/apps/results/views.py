@@ -96,6 +96,7 @@ class TestResultsView(generics.ListAPIView):
 
     def list(self, request, *args, **kwargs):
         test = self.get_test()
+        services.close_expired_attempts(test=test)  # qaytib kirmagan o'quvchilarning vaqti o'tgan urinishlari
         queryset = self.filter_queryset(self.get_queryset())
         ranks = {att_id: i for i, att_id in enumerate(ranked(test).values_list('id', flat=True), start=1)}
         ctx = {**self.get_serializer_context(), 'ranks': ranks, 'max_score': test_max_score(test)}
@@ -128,6 +129,7 @@ class TestResultsExportView(APIView):
         fmt = request.query_params.get('format', 'xlsx').lower()
         if fmt not in ('pdf', 'xlsx'):
             raise ApiError('format pdf yoki xlsx bo\'lishi kerak.', 'invalid_format')
+        services.close_expired_attempts(test=test)
         max_score = test_max_score(test)
         rows = []
         for rank, a in enumerate(ranked(test), start=1):
@@ -168,6 +170,10 @@ class AttemptDetailView(APIView):
             staff = False
             qs = qs.filter(student=user)
         attempt = get_object_or_404(qs, pk=pk)
+        if not attempt.is_completed and not services.within_grace(attempt):
+            # Vaqti o'tgan, lekin hali yopilmagan urinish: hisoblab yop (o'quvchi qaytib kirganda natijasini ko'radi)
+            services.finalize_attempt(attempt.pk, finished_at=services.attempt_deadline(attempt))
+            attempt = get_object_or_404(qs, pk=pk)
         if not staff and not attempt.is_completed:
             raise ApiError('Urinish hali tugallanmagan.', 'attempt_not_completed', status=403)
         return Response(
@@ -182,6 +188,7 @@ class StatsView(APIView):
 
     def get(self, request):
         tests = owned_tests(request.user)
+        services.close_expired_attempts(tests=tests)
         attempts = TestAttempt.objects.filter(test__in=tests, is_completed=True)
         status_counts = {
             row['status']: row['n'] for row in tests.values('status').annotate(n=Count('id'))
