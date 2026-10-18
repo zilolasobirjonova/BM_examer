@@ -1,16 +1,18 @@
 import { useCallback, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiHelpCircle, FiLock, FiPlus, FiUpload } from 'react-icons/fi';
+import { FiDatabase, FiHelpCircle, FiLock, FiPlus, FiUpload } from 'react-icons/fi';
 import { deleteQuestion } from '../../api/questions';
 import { listTestQuestions } from '../../api/tests';
 import { Button, ConfirmModal, EmptyState, ErrorState, Pagination, SearchInput, Select, Skeleton } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
 import { errorWithHint } from '../../utils/extractApiError';
 import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS } from '../../utils/labels';
+import AddFromBankModal from './AddFromBankModal';
 import ExportMenu from './ExportMenu';
 import ImportModal from './ImportModal';
 import QuestionCard from './QuestionCard';
 import QuestionEditorModal from './QuestionEditorModal';
+import './Teacher5b.css';
 
 const TYPE_FILTER = [{ value: '', label: 'Barcha turlar' }, ...Object.entries(QUESTION_TYPE_LABELS).map(([value, text]) => ({ value, label: text }))];
 const DIFFICULTY_FILTER = [{ value: '', label: 'Barcha qiyinliklar' }, ...Object.entries(DIFFICULTY_LABELS).map(([value, text]) => ({ value, label: text }))];
@@ -27,6 +29,7 @@ export default function QuestionsTab({ test, onChanged }) {
   const [editorFor, setEditorFor] = useState(undefined); // undefined = yopiq, null = yangi, obyekt = tahrirlash
   const [deleting, setDeleting] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [bankOpen, setBankOpen] = useState(false);
 
   const update = (patch) => setFilters((f) => ({ ...f, page: 1, ...patch }));
   const params = {
@@ -69,6 +72,13 @@ export default function QuestionsTab({ test, onChanged }) {
     refresh();
   };
 
+  const onAddedFromBank = (added) => {
+    setBankOpen(false);
+    toast.success(added === 1 ? "1 ta savol bankdan qo'shildi" : `${added} ta savol bankdan qo'shildi`);
+    if (filters.page !== 1) setFilters((f) => ({ ...f, page: 1 }));
+    refresh();
+  };
+
   const confirmDelete = async () => {
     const target = deleting;
     await deleteQuestion(target.id);
@@ -104,6 +114,9 @@ export default function QuestionsTab({ test, onChanged }) {
             </Button>
             <Button variant="secondary" icon={<FiUpload aria-hidden="true" />} onClick={() => setImportOpen(true)}>
               Excel&apos;dan import
+            </Button>
+            <Button variant="secondary" icon={<FiDatabase aria-hidden="true" />} onClick={() => setBankOpen(true)}>
+              Bankdan qo&apos;shish
             </Button>
           </>
         )}
@@ -158,6 +171,7 @@ export default function QuestionsTab({ test, onChanged }) {
       {editorFor !== undefined && (
         <QuestionEditorModal key={editorFor?.id ?? 'new'} testId={test.id} question={editorFor} onClose={() => setEditorFor(undefined)} onSaved={onSaved} />
       )}
+      {bankOpen && <AddFromBankModal test={test} onClose={() => setBankOpen(false)} onAdded={onAddedFromBank} />}
       {importOpen && <ImportModal testId={test.id} onClose={() => setImportOpen(false)} onImported={onImported} />}
 
       <ConfirmModal

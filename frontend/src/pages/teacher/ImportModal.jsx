@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FiDownload, FiUpload } from 'react-icons/fi';
-import { IMPORT_TEMPLATE_URL, importQuestions } from '../../api/questions';
+import { IMPORT_TEMPLATE_URL, importBankQuestions, importQuestions } from '../../api/questions';
 import { downloadFile } from '../../api/download';
 import { Button, FileInput, Modal } from '../../components/common';
 import { validateExcelFile } from '../../utils/excel';
@@ -11,9 +11,10 @@ const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
 
 /**
  * Excel'dan savollarni import qilish. Hammasi atomik: bitta qator xato bo'lsa HECH narsa qo'shilmaydi va xato qatorlar
- * raqami bilan ko'rsatiladi (import_errors). Faqat draft testda (chaqiruvchi tekshiradi; backend ham 409 beradi).
+ * raqami bilan ko'rsatiladi (import_errors). Faqat draft testda (chaqiruvchi tekshiradi; backend ham 409 beradi); bankka import — cheklovsiz.
  */
-export default function ImportModal({ testId, onClose, onImported }) {
+/** `bankId` berilsa savollar bankka (bank_id), aks holda testga (test_id) import qilinadi. */
+export default function ImportModal({ testId, bankId, onClose, onImported }) {
   const [file, setFile] = useState(null);
   const [fileError, setFileError] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -59,7 +60,7 @@ export default function ImportModal({ testId, onClose, onImported }) {
     setUploading(true);
     setProblem(null);
     try {
-      const result = await importQuestions(testId, file);
+      const result = await (bankId != null ? importBankQuestions(bankId, file) : importQuestions(testId, file));
       onImported(result.created ?? 0);
     } catch (err) {
       const parsed = parseApiError(err);

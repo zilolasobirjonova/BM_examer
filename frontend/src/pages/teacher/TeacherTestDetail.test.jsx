@@ -7,6 +7,7 @@ import TeacherTestDetail from './TeacherTestDetail';
 import TeacherTestNew from './TeacherTestNew';
 import * as testsApi from '../../api/tests';
 import * as subjectsApi from '../../api/subjects';
+import * as resultsApi from '../../api/results';
 import * as clipboard from '../../utils/clipboard';
 import { apiError, deferred, page, renderPage } from '../../test/renderPage';
 import { axeViolations, formatViolations } from '../../test/axe';
@@ -33,6 +34,7 @@ vi.mock('../../api/questions', () => ({
   exportUrl: (id) => `/questions/export/${id}/`,
 }));
 vi.mock('../../api/download', () => ({ downloadFile: vi.fn() }));
+vi.mock('../../api/results', () => ({ getTestResults: vi.fn(), resultsExportUrl: (id) => `/results/test/${id}/export/` }));
 
 const teacher = makeUser('teacher', { id: 7, username: 'tch' });
 const TEST = {
@@ -289,6 +291,33 @@ describe('TeacherTestDetail: tablar', () => {
     expect(screen.getByTestId('where').textContent).toBe('/teacher/tests/5');
   });
 
+  it('"Natijalar" tabi (soni yo‘q): faqat ochilganda yuklanadi, URL ?tab=results, boshqa tabga o‘tganda natija filtrlari tozalanadi', async () => {
+    const user = userEvent.setup();
+    resultsApi.getTestResults.mockResolvedValue({
+      count: 0, results: [], test: { id: 5 }, summary: { attempts: 0, students: 0, avg_percentage: 0, max_percentage: 0, min_percentage: 0, max_score: 4 },
+    });
+    renderDetail();
+    await screen.findByTestId('test-code');
+    expect(screen.getByRole('tab', { name: 'Natijalar' })).toBeInTheDocument();
+    expect(resultsApi.getTestResults).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('tab', { name: 'Natijalar' }));
+    expect(await screen.findByText('Hali hech kim yechmagan')).toBeInTheDocument();
+    expect(resultsApi.getTestResults).toHaveBeenCalled();
+    expect(screen.getByTestId('where')).toHaveTextContent('/teacher/tests/5?tab=results');
+    await user.click(screen.getByRole('tab', { name: /Savollar/ }));
+    expect(screen.getByTestId('where').textContent).toBe('/teacher/tests/5');
+  });
+
+  it('?tab=results to‘g‘ridan-to‘g‘ri ochiladi', async () => {
+    resultsApi.getTestResults.mockResolvedValue({
+      count: 0, results: [], test: { id: 5 }, summary: { attempts: 0, students: 0, avg_percentage: 0, max_percentage: 0, min_percentage: 0, max_score: 4 },
+    });
+    renderDetail('/teacher/tests/5?tab=results');
+    await screen.findByTestId('test-code');
+    expect(screen.getByRole('tab', { name: 'Natijalar' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText('Hali hech kim yechmagan')).toBeInTheDocument();
+  });
+
   it('?tab=settings to‘g‘ridan-to‘g‘ri ochiladi; noto‘g‘ri tab -> savollar', async () => {
     const { unmount } = renderDetail('/teacher/tests/5?tab=settings');
     await screen.findByTestId('test-code');
@@ -304,6 +333,8 @@ describe('TeacherTestDetail: tablar', () => {
     renderDetail();
     await screen.findByTestId('test-code');
     screen.getByRole('tab', { name: /Savollar/ }).focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Natijalar' })).toHaveFocus();
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('tab', { name: 'Sozlamalar' })).toHaveFocus();
     expect(screen.getByRole('tab', { name: 'Sozlamalar' })).toHaveAttribute('aria-selected', 'true');

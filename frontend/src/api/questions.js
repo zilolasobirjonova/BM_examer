@@ -26,3 +26,12 @@ export function importQuestions(testId, file) {
 
 export const IMPORT_TEMPLATE_URL = '/questions/import/template/';
 export const exportUrl = (testId) => `/questions/export/${testId}/`;
+
+// --- Savol banki (Bosqich 5b). Bank savollarini tahrirlash/o'chirish/rasm — yuqoridagi funksiyalar (draft cheklovi YO'Q).
+// Bankka Excel import: multipart `file` + `bank_id` (test_id bilan birga EMAS).
+export function importBankQuestions(bankId, file) {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('bank_id', String(bankId));
+  return client.post('/questions/import/', form, { timeout: UPLOAD_TIMEOUT_MS }).then((r) => r.data);
+}

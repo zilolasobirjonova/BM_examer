@@ -1,8 +1,13 @@
 import { get } from './http';
 
 export const getResultsStats = (opts) => get('/results/stats/', undefined, opts);
-// Admin ko'rinishi: reyting maskalanmagan.
+// Teacher (faqat o'z testi) va admin: reyting maskalanmagan. Javob: {count, results[], test, summary}.
+// params: page, page_size (<=200), search (o'quvchi login/ism), ordering (percentage|score|finished_at|attempt_number|duration, '-' bilan kamayish).
 export const getTestResults = (testId, params, opts) => get(`/results/test/${testId}/`, params, opts);
+// Bitta urinish (teacher/admin uchun DOIM batafsil: savollar, variantlar, tanlangan/to'g'ri). Boshqa o'qituvchiniki 404.
+export const getAttemptResult = (attemptId, opts) => get(`/results/attempt/${attemptId}/`, undefined, opts);
+// Eksport: GET ...?format=pdf|xlsx (blob) — api/download.js `downloadFile` bilan.
+export const resultsExportUrl = (testId) => `/results/test/${testId}/export/`;
 
 // KONTRAKT (student sahifalari — Bosqich 6, hozir UI yo'q):
 //  - Student natija javoblari (submit, GET /results/attempt/{id}/, GET /results/my/) da:

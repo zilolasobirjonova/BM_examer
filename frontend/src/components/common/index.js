@@ -25,3 +25,4 @@ export { default as NumberInput } from './NumberInput';
 export { default as RadioGroup } from './RadioGroup';
 export { default as Switch } from './Switch';
 export { default as Tabs } from './Tabs';
+export { default as PercentBar } from './PercentBar';

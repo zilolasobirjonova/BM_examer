@@ -5,6 +5,8 @@ import tokenStorage from '../api/tokenStorage';
 import * as authApi from '../api/auth';
 import * as subjectsApi from '../api/subjects';
 import * as testsApi from '../api/tests';
+import * as resultsApi from '../api/results';
+import * as banksApi from '../api/banks';
 import { makeUser, renderApp } from '../test/renderApp';
 import { page } from '../test/renderPage';
 
@@ -17,7 +19,8 @@ vi.mock('../api/auth', () => ({
   logout: vi.fn().mockResolvedValue({}),
 }));
 vi.mock('../api/users', () => ({ listUsers: vi.fn(), getUserStats: vi.fn() }));
-vi.mock('../api/results', () => ({ getResultsStats: vi.fn(), getTestResults: vi.fn() }));
+vi.mock('../api/results', () => ({ getResultsStats: vi.fn(), getTestResults: vi.fn(), getAttemptResult: vi.fn(), resultsExportUrl: (id) => `/results/test/${id}/export/` }));
+vi.mock('../api/banks', () => ({ listBanks: vi.fn(), getBank: vi.fn(), createBank: vi.fn(), updateBank: vi.fn(), deleteBank: vi.fn(), listBankQuestions: vi.fn(), createBankQuestion: vi.fn(), addBankToTest: vi.fn() }));
 vi.mock('../api/subjects', () => ({ listSubjects: vi.fn(), createSubject: vi.fn() }));
 vi.mock('../api/tests', () => ({
   listTests: vi.fn(),
@@ -34,9 +37,9 @@ vi.mock('../api/download', () => ({ downloadFile: vi.fn() }));
 
 // Teacher sahifalari lazy yuklanadi — birinchi yuklash jsdom'da sekin bo'lishi mumkin.
 const SLOW = { timeout: 15000 };
-const TEACHER_PATHS = ['/teacher/tests', '/teacher/tests/new', '/teacher/tests/1'];
+const TEACHER_PATHS = ['/teacher/tests', '/teacher/tests/new', '/teacher/tests/1', '/teacher/results', '/teacher/banks', '/teacher/banks/1', '/teacher/tests/1/attempts/2'];
 const TEST = { id: 1, title: 'Algebra', test_code: 'BM-AAA111', status: 'draft', subject: 1, subject_name: 'Mat', difficulty: 'easy', duration_minutes: 10, max_attempts: 1, show_results: 'score_only', questions_count: 0, updated_at: '2026-01-01T00:00:00Z', created_at: '2026-01-01T00:00:00Z' };
-const ALL_API = [testsApi.listTests, testsApi.getTest, testsApi.listTestQuestions, testsApi.createTest, subjectsApi.listSubjects];
+const ALL_API = [testsApi.listTests, testsApi.getTest, testsApi.listTestQuestions, testsApi.createTest, subjectsApi.listSubjects, resultsApi.getResultsStats, resultsApi.getTestResults, resultsApi.getAttemptResult, banksApi.listBanks, banksApi.getBank, banksApi.listBankQuestions];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -45,6 +48,8 @@ beforeEach(() => {
   testsApi.getTest.mockResolvedValue(TEST);
   testsApi.listTestQuestions.mockResolvedValue(page([]));
   subjectsApi.listSubjects.mockResolvedValue(page([]));
+  resultsApi.getResultsStats.mockResolvedValue({ tests: { total: 0, draft: 0, active: 0, completed: 0 }, attempts: 0, students: 0, avg_percentage: 0, score_distribution: {}, per_test: [] });
+  banksApi.listBanks.mockResolvedValue(page([]));
 });
 
 const signIn = (role) => {
@@ -101,23 +106,33 @@ describe('Sidebar (teacher)', () => {
     expect(sidebar().getByRole('link', { name: 'Testlarim' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('"Savol banki" va "Natijalar" o‘chirilgan va "Bosqich 5b" belgisi bilan', async () => {
+  it('"Savol banki" va "Natijalar" haqiqiy havola; ichki sahifalarda ota-bo‘lim faol', async () => {
     signIn('teacher');
-    renderApp('/teacher');
-    await screen.findByRole('heading', { name: "O'qituvchi paneli" });
-    expect(sidebar().queryByRole('link', { name: /Savol banki/ })).not.toBeInTheDocument();
-    expect(sidebar().queryByRole('link', { name: /Natijalar/ })).not.toBeInTheDocument();
-    expect(sidebar().getByText('Savol banki').closest('[aria-disabled="true"]')).toHaveTextContent('Bosqich 5b');
-    expect(sidebar().getByText('Natijalar').closest('[aria-disabled="true"]')).toHaveTextContent('Bosqich 5b');
+    renderApp('/teacher/banks');
+    await screen.findByRole('heading', { level: 1, name: 'Savol banki' }, SLOW);
+    expect(sidebar().getByRole('link', { name: 'Savol banki' })).toHaveAttribute('href', '/teacher/banks');
+    expect(sidebar().getByRole('link', { name: 'Savol banki' })).toHaveAttribute('aria-current', 'page');
+    expect(sidebar().getByRole('link', { name: 'Natijalar' })).toHaveAttribute('href', '/teacher/results');
+    expect(sidebar().getByRole('link', { name: 'Natijalar' })).not.toHaveAttribute('aria-current');
+    expect(document.querySelector('[aria-disabled="true"]')).toBeNull();
+    expect(screen.queryByText('Bosqich 5b')).toBeNull();
+  });
+
+  it('/teacher/results da "Natijalar" faol', async () => {
+    signIn('teacher');
+    renderApp('/teacher/results');
+    await screen.findByRole('heading', { level: 1, name: 'Natijalar' }, SLOW);
+    expect(sidebar().getByRole('link', { name: 'Natijalar' })).toHaveAttribute('aria-current', 'page');
   });
 });
 
 describe('Teacher dashboard', () => {
-  it('placeholder saqlanadi va "Yangi test" tezkor havolasi bor', async () => {
+  it('testlar yo‘q bo‘lsa onboarding; "Yangi test" havolasi ishlaydi', async () => {
     const user = userEvent.setup();
     signIn('teacher');
     renderApp('/teacher');
-    expect(await screen.findByRole('heading', { name: "O'qituvchi paneli" })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: "O'qituvchi paneli" }, SLOW)).toBeInTheDocument();
+    expect(await screen.findByText('Boshlaymiz: birinchi testingizni yarating', {}, SLOW)).toBeInTheDocument();
     const link = screen.getByRole('link', { name: 'Yangi test' });
     expect(link).toHaveAttribute('href', '/teacher/tests/new');
     await user.click(link);

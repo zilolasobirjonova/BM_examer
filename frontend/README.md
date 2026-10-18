@@ -1,4 +1,4 @@
-# BM Examer — Frontend (Bosqich 5a)
+# BM Examer — Frontend (Bosqich 5b)
 
 React 18 + Vite (JavaScript). Dev server: http://localhost:5173 (port band bo'lsa ishga tushmaydi — `strictPort`).
 
@@ -118,12 +118,33 @@ Referrer-Policy: strict-origin-when-cross-origin
 
 **Bajarilmagan / cheklovlar**
 - Savollarni ro'yxatda yuqoriga/pastga ko'chirish (order PATCH) QILINMADI (ixtiyoriy edi): `order` takrorlanishi, filtr/sahifa chegarasida juftlash murakkabligi sababli.
-- Savol banki, Natijalar, teacher dashboard statistikasi — 5b.
+- (5b da bajarildi: savol banki, natijalar, dashboard.)
 - Fanlar ro'yxati `page_size=200` bilan olinadi: 200 dan ortiq fan bo'lsa tanlovda ko'rinmaydi (qidiruvli combobox yo'q).
-- Excel import bankka (`bank_id`) — 5b (savol banki bilan).
+- (5b da bajarildi: Excel import bankka.)
 
 **Backend kamchiliklari (kodga TEGILMADI):** (1) `CORS_EXPOSE_HEADERS = ['Retry-After']` — `Content-Disposition` ochilmagan, shuning uchun brauzer fayl nomini o'qiy olmaydi va `fallbackName` (`BM-XXXXXX_questions.xlsx`) ishlatiladi; backend `CORS_EXPOSE_HEADERS` ga `Content-Disposition` qo'shilsa serverdagi nom avtomatik ishlaydi. (2) Eksport (xlsx/docx) savol RASMLARINI o'z ichiga olmaydi (xlsx'da ustun yo'q). (3) Import `true_false` variantlarini inglizcha "True"/"False" qiladi, muharrirda yangi savol esa "Rost"/"Yolg'on" — matn izchil emas (UI mavjud variant matnini o'zgartirmaydi). (4) `TestSerializer` da `attempts_count` yo'q (ro'yxatda "Urinishlar" ustuni faqat `max_attempts` chegarasini ko'rsatadi).
 
 **Testlar:** yangi fayllar — `utils/{testForm,questionForm,clipboard}.test`, `api/{download,teacherApi}.test`, `components/common/teacherControls.test`, `pages/teacher/{TestForm,QuestionEditorModal,QuestionsTab,ImportExport,TeacherTests,TeacherTestDetail}.test`, `context/teacherRouting.test` (RoleRoute student/admin 403, sidebar). Har birida axe (jsdom, kontrastsiz).
 
 **Brauzer tekshiruvi (Vite dev + haqiqiy backend, 1280/1024/375px, dark+light):** axe 4.11.1 — `/teacher`, `/teacher/tests`, `/new`, `/:id` (draft/active/completed, ikkala tab), muharrir (yangi/xato/tahrirlash), import, eksport menyusi, tasdiq dialoglari, fan modali: 0 violation. Kontrast axe'da gradient sababli "incomplete" — alohida qo'lda hisoblash skripti (har matn elementi, eng yomon fon, gradient to'xtash ranglari bilan) har sahifa/modal uchun 0 kamchilik. Eslatma: Browser pane yashirin bo'lsa CSS transition'lar qotadi — audit paytida `*{transition:none!important}` kerak.
+
+
+## Bosqich 5b: O'qituvchi paneli — dashboard, natijalar, savol banki
+
+**Marshrutlar** (`RoleRoute teacher`, lazy; student/admin 403 va API chaqirilmaydi): `/teacher` (dashboard), `/teacher/tests/:id?tab=results` (Natijalar tabi), `/teacher/tests/:id/attempts/:attemptId` (urinish tafsiloti), `/teacher/results` (testlar bo'yicha natijalar ro'yxati), `/teacher/banks`, `/teacher/banks/:id`. Sidebar: Bosh sahifa / Testlarim / Savol banki / Natijalar — hammasi haqiqiy `NavLink` (`aria-current="page"`; ichki sahifalarda ota-bo'lim faol).
+
+**API qatlami:** `api/results.js` (+`getAttemptResult`, `resultsExportUrl`), `api/banks.js` (yangi: bank CRUD, bank savollari, `addBankToTest`), `api/questions.js` (+`importBankQuestions`: `bank_id`). `QuestionEditorModal` va `ImportModal` `bankId` prop'i bilan umumlashtirilgan (test uchun `testId`).
+
+**Qarorlar**
+- **Dashboard:** KPI (`/results/stats/`), grafiklar (Bosqich 4 `DonutChart`/`BarChartCard`: testlar holati, ball taqsimoti, testlar bo'yicha o'rtacha — faqat urinishi borlar, oxirgi 50 test ichidan), "So'nggi testlar" (`/tests/?page_size=5`, `attempts_count`), tezkor amallar. Urinish yo'q bo'lsa o'rtacha "—". `tests.total === 0` bo'lsa KPI/grafik o'rniga onboarding (gradient karta: barcha matn `--text`). Statistika va so'nggi testlar bir-biridan mustaqil yuklanadi/xato beradi.
+- **Natijalar tabi** faqat faol bo'lganda yuklanadi (boshqa tabga o'tganda `search/ordering/page/page_size` URL'dan tozalanadi). Filtrlar URL'da (`useUrlFilters`). Standart tartib — reyting (`ordering` yuborilmaydi; foiz kamayish, keyin tezroq tugatgan); "#" va o'quvchi ustuni tartiblanmaydi. Ball taqsimoti: urinishlar <= 200 bo'lsa alohida `page_size=200` so'rovi bilan olib mijozda guruhlanadi (`utils/results.js`, backend `/results/stats/` chegaralari bilan bir xil), > 200 bo'lsa grafik yashiriladi va sababi yoziladi. Eksport (PDF/Excel) butun reytingni qidiruvdan qat'i nazar yuklaydi (backend shunday). Tab almashtirish > 0: ogohlantiruvchi badge (ikonka + "N marta"). Jadvalda amal ustuni yo'q (ism havola) — mobil sticky qarori kerak bo'lmadi, jadval o'zi gorizontal scroll bo'ladi.
+- **Urinish tafsiloti:** alohida sahifa (modal emas): havola ulashiladi, fokus/orqaga oddiy. Variant holatlari rang + belgi + matn ("Tanlangan", "Tanlangan (noto'g'ri)", "To'g'ri javob"); "Faqat xatolar" (`Switch`, aria-live e'lon). Urinish boshqa testga tegishli bo'lsa (URL aralash) — "topilmadi". Oldingi/keyingi urinishga o'tish QILINMADI (ixtiyoriy edi).
+- **Savol banki:** bank savollarini tahrirlash/o'chirish draft cheklovisiz. Tanlash — sahifalar orasida saqlanadigan `Set`; "Testga qo'shish" faqat o'z DRAFT testlarini ko'rsatadi (`status=draft`, `page_size=100`: 100 dan ortiq draft test bo'lsa ro'yxatda ko'rinmaydi); bir martada <= 1000 savol (backend `max_length`). Test tafsilotidagi "Bankdan qo'shish" (faqat draft): bank -> savollar (10 tadan sahifa, qidiruv) -> qo'shish. `QuestionCard` ixtiyoriy `selectable` rejimi (katak).
+- **Testlar ro'yxati:** "Urinish limiti" (`max_attempts`) va "Topshirilgan" (`attempts_count`, > 0 bo'lsa natijalar tabiga havola) alohida ustunlar.
+- Yangi umumiy komponent: `PercentBar` (raqam matn + bezak chiziq `aria-hidden`).
+
+**Cheklovlar / eslatmalar:** natijalar jadvali server tomonda sahifalanadi (200 qatorli sahifa ~1 s da chiziladi, brauzerda o'lchangan: 60 qator + so'rov ~1 s). Test tafsilotida Tabs barcha panellarni DOM'da saqlaydi, shuning uchun yashirin "Savollar" panelining qidiruv maydoni ham DOM'da bor (bu 5a qarori). Bankni o'chirish bank savollarini ham o'chiradi (backend CASCADE; testlarga nusxalanganlari qoladi).
+
+**Testlar:** `utils/results.test`, `api/resultsBanks.test`, `components/common/PercentBar.test`, `pages/teacher/{TeacherDashboard,ResultsTab,AttemptDetail,TeacherResults,TeacherBanks,TeacherBankDetail,AddFromBankModal}.test`; `teacherRouting`, `TeacherTests`, `TeacherTestDetail` yangilangan/kengaytirilgan. Har birida axe (jsdom, kontrastsiz).
+
+**Brauzer tekshiruvi (Vite dev + haqiqiy backend):** axe 4.11.1 (wcag2a/aa/21/22 + best-practice) dark+light: `/teacher`, `/teacher/tests`, natijalar tabi, urinish tafsiloti, `/teacher/results`, `/teacher/banks`, `/teacher/banks/:id`, test tafsiloti, onboarding; modallar (bank formasi, Testga qo'shish, savol muharriri, import, Bankdan qo'shish) — 0 violation; 375px da 7 sahifa dark+light: gorizontal sahifa scrolli yo'q, 0 violation. Kontrast axe'da gradient/shaffof fon sababli "incomplete" — alohida qo'lda hisoblash skripti (har matn elementi, eng yomon fon, gradient to'xtash ranglari bilan canvas orqali) barcha sahifa/modal uchun 0 kamchilik.

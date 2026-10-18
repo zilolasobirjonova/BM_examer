@@ -1,0 +1,274 @@
+/* ===== Bosqich 5b: dashboard, natijalar, urinish tafsiloti, savol banki ===== */
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.section-head__link {
+  font-weight: 600;
+}
+.code-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Onboarding (gradient karta: barcha matn --text, muted EMAS) */
+.onboard {
+  margin-bottom: 24px;
+}
+.onboard .onboard__title {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-size: 1.4rem;
+}
+.onboard .onboard__lead {
+  margin: 0 0 18px;
+  color: var(--text);
+}
+.onboard__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 14px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.onboard__step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  color: var(--text);
+}
+.onboard__step p {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 0.92rem;
+}
+.onboard__num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface-solid);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-weight: 800;
+}
+.onboard__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Natijalar */
+.results-summary {
+  margin-bottom: 18px;
+}
+.results-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.results-toolbar .toolbar {
+  margin-bottom: 0;
+  flex: 1 1 280px;
+}
+.results-export {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.result-student {
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+}
+.rank-cell {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.is-num {
+  font-variant-numeric: tabular-nums;
+}
+.results-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 18px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.empty-code {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 6px 0;
+}
+.empty-code code {
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  user-select: all;
+}
+
+/* Urinish tafsiloti */
+.attempt-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+  margin: 0 0 20px;
+}
+.attempt-facts > div {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  min-width: 0;
+}
+.attempt-facts dt {
+  margin: 0 0 4px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.attempt-facts dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.attempt-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.aq.is-wrong {
+  border-color: rgb(var(--danger-rgb) / 55%);
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+}
+.aq.is-right {
+  border-color: rgb(var(--success-rgb) / 55%);
+  border-color: color-mix(in srgb, var(--success) 55%, transparent);
+}
+.aq__earned {
+  margin-left: auto;
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.aq__note {
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.achoice.is-selected {
+  border-width: 2px;
+}
+.achoice.is-selected.is-correct {
+  border-color: var(--success-text);
+}
+.achoice.is-selected:not(.is-correct) {
+  border-color: var(--danger-text);
+  background: rgb(var(--danger-rgb) / 14%);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+.achoice.is-selected:not(.is-correct) .qchoice__mark {
+  border-color: var(--danger-text);
+  color: var(--danger-text);
+}
+.achoice__tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 10px;
+  flex: none;
+  max-width: 45%;
+}
+.achoice__tag {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.achoice__tag--right {
+  color: var(--success-text);
+}
+.achoice__tag--wrong {
+  color: var(--danger-text);
+}
+
+/* Savol banki */
+.bank-select-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.bank-select-bar__count {
+  margin-left: auto;
+  font-weight: 600;
+}
+.qcard--selectable {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 12px;
+}
+.qcard--selectable > .qcard__check {
+  padding-top: 2px;
+}
+.qcard--selectable > .qcard__main {
+  min-width: 0;
+}
+.pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.pick-list__item {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  min-width: 0;
+}
+.pick-list__item p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pick-list__meta {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+.add-success {
+  padding: 12px 14px;
+  border: 1px solid rgb(var(--success-rgb) / 55%);
+  border: 1px solid color-mix(in srgb, var(--success) 55%, transparent);
+  border-radius: var(--radius-md);
+  background: rgb(var(--success-rgb) / 12%);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+}
+.add-success p {
+  margin: 0 0 8px;
+}

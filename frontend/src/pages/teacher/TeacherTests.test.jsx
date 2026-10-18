@@ -31,7 +31,7 @@ const T = (id, title, extra = {}) => ({
   created_at: '2026-04-01T10:00:00Z',
   ...extra,
 });
-const ROWS = [T(1, 'Algebra', { difficulty: 'hard', max_attempts: 0 }), T(2, 'Geometriya', { status: 'active', difficulty: 'easy', max_attempts: 3 })];
+const ROWS = [T(1, 'Algebra', { difficulty: 'hard', max_attempts: 0, attempts_count: 7 }), T(2, 'Geometriya', { status: 'active', difficulty: 'easy', max_attempts: 3, attempts_count: 0 })];
 const lastParams = () => testsApi.listTests.mock.calls.at(-1)[0];
 
 beforeEach(() => {
@@ -96,6 +96,20 @@ describe('TeacherTests: holatlar', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Serverda xatolik');
     await user.click(screen.getByRole('button', { name: /qayta urinish/i }));
     expect(await screen.findByText('Algebra')).toBeInTheDocument();
+  });
+});
+
+describe('TeacherTests: urinishlar ustunlari', () => {
+  it('"Urinish limiti" (max_attempts) va "Topshirilgan" (attempts_count) alohida; topshirilgan son natijalar tabiga havola', async () => {
+    renderList();
+    const row = await screen.findByRole('row', { name: /Algebra/ });
+    expect(screen.getByRole('columnheader', { name: 'Urinish limiti' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Topshirilgan' })).toBeInTheDocument();
+    expect(within(row).getByText('Cheksiz')).toBeInTheDocument();
+    expect(within(row).getByRole('link', { name: /7 ta topshirilgan urinish/ })).toHaveAttribute('href', '/teacher/tests/1?tab=results');
+    const row2 = screen.getByRole('row', { name: /Geometriya/ });
+    expect(within(row2).getByText('3')).toBeInTheDocument();
+    expect(within(row2).queryByRole('link', { name: /topshirilgan/ })).toBeNull();
   });
 });
 

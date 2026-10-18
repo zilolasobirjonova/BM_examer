@@ -85,7 +85,20 @@ export default function TeacherTests() {
     { key: 'difficulty', header: 'Qiyinlik', render: (t) => <Badge variant={DIFFICULTY_VARIANTS[t.difficulty]}>{label(DIFFICULTY_LABELS, t.difficulty)}</Badge> },
     { key: 'duration_minutes', header: 'Davomiyligi', sortable: true, className: 'is-num', render: (t) => `${t.duration_minutes} daq` },
     { key: 'questions_count', header: 'Savollar', className: 'is-num', render: (t) => t.questions_count ?? 0 },
-    { key: 'max_attempts', header: 'Urinishlar', className: 'is-num', render: (t) => (t.max_attempts === 0 ? 'Cheksiz' : t.max_attempts) },
+    { key: 'max_attempts', header: 'Urinish limiti', className: 'is-num', render: (t) => (t.max_attempts === 0 ? 'Cheksiz' : t.max_attempts) },
+    {
+      key: 'attempts_count',
+      header: 'Topshirilgan',
+      className: 'is-num',
+      render: (t) =>
+        (t.attempts_count ?? 0) > 0 ? (
+          <Link to={`/teacher/tests/${t.id}?tab=results`} aria-label={`${t.title}: ${t.attempts_count} ta topshirilgan urinish, natijalarni ko'rish`}>
+            {t.attempts_count}
+          </Link>
+        ) : (
+          0
+        ),
+    },
     { key: 'created_at', header: 'Yaratilgan', sortable: true, render: (t) => formatDate(t.created_at) },
     {
       key: 'actions',

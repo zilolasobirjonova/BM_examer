@@ -2,6 +2,7 @@ import client from './client';
 import { get } from './http';
 
 // Ro'yxat/tafsilot admin uchun ham (monitoring), teacher uchun — faqat O'Z testlari (boshqasiniki 404).
+// Teacher/admin ro'yxatida `attempts_count` (tugallangan urinishlar) ham bor; student ro'yxatida yo'q.
 export const listTests = (params, opts) => get('/tests/', params, opts);
 export const getTest = (id, opts) => get(`/tests/${id}/`, undefined, opts);
 export const listTestQuestions = (id, params, opts) => get(`/tests/${id}/questions/`, params, opts);

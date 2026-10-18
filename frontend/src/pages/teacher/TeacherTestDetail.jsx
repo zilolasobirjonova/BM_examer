@@ -9,11 +9,12 @@ import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { errorWithHint, parseApiError } from '../../utils/extractApiError';
 import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, STATUS_LABELS, STATUS_VARIANTS, label } from '../../utils/labels';
 import QuestionsTab from './QuestionsTab';
+import ResultsTab from './ResultsTab';
 import TestForm from './TestForm';
 import '../admin/Admin.css';
 import './Teacher.css';
 
-const TAB_IDS = ['questions', 'settings'];
+const TAB_IDS = ['questions', 'results', 'settings'];
 
 function TestSummary({ test }) {
   return (
@@ -65,6 +66,8 @@ export default function TeacherTestDetail() {
         const out = new URLSearchParams(prev);
         if (next === 'questions') out.delete('tab');
         else out.set('tab', next);
+        // Natijalar filtrlari (search/ordering/page) boshqa tabga o'tganda URL'da qolmasin
+        if (next !== 'results') ['search', 'ordering', 'page', 'page_size'].forEach((k) => out.delete(k));
         return out;
       },
       { replace: true },
@@ -169,6 +172,8 @@ export default function TeacherTestDetail() {
         onChange={setTab}
         tabs={[
           { id: 'questions', label: 'Savollar', count: test.questions_count ?? 0, content: <QuestionsTab test={test} onChanged={refresh} /> },
+          // Natijalar faqat faol tabda yuklanadi (ortiqcha so'rov yo'q)
+          { id: 'results', label: 'Natijalar', content: tab === 'results' ? <ResultsTab test={test} /> : null },
           {
             id: 'settings',
             label: 'Sozlamalar',

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { FiPlus, FiTrash2 } from 'react-icons/fi';
+import { createBankQuestion } from '../../api/banks';
 import { createQuestion, deleteQuestionImage, updateQuestion, uploadQuestionImage } from '../../api/questions';
 import { Button, ConfirmModal, FileInput, Input, Modal, NumberInput, RadioGroup, Select, Switch, Textarea } from '../../components/common';
 import MathRenderer from '../../components/common/MathRenderer';
@@ -39,7 +40,8 @@ const letter = (i) => String.fromCharCode(65 + i);
  * Saqlash ketma-ketligi: avval SAVOL (POST/PATCH), keyin RASM (alohida endpoint). Rasm xatosida savol allaqachon
  * saqlangan — oyna ochiq qoladi, aniq xabar chiqadi va qayta urinish takroriy savol YARATMAYDI (PATCH ga o'tadi).
  */
-export default function QuestionEditorModal({ testId, question, onClose, onSaved }) {
+/** `bankId` berilsa savol bankka, aks holda `testId` testga yaratiladi (tahrirlash ikkalasida bir xil: PATCH /questions/{id}/). */
+export default function QuestionEditorModal({ testId, bankId, question, onClose, onSaved }) {
   const isEdit = Boolean(question);
   const uid = useId();
   const [form, setForm] = useState(() => (question ? questionToForm(question) : blankQuestionForm()));
@@ -169,7 +171,7 @@ export default function QuestionEditorModal({ testId, question, onClose, onSaved
     let saved = savedRef.current || question;
     try {
       const wasNew = !saved;
-      saved = saved ? await updateQuestion(saved.id, payload) : await createQuestion(testId, payload);
+      saved = saved ? await updateQuestion(saved.id, payload) : await (bankId != null ? createBankQuestion(bankId, payload) : createQuestion(testId, payload));
       if (wasNew) createdRef.current = true;
       remember(saved);
     } catch (err) {

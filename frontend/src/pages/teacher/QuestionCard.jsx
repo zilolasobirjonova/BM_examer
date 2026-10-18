@@ -8,10 +8,10 @@ import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, QUESTION_TYPE_LABELS, label } f
  * Savol kartasi. To'g'ri variant FAQAT rang bilan emas: belgi (✓) + "To'g'ri javob" matni + rangli ramka.
  * `memo`: 100+ savolli ro'yxatda faqat o'zgargan karta qayta chiziladi (KaTeX qimmat).
  */
-function QuestionCard({ question, number, editable, onEdit, onDelete }) {
+function QuestionCard({ question, number, editable, onEdit, onDelete, selectable = false, selected = false, onToggle }) {
   const q = question;
-  return (
-    <li className="qcard card" data-testid="question-card">
+  const body = (
+    <>
       <div className="qcard__meta">
         <span className="qcard__number">{number}.</span>
         <Badge variant="primary">{label(QUESTION_TYPE_LABELS, q.question_type)}</Badge>
@@ -41,6 +41,28 @@ function QuestionCard({ question, number, editable, onEdit, onDelete }) {
           </Button>
         </div>
       )}
+    </>
+  );
+  if (!selectable) {
+    return (
+      <li className="qcard card" data-testid="question-card">
+        {body}
+      </li>
+    );
+  }
+  // Bank: tanlash katagi (testga qo'shish uchun). Katak kartaning chap tomonida, matn alohida ustunda.
+  return (
+    <li className={`qcard qcard--selectable card ${selected ? 'is-selected' : ''}`} data-testid="question-card">
+      <div className="qcard__check">
+        <input
+          type="checkbox"
+          className="checkbox__input"
+          checked={selected}
+          onChange={() => onToggle?.(q.id)}
+          aria-label={`${number}-savolni tanlash`}
+        />
+      </div>
+      <div className="qcard__main">{body}</div>
     </li>
   );
 }

@@ -1,0 +1,28 @@
+.pbar {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 84px;
+}
+.pbar__text {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pbar__track {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.pbar__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--pbar-color, var(--primary));
+}
+.pbar--success { --pbar-color: var(--success); }
+.pbar--info { --pbar-color: var(--info); }
+.pbar--warning { --pbar-color: var(--warning); }
+.pbar--danger { --pbar-color: var(--danger); }
