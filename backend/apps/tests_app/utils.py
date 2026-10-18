@@ -6,7 +6,7 @@ EXCEL IMPORT FORMATI (1-qator sarlavha, .xlsx, ustun tartibi muhim emas):
     type         single | multiple | true_false   (bo'sh = single)
     option_a ... option_f    variantlar (kamida 2 ta; ko'pi bilan 6 ta)
     correct      (majburiy)  to'g'ri variant harf(lar)i: "B"  yoki  "A,C" (multiple)
-                             true_false da variantlar bo'sh bo'lsa avtomatik "True"/"False"
+                             true_false da variantlar bo'sh bo'lsa avtomatik "Rost"/"Yolg'on"
                              yaratiladi va correct = A | B | true | false
     points       ball (bo'sh = 1)
     difficulty   easy | medium | hard (bo'sh = medium)
@@ -213,7 +213,7 @@ def parse_questions_workbook(file_obj):
             if val:
                 options[letter] = val
         if qtype == 'true_false' and not options:
-            options = {'A': 'True', 'B': 'False'}
+            options = {'A': 'Rost', 'B': "Yolg'on"}  # frontend savol muharriri bilan bir xil matnlar
 
         tokens = [t for t in re.split(r'[\s,;]+', get(row, 'correct')) if t]
         correct = set()

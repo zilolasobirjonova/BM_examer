@@ -61,6 +61,21 @@ class TestLifecycleTests(Base):
         self.assertEqual(self.create(duration_minutes=0).status_code, 400)
         self.assertEqual(self.create(subject=9999).status_code, 400)
 
+    def test_attempts_count_for_staff_only(self):
+        from apps.results.models import TestAttempt
+
+        t = make_test(self.t1, self.subject, 'active', title='sanash')
+        TestAttempt.objects.create(test=t, student=self.student, attempt_number=1, is_completed=True)
+        TestAttempt.objects.create(test=t, student=self.student, attempt_number=2, is_completed=False)
+
+        def row(user):
+            r = client_for(user).get('/api/tests/')
+            return next(x for x in r.data['results'] if x['id'] == t.id)
+
+        self.assertEqual(row(self.t1)['attempts_count'], 1)  # faqat tugallangan
+        self.assertEqual(row(self.admin)['attempts_count'], 1)
+        self.assertNotIn('attempts_count', row(self.student))  # o'quvchiga umumiy son ochilmaydi
+
     def test_visibility_matrix(self):
         draft = make_test(self.t1, self.subject, title='draft')
         active = make_test(self.t1, self.subject, 'active', title='active')
@@ -339,7 +354,7 @@ class ImportExportTests(Base):
         self.assertEqual([q.points for q in qs], [1, 3, 1, 1])
         self.assertEqual(qs[0].choices.filter(is_correct=True).get().text, '4')
         self.assertEqual(sorted(qs[1].choices.filter(is_correct=True).values_list('text', flat=True)), ['2', '7'])
-        self.assertEqual(qs[2].choices.filter(is_correct=True).get().text, 'True')
+        self.assertEqual(qs[2].choices.filter(is_correct=True).get().text, 'Rost')
 
     def test_import_errors_are_atomic_with_row_numbers(self):
         f = build_xlsx([

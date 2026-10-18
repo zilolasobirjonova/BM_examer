@@ -20,6 +20,7 @@ class TestSerializer(serializers.ModelSerializer):
     created_by_name = serializers.CharField(source='created_by.username', read_only=True)
     questions_count = serializers.SerializerMethodField()
     my_attempts_count = serializers.IntegerField(read_only=True)  # faqat student uchun annotate qilinadi
+    attempts_count = serializers.IntegerField(read_only=True)  # faqat teacher/admin uchun (tugallangan urinishlar)
     duration_minutes = serializers.IntegerField(min_value=1, max_value=600)
     max_attempts = serializers.IntegerField(min_value=0, max_value=100, required=False)
 
@@ -29,7 +30,7 @@ class TestSerializer(serializers.ModelSerializer):
             'id', 'title', 'description', 'subject', 'subject_name', 'created_by', 'created_by_name',
             'test_code', 'duration_minutes', 'difficulty', 'status', 'shuffle_questions',
             'shuffle_choices', 'max_attempts', 'show_results', 'questions_count', 'my_attempts_count',
-            'created_at', 'updated_at',
+            'attempts_count', 'created_at', 'updated_at',
         ]
         # status faqat activate/complete orqali o'zgaradi
         read_only_fields = ['id', 'test_code', 'status', 'created_by', 'created_at', 'updated_at']

@@ -94,10 +94,14 @@ class TestViewSet(viewsets.ModelViewSet):
         qs = Test.objects.select_related('subject', 'created_by').annotate(
             questions_count=Count('questions', distinct=True)
         )
+        # O'qituvchi/admin ro'yxati uchun: tugallangan urinishlar soni (student'ga bu son ochilmaydi)
+        staff_qs = qs.annotate(
+            attempts_count=Count('attempts', filter=Q(attempts__is_completed=True), distinct=True)
+        )
         if is_admin(user):
-            return qs
+            return staff_qs
         if is_teacher(user):
-            return qs.filter(created_by=user)
+            return staff_qs.filter(created_by=user)
         # student: faqat faol testlar (draft/completed ko'rinmaydi)
         return qs.filter(status=Test.Status.ACTIVE).annotate(
             my_attempts_count=Count(

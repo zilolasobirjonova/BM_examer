@@ -247,7 +247,7 @@ SIMPLE_JWT = {
 
 # Dev: Vite dev server
 # Brauzer cross-origin so'rovda Retry-After (429) ni o'qiy olishi uchun
-CORS_EXPOSE_HEADERS = ['Retry-After']
+CORS_EXPOSE_HEADERS = ['Retry-After', 'Content-Disposition']  # 2-si: fayl yuklashda server fayl nomini o'qish uchun
 
 # Prodda: DJANGO_CORS_ALLOWED_ORIGINS=https://exam.example.com (vergul bilan, sxema bilan)
 CORS_ALLOWED_ORIGINS = [
