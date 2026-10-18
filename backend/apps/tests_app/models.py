@@ -42,6 +42,9 @@ class Test(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        constraints = [
+            models.CheckConstraint(condition=models.Q(duration_minutes__gte=1), name='test_duration_gte_1'),
+        ]
 
     def save(self, *args, **kwargs):
         if not self.test_code:
@@ -80,6 +83,17 @@ class Question(models.Model):
 
     class Meta:
         ordering = ['order', 'id']
+        constraints = [
+            # Savol aynan bitta egaga tegishli: YOKI test, YOKI bank
+            models.CheckConstraint(
+                condition=(
+                    models.Q(test__isnull=False, bank__isnull=True)
+                    | models.Q(test__isnull=True, bank__isnull=False)
+                ),
+                name='question_test_xor_bank',
+            ),
+            models.CheckConstraint(condition=models.Q(points__gte=1), name='question_points_gte_1'),
+        ]
 
     def __str__(self):
         return self.text[:50]

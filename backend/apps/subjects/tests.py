@@ -28,9 +28,20 @@ class SubjectApiTests(TestCase):
         self.assertEqual(client_for(self.student).delete(f'/api/subjects/{self.subject.id}/').status_code, 403)
         self.assertEqual(client_for(self.teacher).post('/api/subjects/', {'name': 'Physics'}).status_code, 201)
         self.assertEqual(client_for(self.admin).post('/api/subjects/', {'name': 'Chem'}).status_code, 201)
-        r = client_for(self.teacher).put(f'/api/subjects/{self.subject.id}/', {'name': 'Algebra'}, format='json')
+
+    def test_teacher_cannot_edit_or_delete_only_admin_can(self):
+        url = f'/api/subjects/{self.subject.id}/'
+        t = client_for(self.teacher)
+        self.assertEqual(t.put(url, {'name': 'Algebra'}, format='json').status_code, 403)
+        self.assertEqual(t.patch(url, {'name': 'Algebra'}, format='json').status_code, 403)
+        self.assertEqual(t.delete(url).status_code, 403)
+        self.subject.refresh_from_db()
+        self.assertEqual(self.subject.name, 'Math')
+        a = client_for(self.admin)
+        r = a.put(url, {'name': 'Algebra'}, format='json')
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(client_for(self.teacher).delete(f'/api/subjects/{self.subject.id}/').status_code, 204)
+        self.assertEqual(a.patch(url, {'description': 'd'}, format='json').status_code, 200)
+        self.assertEqual(a.delete(url).status_code, 204)
 
     def test_duplicate_name_400(self):
         r = client_for(self.admin).post('/api/subjects/', {'name': 'Math'})

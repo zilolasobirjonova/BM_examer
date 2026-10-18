@@ -10,8 +10,12 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import atexit
 import os
+import shutil
 import sys
+import tempfile
+import warnings
 from datetime import timedelta
 from pathlib import Path
 
@@ -44,6 +48,31 @@ if not DEBUG and SECRET_KEY.startswith('django-insecure'):
 
 def _env_bool(name, default='0'):
     return os.environ.get(name, default) == '1'
+
+
+def _resolve_num_proxies(environ, debug):
+    """Throttle IP si uchun proxylar soni.
+
+    DJANGO_NUM_PROXIES berilsa — o'sha. Berilmasa: DJANGO_BEHIND_PROXY=1 bo'lsa 1 (bitta nginx), aks holda 0
+    (faqat REMOTE_ADDR). Nima uchun: proxy ortida NUM_PROXIES=0 bo'lsa REMOTE_ADDR doim proxy IP si bo'ladi ->
+    BARCHA foydalanuvchilar bitta throttle chelagini bo'lishadi (login limiti hammaga birdan tugaydi).
+    Qaytaradi: (num_proxies, ogohlantirish_matni | None).
+    """
+    behind_proxy = environ.get('DJANGO_BEHIND_PROXY', '0') == '1'
+    raw = environ.get('DJANGO_NUM_PROXIES')
+    num = int(raw) if raw not in (None, '') else (1 if behind_proxy else 0)
+    warning = None
+    if behind_proxy and num == 0 and not debug:
+        warning = (
+            "DJANGO_BEHIND_PROXY=1, lekin DJANGO_NUM_PROXIES=0: throttle barcha foydalanuvchilarni bitta IP "
+            "(proxy IP si) deb hisoblaydi. DJANGO_NUM_PROXIES ni proxylar soniga (odatda 1) qo'ying."
+        )
+    return num, warning
+
+
+NUM_PROXIES, _num_proxies_warning = _resolve_num_proxies(os.environ, DEBUG)
+if _num_proxies_warning:
+    warnings.warn(_num_proxies_warning, RuntimeWarning, stacklevel=2)
 
 
 # Prod xavfsizlik sozlamalari (faqat DJANGO_DEBUG=0 da)
@@ -165,6 +194,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+# `manage.py collectstatic` shu yerga yig'adi (admin panel CSS/JS) — nginx shu papkani /static/ sifatida beradi
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -186,8 +217,8 @@ REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'apps.accounts.pagination.StandardPagination',
     'PAGE_SIZE': 20,
     # Throttle IP si: 0 = faqat REMOTE_ADDR (X-Forwarded-For soxtalashtirilib limit aylanib o'tilmasin).
-    # Reverse proxy ortida bo'lsa proxylar sonini env bilan bering.
-    'NUM_PROXIES': int(os.environ.get('DJANGO_NUM_PROXIES', '0')),
+    # DJANGO_BEHIND_PROXY=1 bo'lsa default 1; aniq qiymat DJANGO_NUM_PROXIES bilan (yuqoridagi _resolve_num_proxies).
+    'NUM_PROXIES': NUM_PROXIES,
     'EXCEPTION_HANDLER': 'apps.accounts.exceptions.api_exception_handler',
     'DEFAULT_THROTTLE_RATES': {
         # Sinfxona bitta IP (NAT) ortida bo'lishi mumkin: IP limiti keng, asosiy himoya (IP+username) pastda.
@@ -196,6 +227,10 @@ REST_FRAMEWORK = {
         'register': os.environ.get('DJANGO_THROTTLE_REGISTER', '30/min'),
         'password': os.environ.get('DJANGO_THROTTLE_PASSWORD', '5/min'),
         'logout': os.environ.get('DJANGO_THROTTLE_LOGOUT', '30/min'),
+        # Excel import: fayl tahlili og'ir -> foydalanuvchi bo'yicha qattiq limit
+        'import': os.environ.get('DJANGO_THROTTLE_IMPORT', '10/min'),
+        # O'qituvchi roli so'rovi (foydalanuvchi bo'yicha)
+        'teacher_request': os.environ.get('DJANGO_THROTTLE_TEACHER_REQUEST', '5/min'),
     },
 }
 
@@ -214,10 +249,33 @@ SIMPLE_JWT = {
 # Brauzer cross-origin so'rovda Retry-After (429) ni o'qiy olishi uchun
 CORS_EXPOSE_HEADERS = ['Retry-After']
 
+# Prodda: DJANGO_CORS_ALLOWED_ORIGINS=https://exam.example.com (vergul bilan, sxema bilan)
 CORS_ALLOWED_ORIGINS = [
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
+    o.strip()
+    for o in os.environ.get(
+        'DJANGO_CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173'
+    ).split(',')
+    if o.strip()
 ]
+
+# Logging: hammasi console'ga (systemd/docker log'ni o'zi yig'adi). Daraja: DJANGO_LOG_LEVEL (default INFO).
+LOG_LEVEL = os.environ.get('DJANGO_LOG_LEVEL', 'INFO').upper()
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'default': {'format': '%(asctime)s %(levelname)s %(name)s: %(message)s'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'default'},
+    },
+    'root': {'handlers': ['console'], 'level': LOG_LEVEL},
+    'loggers': {
+        # 5xx xatolar (traceback bilan) va 4xx ogohlantirishlar
+        'django.request': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
+        'django.server': {'handlers': ['console'], 'level': LOG_LEVEL, 'propagate': False},
+    },
+}
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
@@ -229,3 +287,7 @@ if len(sys.argv) > 1 and sys.argv[1] == 'test':
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
     # Throttle testlarda ko'p login/register qilinadi: tezlik oshiriladi (throttle testlari o'zi patch qiladi)
     REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {k: '100000/min' for k in REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']}
+    # Testlar real media/ papkasiga yozmasin: vaqtinchalik papka, jarayon tugaganda o'chiriladi
+    LOGGING['loggers']['django.request']['level'] = 'ERROR'  # testlardagi kutilgan 404/403 shovqin qilmasin
+    MEDIA_ROOT = tempfile.mkdtemp(prefix='bm_examer_test_media_')
+    atexit.register(shutil.rmtree, MEDIA_ROOT, ignore_errors=True)

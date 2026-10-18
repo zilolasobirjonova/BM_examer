@@ -16,6 +16,7 @@ import io
 import re
 import secrets
 import string
+import zipfile
 
 CODE_ALPHABET = string.ascii_uppercase + string.digits
 CODE_LENGTH = 6
@@ -23,6 +24,22 @@ CODE_PREFIX = 'BM-'
 
 MAX_IMPORT_BYTES = 5 * 1024 * 1024
 MAX_IMPORT_ROWS = 1000
+# sarlavha ustunlari 12 ta (type, text, option_a..f, correct, points, difficulty, has_formula) + zaxira
+MAX_IMPORT_COLS = 20
+MIN_POINTS, MAX_POINTS = 1, 100
+
+# --- .xlsx = zip: "zip-bomb" / DoS himoyasi (parse_questions_workbook ochishdan OLDIN tekshiradi)
+MAX_ZIP_ENTRIES = 200
+MAX_UNCOMPRESSED_TOTAL = 20 * 1024 * 1024  # barcha ichki fayllar dekompressiyasi yig'indisi
+MAX_SHEET_XML_BYTES = 15 * 1024 * 1024  # bitta worksheet XML
+MAX_COMPRESSION_RATIO = 200  # (file_size > 1 MB bo'lgan) ichki fayl uchun
+# openpyxl katakni ~17 mks da o'qiydi: 16384 ustun x 1001 qator bo'sh `<c/>` 286 s ishlatgan. Hajm (bayt) limiti
+# yetmaydi (bo'sh katak 4 bayt) -> katak va qator SONI ham cheklanadi (legit fayl: 1000 qator x ~12 ustun).
+MAX_SHEET_CELLS = 100_000
+MAX_SHEET_ROWS = 20_000
+_CELL_TAG = re.compile(rb'<c[ />]')
+_ROW_TAG = re.compile(rb'<row[ />]')
+_POINTS_RE = re.compile(r'[0-9]+(\.0+)?')  # faqat ASCII raqamlar (\d Unicode raqamlarni ham o'tkazadi)
 OPTION_LETTERS = 'ABCDEF'
 QUESTION_TYPES = ('single', 'multiple', 'true_false')
 DIFFICULTIES = ('easy', 'medium', 'hard')
@@ -87,6 +104,59 @@ class ImportFileError(Exception):
     pass
 
 
+def _is_sheet(filename):
+    return filename.startswith('xl/worksheets/') and filename.endswith('.xml')
+
+
+def check_xlsx_safety(file_obj):
+    """.xlsx (zip) ni ochishdan oldin zip-bomb belgilarini tekshiradi; xavfli bo'lsa ImportFileError.
+
+    1) e'lon qilingan o'lchamlar (infolist) bo'yicha tez rad etish; 2) e'longa ISHONMASDAN, ichki fayllarni
+    bo'laklab (chunk) dekompressiya qilib haqiqiy hajm/katak/qator sonini sanash: limitdan oshishi bilan to'xtaydi,
+    shuning uchun yolg'on sarlavhali bomba ham ko'p resurs ishlata olmaydi.
+    """
+    too_big = ImportFileError(
+        'Excel fayl juda katta yoki murakkab (xavfsizlik cheklovi). Faqat savollar jadvalini saqlang.'
+    )
+    try:
+        zf = zipfile.ZipFile(file_obj)
+    except zipfile.BadZipFile:
+        raise ImportFileError("Excel faylni o'qib bo'lmadi (yaroqsiz .xlsx).") from None
+    with zf:
+        infos = zf.infolist()
+        if len(infos) > MAX_ZIP_ENTRIES:
+            raise too_big
+        if sum(i.file_size for i in infos) > MAX_UNCOMPRESSED_TOTAL:
+            raise too_big
+        for i in infos:
+            if i.file_size > 1024 * 1024 and i.file_size / max(i.compress_size, 1) > MAX_COMPRESSION_RATIO:
+                raise too_big
+            if _is_sheet(i.filename) and i.file_size > MAX_SHEET_XML_BYTES:
+                raise too_big
+        total = 0
+        try:
+            for i in infos:
+                is_sheet = _is_sheet(i.filename)
+                size = cells = rows = 0
+                tail = b''
+                with zf.open(i) as f:
+                    while chunk := f.read(64 * 1024):
+                        size += len(chunk)
+                        total += len(chunk)
+                        if total > MAX_UNCOMPRESSED_TOTAL or (is_sheet and size > MAX_SHEET_XML_BYTES):
+                            raise too_big
+                        if is_sheet:
+                            data = tail + chunk
+                            cells += len(_CELL_TAG.findall(data))
+                            rows += len(_ROW_TAG.findall(data))
+                            tail = data[-6:]  # teg chunk chegarasida bo'linib ketsa ham topiladi
+                            if cells > MAX_SHEET_CELLS or rows > MAX_SHEET_ROWS:
+                                raise too_big
+        except (zipfile.BadZipFile, EOFError, OSError, RuntimeError, NotImplementedError):
+            raise ImportFileError("Excel faylni o'qib bo'lmadi (yaroqsiz .xlsx).") from None
+    file_obj.seek(0)
+
+
 def parse_questions_workbook(file_obj):
     """
     .xlsx dan savollarni o'qiydi.
@@ -102,10 +172,11 @@ def parse_questions_workbook(file_obj):
     name = getattr(file_obj, 'name', '') or ''
     if not name.lower().endswith('.xlsx'):
         raise ImportFileError('Faqat .xlsx fayl qabul qilinadi.')
+    check_xlsx_safety(file_obj)
     try:
         wb = load_workbook(file_obj, read_only=True, data_only=True)
         ws = wb.active
-        rows = list(ws.iter_rows(values_only=True, max_row=MAX_IMPORT_ROWS + 1))
+        rows = list(ws.iter_rows(values_only=True, max_row=MAX_IMPORT_ROWS + 1, max_col=MAX_IMPORT_COLS))
         wb.close()
     except Exception:
         raise ImportFileError('Excel faylni o\'qib bo\'lmadi (yaroqsiz .xlsx).')
@@ -158,11 +229,17 @@ def parse_questions_workbook(file_obj):
             errs.append('"correct" ustuni bo\'sh.')
 
         points_raw = get(row, 'points')
-        try:
-            points = int(float(points_raw)) if points_raw else 1
-        except ValueError:
-            points = 1
-            errs.append(f'Ball noto\'g\'ri: "{points_raw}".')
+        points = 1
+        if points_raw:
+            # Faqat butun musbat son (2 yoki 2.0): "1e999", "inf", "nan", "2.7" va h.k. qator xatosi
+            if len(points_raw) <= 12 and _POINTS_RE.fullmatch(points_raw) and (
+                MIN_POINTS <= int(points_raw.split('.')[0]) <= MAX_POINTS
+            ):
+                points = int(points_raw.split('.')[0])
+            else:
+                errs.append(
+                    f"Ball {MIN_POINTS} dan {MAX_POINTS} gacha butun son bo'lishi kerak: \"{points_raw[:30]}\"."
+                )
         difficulty = (get(row, 'difficulty') or 'medium').lower()
         if difficulty not in DIFFICULTIES:
             errs.append(f'Qiyinlik noto\'g\'ri: "{difficulty}".')

@@ -6,6 +6,7 @@ from django.test import TestCase
 from django.utils import timezone
 from openpyxl import load_workbook
 
+from apps.accounts.exceptions import ApiError
 from apps.accounts.testing import (
     add_question,
     choice_ids,
@@ -343,10 +344,67 @@ class ScoringTests(Base):
         self.submit()
         self.assertEqual(self.result().percentage, 50.0)
 
-    def test_submit_after_test_completed_still_works(self):
-        self.answer_all_correct()
+    def test_complete_closes_open_attempts_and_scores_them(self):
+        self.start()
+        self.answer(self.q_single, correct_ids(self.q_single))  # 2 / 6
+        r = client_for(self.t1).post(f'/api/tests/{self.test.id}/complete/')
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(r.data['status'], 'completed')
+        self.assertEqual(r.data['closed_attempts'], 1)
+        a = self.result()
+        self.assertTrue(a.is_completed)
+        self.assertEqual((a.score, a.correct_answers, a.total_questions), (2, 1, 3))
+        self.assertLessEqual(a.finished_at, services.attempt_deadline(a))
+        res = client_for(self.t1).get(f'/api/results/test/{self.test.id}/')
+        self.assertEqual(res.data['count'], 1)
+        self.assertEqual(res.data['results'][0]['score'], 2)
+
+    def test_complete_caps_finished_at_at_deadline(self):
+        self.start()
+        a = TestAttempt.objects.get()
+        self.age_attempt(a, 3 * 3600)  # vaqti ancha oldin o'tgan
         client_for(self.t1).post(f'/api/tests/{self.test.id}/complete/')
-        self.assertEqual(self.submit().status_code, 200)
+        a.refresh_from_db()
+        self.assertTrue(a.is_completed)
+        self.assertEqual(a.finished_at, services.attempt_deadline(a))
+
+    def test_actions_after_complete_are_rejected_and_results_unchanged(self):
+        self.start()
+        self.answer(self.q_single, correct_ids(self.q_single))
+        client_for(self.t1).post(f'/api/tests/{self.test.id}/complete/')
+        before = self.result()
+        snapshot = (before.score, before.percentage, before.finished_at, before.tab_switches)
+        url = f'/api/tests/{self.test.id}'
+        calls = [
+            self.c1.post(f'{url}/submit/', {'answers': [{
+                'question_id': self.q_multi.id, 'selected_choices': correct_ids(self.q_multi)}]}, format='json'),
+            self.answer(self.q_multi, correct_ids(self.q_multi)),
+            self.c1.post(f'{url}/tab-switch/'),
+        ]
+        for r in calls:
+            self.assertEqual(r.status_code, 409, r.data)
+            self.assertEqual(r.data['code'], 'test_not_active')
+        after = self.result()
+        self.assertEqual((after.score, after.percentage, after.finished_at, after.tab_switches), snapshot)
+        self.assertEqual(self.start().status_code, 404)  # student yakunlangan testni ko'rmaydi
+
+    def test_complete_with_no_open_attempts_reports_zero(self):
+        TestAttempt.objects.all().delete()
+        r = client_for(self.t1).post(f'/api/tests/{self.test.id}/complete/')
+        self.assertEqual(r.data['closed_attempts'], 0)
+
+    def test_service_rejects_save_and_submit_when_test_not_active(self):
+        """Poyga himoyasi: view tekshiruvidan keyin test yakunlansa ham servis qatlami rad etadi."""
+        self.start()
+        attempt = TestAttempt.objects.select_related('test').get()
+        type(self.test).objects.filter(pk=self.test.pk).update(status='completed')
+        with self.assertRaises(ApiError) as ctx:
+            services.save_answer(attempt, self.q_single.id, correct_ids(self.q_single))
+        self.assertEqual(ctx.exception.detail['code'], 'test_not_active')
+        with self.assertRaises(ApiError) as ctx:
+            services.submit_attempt(attempt)
+        self.assertEqual(ctx.exception.detail['code'], 'test_not_active')
+        self.assertEqual(ctx.exception.status_code, 409)
 
 
 class ResultViewTests(Base):
@@ -379,6 +437,7 @@ class ResultViewTests(Base):
         r = self.c1.get('/api/results/my/')
         self.assertNotIn('correct_answers', r.data['results'][0])
         self.test.show_results = 'correct_answers'
+        self.test.max_attempts = 1  # limit tugagan -> javoblar ochiladi
         self.test.save()
         self.assertIn('correct_answers', self.c1.get('/api/results/my/').data['results'][0])
 
@@ -394,6 +453,7 @@ class ResultViewTests(Base):
         self.assertIn('percentage', r.data)
 
         self.test.show_results = 'correct_answers'
+        self.test.max_attempts = 1  # limit tugagan -> javoblar ochiladi (qarang: AnswerRevealTests)
         self.test.save()
         r = self.c1.get(url)
         self.assertIn('correct_answers', r.data)
@@ -438,6 +498,7 @@ class ResultViewTests(Base):
         self.assertNotIn('questions', r.data)
         TestAttempt.objects.all().delete()
         self.test.show_results = 'detailed'
+        self.test.max_attempts = 1  # birinchi (va oxirgi) urinish -> submit javobida to'liq tahlil
         self.test.save()
         self.start()
         self.assertIn('questions', self.submit().data)

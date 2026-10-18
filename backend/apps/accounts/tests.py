@@ -21,8 +21,12 @@ class AuthTests(TestCase):
         self.assertEqual(r.data['role'], 'student')
         self.assertTrue(User.objects.get(username='ali').check_password(PASSWORD))
 
-    def test_register_teacher_allowed(self):
-        self.assertEqual(self.reg(role='teacher').data['role'], 'teacher')
+    def test_register_teacher_becomes_student_with_pending_request(self):
+        r = self.reg(role='teacher')
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual((r.data['role'], r.data['teacher_request']), ('student', 'pending'))
+        u = User.objects.get(username='ali')
+        self.assertEqual((u.role, u.teacher_request), ('student', 'pending'))
 
     def test_register_admin_rejected(self):
         r = self.reg(role='admin')

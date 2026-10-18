@@ -1,0 +1,4 @@
+-r requirements.txt
+# WSGI server (Linux uchun; Windows'da gunicorn ishlamaydi — u yerda waitress yoki IIS/WSGI ishlating).
+# Ishga tushirish: gunicorn config.wsgi:application --workers 3 --bind 127.0.0.1:8000
+gunicorn==23.0.0

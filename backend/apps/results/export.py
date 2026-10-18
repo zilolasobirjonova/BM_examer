@@ -8,6 +8,8 @@ import logging
 import os
 from xml.sax.saxutils import escape
 
+from django.utils import timezone
+
 from apps.tests_app.utils import clean_text, safe_cell
 
 logger = logging.getLogger(__name__)
@@ -24,6 +26,9 @@ def _fmt(key, value):
     if value is None:
         return ''
     if key == 'finished_at':
+        # DB'da UTC saqlanadi; hisobotda foydalanuvchi mahalliy vaqti (settings.TIME_ZONE = Asia/Tashkent)
+        if timezone.is_aware(value):
+            value = timezone.localtime(value)
         return value.strftime('%Y-%m-%d %H:%M')
     return value
 

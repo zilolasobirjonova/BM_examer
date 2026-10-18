@@ -20,6 +20,7 @@ from .serializers import AddToTestSerializer, QuestionBankSerializer
 class QuestionBankViewSet(viewsets.ModelViewSet):
     serializer_class = QuestionBankSerializer
     permission_classes = [IsAdminOrTeacher]
+    lookup_value_regex = r'\d{1,18}'
     filterset_fields = ['subject']
     search_fields = ['name']
     ordering_fields = ['created_at', 'name']

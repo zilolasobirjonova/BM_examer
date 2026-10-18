@@ -44,7 +44,12 @@ class IsAdminOrTeacher(BasePermission):
 
 
 class IsOwnerOrAdmin(BasePermission):
-    """Object-level: obj egasi (created_by / student / user / owner) yoki admin."""
+    """Object-level: obj egasi (created_by / student / user / owner) yoki admin.
+
+    ESLATMA: hozircha production view'larida ISHLATILMAYDI (egalik tekshiruvi queryset darajasida:
+    owned_tests(), get_queryset() filtrlari). Kelajakdagi view'lar uchun tayyor yordamchi sifatida saqlangan
+    va apps/accounts/tests.py da sinalgan; ishlatilmasligini bilib qoling (ikki xil mexanizm aralashmasin).
+    """
 
     OWNER_ATTRS = ('created_by', 'student', 'user', 'owner')
 

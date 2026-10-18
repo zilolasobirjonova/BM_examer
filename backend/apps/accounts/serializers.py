@@ -1,8 +1,9 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
-from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.exceptions import AuthenticationFailed, ErrorDetail
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
 
 from .validators import validate_image_file
@@ -14,18 +15,51 @@ def run_password_validators(password, user=None):
     try:
         validate_password(password, user=user)
     except DjangoValidationError as exc:
-        raise serializers.ValidationError(list(exc.messages))
+        # Django validatorlarining `code`i (password_too_short, ...) saqlansin: exception handler o'zbekchalaydi
+        raise serializers.ValidationError([ErrorDetail(e.messages[0], code=e.code) for e in exc.error_list]) from None
 
 
-class RegisterSerializer(serializers.ModelSerializer):
+class UniqueIdentityMixin:
+    """username/email katta-kichik harfsiz unikalligi (DB constraint bilan mos), o'zbekcha xabar bilan.
+
+    Alohida `validate_<field>` — xato aynan shu maydonga ({"username": [...]}, {"email": [...]}) tushadi.
+    """
+
+    def _taken(self, field, value):
+        qs = User.objects.filter(**{f'{field}__iexact': value})
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        return qs.exists()
+
+    def validate_username(self, value):
+        if self._taken('username', value):
+            raise serializers.ValidationError('Bu username band. Boshqasini tanlang.', code='already_taken')
+        return value
+
+    def validate_email(self, value):
+        value = (value or '').strip()
+        if value and self._taken('email', value):
+            raise serializers.ValidationError(
+                "Bu email manzil allaqachon ro'yxatdan o'tgan.", code='already_taken'
+            )
+        return value
+
+
+class RegisterSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
     # Faqat student/teacher: 'admin' tanlov ro'yxatida yo'q -> privilege escalation yo'q.
+    # 'teacher' yuborilsa ham akkaunt STUDENT bo'lib yaratiladi va teacher_request='pending' qo'yiladi
+    # (admin tasdiqlaydi).
     role = serializers.ChoiceField(choices=[('student', 'Student'), ('teacher', 'Teacher')], default='student')
     password = serializers.CharField(write_only=True, style={'input_type': 'password'})
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'password', 'first_name', 'last_name', 'role', 'phone']
-        read_only_fields = ['id']
+        fields = [
+            'id', 'username', 'email', 'password', 'first_name', 'last_name', 'role', 'phone', 'teacher_request',
+        ]
+        read_only_fields = ['id', 'teacher_request']
+        # UniqueValidator (katta-kichik harfga sezgir, inglizcha xabar) o'rniga UniqueIdentityMixin.validate_username
+        extra_kwargs = {'username': {'validators': [UnicodeUsernameValidator()]}}
 
     def validate(self, attrs):
         candidate = User(
@@ -42,19 +76,22 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         password = validated_data.pop('password')
-        return User.objects.create_user(password=password, **validated_data)
+        if validated_data.pop('role', 'student') == 'teacher':
+            validated_data['teacher_request'] = User.TeacherRequest.PENDING
+        return User.objects.create_user(password=password, role=User.Role.STUDENT, **validated_data)
 
 
-class ProfileSerializer(serializers.ModelSerializer):
+class ProfileSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
     avatar = serializers.ImageField(required=False, allow_null=True, validators=[validate_image_file])
 
     class Meta:
         model = User
         fields = [
-            'id', 'username', 'email', 'first_name', 'last_name', 'role', 'phone', 'avatar', 'created_at',
+            'id', 'username', 'email', 'first_name', 'last_name', 'role', 'teacher_request', 'phone', 'avatar',
+            'created_at',
         ]
-        # role / username o'zgarmaydi
-        read_only_fields = ['id', 'username', 'role', 'created_at']
+        # role / username / teacher_request o'zgarmaydi (teacher_request: '' | 'pending' | 'rejected')
+        read_only_fields = ['id', 'username', 'role', 'teacher_request', 'created_at']
 
 
 class ChangePasswordSerializer(serializers.Serializer):
@@ -76,14 +113,20 @@ class ChangePasswordSerializer(serializers.Serializer):
         return attrs
 
 
-class UserAdminSerializer(serializers.ModelSerializer):
+class UserAdminSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            'id', 'username', 'email', 'first_name', 'last_name', 'role', 'phone', 'avatar',
+            'id', 'username', 'email', 'first_name', 'last_name', 'role', 'teacher_request', 'phone', 'avatar',
             'is_active', 'created_at', 'last_login',
         ]
-        read_only_fields = ['id', 'username', 'avatar', 'created_at', 'last_login']
+        read_only_fields = ['id', 'username', 'avatar', 'teacher_request', 'created_at', 'last_login']
+
+    def update(self, instance, validated_data):
+        # Admin rolni to'g'ridan-to'g'ri o'zgartirsa, o'qituvchi so'rovi (pending/rejected) ma'nosini yo'qotadi
+        if 'role' in validated_data and validated_data['role'] != instance.role:
+            validated_data['teacher_request'] = User.TeacherRequest.NONE
+        return super().update(instance, validated_data)
 
     def validate(self, attrs):
         request = self.context.get('request')

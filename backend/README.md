@@ -32,19 +32,42 @@ patch qilib o'rnatadi: DRF tezliklarni import vaqtida o'qiydi, shuning uchun `ov
 | `DJANGO_SECURE_SSL_REDIRECT` | `0` | `1` = HTTP -> HTTPS (faqat DEBUG=0) |
 | `DJANGO_SECURE_HSTS_SECONDS` | `0` | masalan `31536000` (avval kichik qiymat bilan sinang) |
 | `DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS` / `DJANGO_SECURE_HSTS_PRELOAD` | `0` | `1` bilan yoqiladi |
-| `DJANGO_BEHIND_PROXY` | `0` | `1` = `X-Forwarded-Proto: https` ga ishonish (nginx ortida) |
-| `DJANGO_NUM_PROXIES` | `0` | Throttle uchun IP: 0 = faqat `REMOTE_ADDR`. Proxy ortida bo'lsa proxylar soni |
-| `DJANGO_THROTTLE_LOGIN` | `10/min` | IP bo'yicha |
-| `DJANGO_THROTTLE_REGISTER` | `5/min` | IP bo'yicha |
+| `DJANGO_BEHIND_PROXY` | `0` | `1` = `X-Forwarded-Proto: https` ga ishonish (nginx ortida) va `NUM_PROXIES` default'i 1 bo'ladi |
+| `DJANGO_NUM_PROXIES` | `0`; `BEHIND_PROXY=1` bo'lsa `1` | Throttle uchun IP: 0 = faqat `REMOTE_ADDR`. Proxy ortida bo'lsa proxylar soni (pastdagi ogohlantirishga qarang) |
+| `DJANGO_CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Vergul bilan, sxema bilan: `https://exam.example.com` |
+| `DJANGO_LOG_LEVEL` | `INFO` | Console log darajasi (`DEBUG`/`INFO`/`WARNING`/`ERROR`) |
+| `DJANGO_THROTTLE_LOGIN` | `120/min` | IP bo'yicha (sinfxona bitta IP ortida bo'lishi mumkin) |
+| `DJANGO_THROTTLE_LOGIN_USER` | `10/min` | IP + username juftligi bo'yicha (bitta akkauntga brute-force) |
+| `DJANGO_THROTTLE_REGISTER` | `30/min` | IP bo'yicha |
 | `DJANGO_THROTTLE_PASSWORD` | `5/min` | foydalanuvchi bo'yicha (change-password) |
 | `DJANGO_THROTTLE_LOGOUT` | `30/min` | IP bo'yicha |
+| `DJANGO_THROTTLE_IMPORT` | `10/min` | foydalanuvchi bo'yicha (Excel import) |
+| `DJANGO_THROTTLE_TEACHER_REQUEST` | `5/min` | foydalanuvchi bo'yicha (`/auth/request-teacher/`) |
+
+> **OGOHLANTIRISH (proxy ortida):** `DJANGO_BEHIND_PROXY=1` bo'lsa-yu `DJANGO_NUM_PROXIES=0` qilib qo'yilsa
+> (va `DEBUG=0`), `REMOTE_ADDR` doim nginx'ning IP si bo'ladi: BARCHA foydalanuvchilar bitta throttle chelagini
+> bo'lishadi (login limiti hammaga bir vaqtda tugaydi). Shuning uchun `BEHIND_PROXY=1` da `NUM_PROXIES`
+> berilmasa 1 olinadi, aniq `0` berilsa ishga tushishda `RuntimeWarning` chiqadi. Aksincha, proxy yo'q
+> bo'lib `NUM_PROXIES>0` bo'lsa, mijoz `X-Forwarded-For` ni soxtalashtirib limitni aylanib o'ta oladi.
 
 `DJANGO_DEBUG=0` da avtomatik yoqiladi: `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`,
 `SECURE_CONTENT_TYPE_NOSNIFF`.
 
 ## Throttling (429)
 
-DRF `ScopedRateThrottle`: login, register, change-password, logout. Javob:
+DRF `ScopedRateThrottle` (scope, default va hisoblash kaliti):
+
+| Scope | Endpoint | Default | Kalit |
+|---|---|---|---|
+| `login` | `POST /api/auth/login/` | `120/min` | IP |
+| `login_user` | `POST /api/auth/login/` | `10/min` | IP + username |
+| `register` | `POST /api/auth/register/` | `30/min` | IP |
+| `password` | `POST /api/auth/change-password/` | `5/min` | foydalanuvchi |
+| `logout` | `POST /api/auth/logout/` | `30/min` | IP |
+| `import` | `POST /api/questions/import/` | `10/min` | foydalanuvchi |
+| `teacher_request` | `POST /api/auth/request-teacher/` | `5/min` | foydalanuvchi |
+
+Javob:
 
 ```
 HTTP 429
@@ -77,6 +100,56 @@ worker/server bo'lsa umumiy cache (Redis/Memcached) sozlang, aks holda limit wor
 .\venv\Scripts\python.exe manage.py flushexpiredtokens
 ```
 
+## Excel import xavfsizligi
+
+`POST /api/questions/import/` `.xlsx` ni ochishdan OLDIN zip tuzilmasini tekshiradi (`check_xlsx_safety`):
+fayllar soni <= 200, dekompressiya yig'indisi <= 20 MB, bitta worksheet XML <= 15 MB, siqish nisbati <= 200
+(1 MB dan katta ichki fayllar uchun), worksheet'da katak <= 100 000 va qator <= 20 000. E'lon qilingan
+o'lchamga ishonilmaydi: ichki fayllar bo'laklab dekompressiya qilinib, limitdan oshishi bilan to'xtatiladi.
+Ustunlar `max_col=20` bilan cheklangan, `points` faqat 1..100 butun son. Rad etilsa: `400 {"code": "invalid_file"}`.
+
+## Xato xabarlari (o'zbekcha)
+
+`apps/accounts/exceptions.py` DRF/Django/simplejwt'ning inglizcha standart xabarlarini (`required`, `blank`,
+`invalid`, `max_length`, `password_too_short`, `not_authenticated`, `token_not_valid`, ...) o'zbekchaga o'giradi.
+Jadvalda yo'q kod/matn o'zgarishsiz qoladi; `ApiError` va serializer'lardagi o'zimizning o'zbekcha xabarlarga
+tegilmaydi. Yangi standart xabar paydo bo'lsa, `_RULES` ga qator qo'shing.
+
+## O'qituvchi roli (so'rov + admin tasdig'i)
+
+Ommaviy ro'yxatdan o'tishda `role=teacher` yuborilsa akkaunt `role=student`, `teacher_request=pending` bilan
+yaratiladi. O'quvchi keyinroq ham `POST /api/auth/request-teacher/` yuborishi mumkin (faqat holat `''` yoki
+`rejected`; pending bo'lsa `409 already_requested`). Admin: `GET /api/users/?teacher_request=pending`,
+`POST /api/users/{id}/approve-teacher/` (role=teacher, so'rov tozalanadi), `POST /api/users/{id}/reject-teacher/`
+(`rejected`); pending bo'lmasa `409 no_pending_request`. `GET /api/users/stats/` da `pending_teacher_requests`.
+Admin PUT/PATCH bilan rolni o'zgartirsa `teacher_request` `''` ga tozalanadi.
+
+## Foydalanuvchi o'chirish va oxirgi admin
+
+`DELETE /api/users/{id}/`: foydalanuvchi test/savol banki yaratgan yoki urinishlari bo'lsa
+`409 user_has_data` (nofaol qiling: `is_active=false`). Oxirgi faol `role=admin` ni o'chirish, nofaol qilish
+yoki rolini tushirish `409 last_admin`. Admin o'zini o'chira olmaydi (`cannot_delete_self`).
+
+## Natijalar: to'g'ri javoblarni ochish va reyting
+
+- Test `complete` qilinganda uning HAMMA ochiq urinishlari avtomatik topshiriladi (`finished_at <= deadline`);
+  keyin `save-answer`/`submit`/`tab-switch` -> `409 test_not_active`, natijalar o'zgarmaydi.
+- Student uchun `show_results=correct_answers|detailed` faqat test `completed` bo'lganda YOKI
+  `max_attempts>0` va student shuncha urinishni tugatgan bo'lsa to'liq ochiladi; aks holda `score_only` +
+  `answers_locked: true`, `reveal_condition: "attempts_exhausted_or_test_completed"`. Teacher/admin doim to'liq.
+- `GET /api/results/leaderboard/{test_id}/`: studentga boshqalarning ismi `A. K.`, username `a***` ko'rinishida
+  maskalanadi (`is_me` qatori to'liq); teacher/admin hammani to'liq ko'radi.
+
+## Fanlar (subjects)
+
+`POST` — admin va teacher; `PUT/PATCH/DELETE` — faqat admin. Nom katta-kichik harfsiz unikal.
+
+## Avatar va media
+
+Avatar `PUT/PATCH /api/auth/profile/` (multipart, maydon `avatar`): JPEG/PNG/GIF/WEBP, <= 5 MB, Pillow tekshiruvi.
+Eski avatar fayli almashtirilganda diskdan o'chirilmaydi (tozalash kerak bo'lsa — alohida cron). `manage.py test`
+`MEDIA_ROOT` ni vaqtinchalik papkaga yo'naltiradi va jarayon tugaganda o'chiradi (real `media/` ga yozilmaydi).
+
 ## Prod tekshiruvi
 
 ```powershell
@@ -90,3 +163,31 @@ $env:DJANGO_SECURE_SSL_REDIRECT='1'; $env:DJANGO_SECURE_HSTS_SECONDS='31536000'
 `apps/results/export.py` `PDF_FONT_CANDIDATES` ro'yxatidagi birinchi mavjud TTF shriftni ishlatadi (Arial,
 Segoe UI, Calibri, DejaVu Sans, Liberation Sans, ...). Hech biri topilmasa Helvetica'ga tushadi va WARNING log
 yoziladi (oʻ/gʻ va kirill harflar chiqmaydi). Linuxda: `apt install fonts-dejavu-core`.
+
+## PROD CHECKLIST
+
+Statik fayllar: `.\venv\Scripts\python.exe manage.py collectstatic --noinput` (`STATIC_ROOT = backend/staticfiles`;
+nginx `/static/` ni shu papkadan beradi).
+
+Requirements: `requirements.txt` — aniq pin qilingan runtime paketlar; `requirements-dev.txt` — + ruff;
+`requirements-prod.txt` — + `gunicorn` (faqat Linux; masalan `gunicorn config.wsgi:application --workers 3`).
+
+- [ ] `DJANGO_DEBUG=0` (default `1` — faqat dev uchun!)
+- [ ] `DJANGO_SECRET_KEY` — 50+ belgili tasodifiy kalit (aks holda ishga tushmaydi)
+- [ ] `DJANGO_ALLOWED_HOSTS=exam.example.com`
+- [ ] `DJANGO_CORS_ALLOWED_ORIGINS=https://exam.example.com` (frontend manzili)
+- [ ] Reverse proxy ortida: `DJANGO_BEHIND_PROXY=1` va `DJANGO_NUM_PROXIES=<proxylar soni>` (nginx = 1)
+- [ ] HTTPS: `DJANGO_SECURE_SSL_REDIRECT=1`, `DJANGO_SECURE_HSTS_SECONDS=31536000` (avval kichik qiymat bilan sinang)
+- [ ] `manage.py check --deploy` toza
+- [ ] Media (`backend/media/`, savol rasmlari va avatarlar): prodda Django emas, nginx beradi (`location /media/`);
+      `urls.py` da `static()` faqat `DEBUG=1` da ulanadi
+- [ ] Redis/Memcached cache: bir nechta gunicorn worker bo'lsa throttle hisoblagichi umumiy bo'lishi shart
+      (default `LocMemCache` har worker uchun alohida -> limit worker soniga ko'payadi)
+- [ ] PostgreSQL tavsiya etiladi: SQLite faqat bitta yozuvchi (parallel imtihon topshirish yuki ostida
+      `database is locked` xavfi; hozirgi IMMEDIATE+WAL sozlamasi buni yumshatadi, lekin yo'qotmaydi)
+- [ ] nginx: `client_max_body_size 6m;` (Excel import 5 MB, rasm 5 MB), `proxy_set_header X-Forwarded-For
+      $remote_addr;` (mijozning o'z sarlavhasini ustiga yozing) va `X-Forwarded-Proto $scheme;`
+- [ ] Cron: `manage.py flushexpiredtokens` (kuniga bir marta)
+- [ ] `/admin/` URL ni almashtiring yoki nginx'da IP bilan cheklang (`config/urls.py`)
+- [ ] PDF shrifti: Linuxda `apt install fonts-dejavu-core`
+- [ ] Zaxira nusxa: baza va `media/`

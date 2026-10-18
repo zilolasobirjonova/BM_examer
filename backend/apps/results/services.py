@@ -9,6 +9,13 @@ QOIDALAR
   (single/true_false uchun: to'g'ri variant tanlangan; multiple uchun: qisman javob = 0 ball).
   To'g'ri bo'lsa savolning to'liq `points`i, aks holda 0. Javobsiz savol = 0.
 - percentage = score / (savollar ballari yig'indisi) * 100.
+- Test "complete" qilinganda shu testning HAMMA ochiq urinishlari avtomatik topshiriladi (close_open_attempts):
+  saqlangan javoblari hisoblanadi, finished_at = min(hozir, deadline). Shundan keyin save-answer / submit /
+  tab-switch rad etiladi
+  (409, code=test_not_active); YAKUNLANGAN testning natijalari (ball, reyting) endi O'ZGARMAYDI.
+- Student uchun to'g'ri javoblar (show_results = correct_answers/detailed) faqat test completed bo'lganda YOKI student
+  urinishlar limiti tugaganda (max_attempts > 0 va tugallangan urinishlari >= max_attempts) ochiladi; aks holda
+  faqat score_only darajasi + answers_locked=True (answers_revealed()).
 """
 import random
 from collections import defaultdict
@@ -88,6 +95,33 @@ def finalize_attempt(attempt_id, finished_at=None):
             'score', 'total_questions', 'correct_answers', 'percentage', 'finished_at', 'is_completed',
         ])
         return attempt
+
+
+def test_not_active_error():
+    return ApiError(
+        'Test yakunlangan (faol emas): javob qabul qilinmaydi.', 'test_not_active', status=409
+    )
+
+
+def ensure_test_active(test_id):
+    """Test hozir (DB'da) ACTIVE emas bo'lsa 409 test_not_active."""
+    status = Test.objects.filter(pk=test_id).values_list('status', flat=True).first()
+    if status != Test.Status.ACTIVE:
+        raise test_not_active_error()
+
+
+def close_open_attempts(test, now=None):
+    """Testning barcha ochiq urinishlarini hisoblab yopadi (complete tranzaksiyasi ichida chaqiriladi).
+
+    finished_at = min(hozir, deadline): vaqti allaqachon o'tgan urinish deadline bilan yopiladi
+    (reyting vaqti buzilmaydi).
+    Qaytaradi: yopilgan urinishlar soni.
+    """
+    now = now or timezone.now()
+    attempts = list(TestAttempt.objects.filter(test=test, is_completed=False).select_related('test'))
+    for att in attempts:
+        finalize_attempt(att.pk, finished_at=min(now, attempt_deadline(att)))
+    return len(attempts)
 
 
 # ----------------------------------------------------------------- start
@@ -203,6 +237,7 @@ def save_answer(attempt, question_id, choice_ids, now=None):
         fresh = TestAttempt.objects.select_for_update().get(pk=attempt.pk)
         if fresh.is_completed:
             raise ApiError('Urinish allaqachon topshirilgan.', 'already_submitted')
+        ensure_test_active(attempt.test_id)
         if not ids:
             Answer.objects.filter(attempt=attempt, question=question).delete()
             return None
@@ -220,6 +255,7 @@ def submit_attempt(attempt, answers=None, tab_switches=None, now=None):
     now = now or timezone.now()
     if attempt.is_completed:
         raise ApiError('Test allaqachon topshirilgan.', 'already_submitted')
+    ensure_test_active(attempt.test_id)
     ignored = []
     for item in answers or []:
         try:
@@ -244,14 +280,40 @@ def _abs_url(request, field):
     return request.build_absolute_uri(field.url) if request else field.url
 
 
+REVEAL_CONDITION = 'attempts_exhausted_or_test_completed'
+
+
+def answers_revealed(test, completed_attempts_count):
+    """Student uchun to'g'ri javoblar ochiladimi: test completed YOKI student limiti tugagan (max_attempts > 0).
+
+    max_attempts=0 (cheksiz) da limit hech qachon tugamaydi -> faqat test completed bo'lgach ochiladi.
+    Nima uchun: aks holda student birinchi urinishdan keyin javoblarni ko'rib, qayta urinishda "ko'chiradi"
+    yoki do'stlariga yetkazadi.
+    """
+    if test.status == Test.Status.COMPLETED:
+        return True
+    return bool(test.max_attempts) and completed_attempts_count >= test.max_attempts
+
+
 def build_attempt_result(attempt, level, request=None, staff=False):
     """
-    level: score_only | correct_answers | detailed.
+    level: score_only | correct_answers | detailed (teacher belgilagan daraja).
     staff=True (teacher/admin) -> doim 'detailed' + o'quvchi ma'lumoti + tab_switches.
+    Student: daraja correct_answers/detailed bo'lsa ham answers_revealed() False bo'lsa — score_only qaytadi,
+    `answers_locked: true` va `reveal_condition` bilan. `show_results` — HAQIQATAN qaytarilgan daraja,
+    `configured_show_results` — teacher belgilagani.
     """
+    configured = level
+    locked = False
+    test = attempt.test
     if staff:
         level = 'detailed'
-    test = attempt.test
+    elif level != 'score_only':
+        done = TestAttempt.objects.filter(
+            test_id=attempt.test_id, student_id=attempt.student_id, is_completed=True
+        ).count()
+        if not answers_revealed(test, done):
+            level, locked = 'score_only', True
     questions = list(Question.objects.filter(test_id=attempt.test_id).prefetch_related('choices'))
     max_score = sum(q.points for q in questions)
     duration = (
@@ -272,7 +334,11 @@ def build_attempt_result(attempt, level, request=None, staff=False):
         'percentage': attempt.percentage,
         'total_questions': attempt.total_questions,
         'show_results': level,
+        'configured_show_results': configured,
+        'answers_locked': locked,
     }
+    if locked:
+        data['reveal_condition'] = REVEAL_CONDITION
     if staff:
         s = attempt.student
         data['student'] = {

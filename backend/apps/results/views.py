@@ -1,4 +1,16 @@
-from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, Max, Min, Q, Sum
+from django.db.models import (
+    Avg,
+    Count,
+    DurationField,
+    ExpressionWrapper,
+    F,
+    Max,
+    Min,
+    OuterRef,
+    Q,
+    Subquery,
+    Sum,
+)
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
@@ -52,7 +64,14 @@ class MyResultsView(generics.ListAPIView):
         return (
             TestAttempt.objects.filter(student=self.request.user, is_completed=True)
             .select_related('test', 'test__subject')
-            .annotate(max_score=Sum('test__questions__points'))
+            .annotate(
+                max_score=Sum('test__questions__points'),
+                # student shu testda nechta urinish tugatgan (to'g'ri javoblar ochilishi uchun)
+                done_count=Subquery(
+                    TestAttempt.objects.filter(test=OuterRef('test'), student=OuterRef('student'), is_completed=True)
+                    .order_by().values('test').annotate(n=Count('pk')).values('n')
+                ),
+            )
         )
 
 
@@ -207,11 +226,24 @@ class StatsView(APIView):
         })
 
 
+def mask_name(user):
+    """Maxfiylik: 'Ali Karimov' -> 'A. K.'; ism+familiya to'liq bo'lmasa username'ning 1-harfi + '***'."""
+    first, last = (user.first_name or '').strip(), (user.last_name or '').strip()
+    if first and last:
+        return f'{first[0].upper()}. {last[0].upper()}.'
+    return mask_username(user)
+
+
+def mask_username(user):
+    return (user.username[:1] or '?') + '***'
+
+
 class LeaderboardView(APIView):
     """
     Har student uchun ENG YAXSHI urinish; tartib: foiz kamayish, keyin tezroq.
-    Teacher (o'z testi)/admin ko'ra oladi; student — faqat o'zi kamida bitta urinishni tugatgan
-    (va test draft bo'lmagan) testning reytingini ko'radi.
+    Teacher (o'z testi)/admin ko'ra oladi (to'liq ism/username); student — faqat o'zi kamida bitta urinishni tugatgan
+    (va test draft bo'lmagan) testning reytingini ko'radi; boshqa o'quvchilarning ismi/username'i maskalanadi
+    (o'zining qatori — `is_me` — to'liq).
     """
 
     permission_classes = [IsAuthenticated]
@@ -227,6 +259,7 @@ class LeaderboardView(APIView):
                 ).distinct(),
                 pk=test_id,
             )
+        full = is_admin(user) or is_teacher(user)
         best, seen = [], set()
         for a in ranked(test):
             if a.student_id in seen:
@@ -236,8 +269,11 @@ class LeaderboardView(APIView):
         rows = [
             {
                 'rank': i,
-                'student': a.student.get_full_name() or a.student.username,
-                'username': a.student.username,
+                'student': (
+                    a.student.get_full_name() or a.student.username
+                    if full or a.student_id == user.id else mask_name(a.student)
+                ),
+                'username': a.student.username if full or a.student_id == user.id else mask_username(a.student),
                 'score': a.score,
                 'percentage': a.percentage,
                 'duration_seconds': duration_seconds(a),

@@ -1,6 +1,6 @@
 from django.db import transaction
 from django.db.models import Count, F, Q
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, status, viewsets
@@ -10,6 +10,7 @@ from rest_framework.negotiation import BaseContentNegotiation
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.exceptions import ApiError
@@ -71,6 +72,8 @@ class SubmitSerializer(drf_serializers.Serializer):
 
 class TestViewSet(viewsets.ModelViewSet):
     serializer_class = TestSerializer
+    # Faqat raqamli pk (18 xonagacha): /tests/abc/start/ va juda katta sonlar router darajasida 404 beradi
+    lookup_value_regex = r'\d{1,18}'
     filterset_fields = ['status', 'subject', 'difficulty']
     search_fields = ['title', 'test_code']
     ordering_fields = ['created_at', 'updated_at', 'title', 'duration_minutes']
@@ -120,21 +123,32 @@ class TestViewSet(viewsets.ModelViewSet):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     def _transition(self, request, from_status, to_status, needs_questions=False):
-        test = self.get_object()
-        if test.status != from_status:
-            raise ApiError(
-                f'Testni faqat "{from_status}" holatidan "{to_status}" ga o\'tkazish mumkin '
-                f'(hozir: "{test.status}").', 'invalid_transition',
+        closed = 0
+        # Bitta tranzaksiya: holat o'zgarishi va (complete da) ochiq urinishlarni yopish birga bajariladi yoki
+        # umuman bajarilmaydi. SQLite'da IMMEDIATE rejimi yozish qulfini darrov oladi (parallel submit
+        # ketma-ketlashadi);
+        # shartli UPDATE (status=from_status) esa ikki parallel complete'dan faqat bittasini o'tkazadi.
+        with transaction.atomic():
+            test = self.get_object()
+            if test.status != from_status:
+                raise ApiError(
+                    f'Testni faqat "{from_status}" holatidan "{to_status}" ga o\'tkazish mumkin '
+                    f'(hozir: "{test.status}").', 'invalid_transition',
+                )
+            if needs_questions and not test.questions.exists():
+                raise ApiError('Savolsiz testni aktivlashtirib bo\'lmaydi.', 'no_questions')
+            changed = Test.objects.filter(pk=test.pk, status=from_status).update(
+                status=to_status, updated_at=timezone.now()
             )
-        if needs_questions and not test.questions.exists():
-            raise ApiError('Savolsiz testni aktivlashtirib bo\'lmaydi.', 'no_questions')
-        changed = Test.objects.filter(pk=test.pk, status=from_status).update(
-            status=to_status, updated_at=timezone.now()
-        )
-        if not changed:  # parallel so'rov oldin o'tkazib bo'ldi
-            raise ApiError('Test holati allaqachon o\'zgargan.', 'invalid_transition', status=409)
+            if not changed:  # parallel so'rov oldin o'tkazib bo'ldi
+                raise ApiError('Test holati allaqachon o\'zgargan.', 'invalid_transition', status=409)
+            if to_status == Test.Status.COMPLETED:
+                closed = services.close_open_attempts(test)
         test.refresh_from_db()
-        return Response(self.get_serializer(test).data)
+        data = dict(self.get_serializer(test).data)
+        if to_status == Test.Status.COMPLETED:
+            data['closed_attempts'] = closed  # yopilgan (avto-topshirilgan) ochiq urinishlar soni
+        return Response(data)
 
     @action(detail=True, methods=['post'])
     def activate(self, request, pk=None):
@@ -160,15 +174,21 @@ class TestViewSet(viewsets.ModelViewSet):
         return Response(data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
     def _open_attempt(self, request, pk):
+        if not str(pk).isdecimal() or len(str(pk)) > 18:  # lookup_value_regex bilan ikki qavatli himoya
+            raise Http404
         attempt = (
             TestAttempt.objects.filter(test_id=pk, student=request.user, is_completed=False)
             .select_related('test').order_by('-started_at').first()
         )
         if attempt is None:
-            done = TestAttempt.objects.filter(test_id=pk, student=request.user, is_completed=True).exists()
-            if done:
-                raise ApiError('Test allaqachon topshirilgan.', 'already_submitted')
-            raise ApiError('Faol urinish topilmadi. Avval testni boshlang.', 'no_active_attempt')
+            if not TestAttempt.objects.filter(test_id=pk, student=request.user).exists():
+                raise ApiError('Faol urinish topilmadi. Avval testni boshlang.', 'no_active_attempt')
+            # Urinishi bor student uchun: yakunlangan testga endi javob qabul qilinmaydi
+            if Test.objects.filter(pk=pk).exclude(status=Test.Status.ACTIVE).exists():
+                raise services.test_not_active_error()
+            raise ApiError('Test allaqachon topshirilgan.', 'already_submitted')
+        if attempt.test.status != Test.Status.ACTIVE:
+            raise services.test_not_active_error()
         return attempt
 
     @action(detail=True, methods=['post'], url_path='save-answer')
@@ -297,6 +317,9 @@ class QuestionImportView(APIView):
 
     permission_classes = [IsAdminOrTeacher]
     parser_classes = [MultiPartParser, FormParser]
+    # Fayl tahlili og'ir (zip-bomb/DoS): foydalanuvchi bo'yicha alohida 'import' limiti (env: DJANGO_THROTTLE_IMPORT)
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'import'
 
     def post(self, request):
         from apps.question_bank.models import QuestionBank

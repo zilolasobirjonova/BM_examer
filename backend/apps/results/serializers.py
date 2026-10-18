@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from . import services
 from .models import TestAttempt
 
 
@@ -31,9 +32,16 @@ class StudentAttemptListSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        # score_only: to'g'ri javoblar soni ham yashiriladi
-        if instance.test.show_results == 'score_only':
+        level = instance.test.show_results
+        # `done_count` — queryset annotatsiyasi (MyResultsView): student shu testda tugatgan urinishlar soni
+        done = getattr(instance, 'done_count', None) or 0
+        locked = level != 'score_only' and not services.answers_revealed(instance.test, done)
+        # score_only yoki hali yopiq: to'g'ri javoblar soni ham yashiriladi
+        if level == 'score_only' or locked:
             data.pop('correct_answers', None)
+        data['answers_locked'] = locked
+        if locked:
+            data['reveal_condition'] = services.REVEAL_CONDITION
         return data
 
 
