@@ -20,7 +20,8 @@ vi.mock('../api/auth', () => ({
 }));
 
 vi.mock('../api/users', () => ({ getUserStats: vi.fn(() => new Promise(() => {})) }));
-vi.mock('../api/results', () => ({ getResultsStats: vi.fn(() => new Promise(() => {})) }));
+vi.mock('../api/results', () => ({ getResultsStats: vi.fn(() => new Promise(() => {})), getMyResults: vi.fn(() => new Promise(() => {})) }));
+vi.mock('../api/studentTests', () => ({ listStudentTests: vi.fn(() => new Promise(() => {})) }));
 
 async function expectNoViolations(container, opts) {
   const violations = await axeViolations(container, opts);

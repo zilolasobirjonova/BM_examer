@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { Suspense, lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import AppLayout from './components/layout/AppLayout';
@@ -8,7 +8,7 @@ import RoleRoute from './components/routing/RoleRoute';
 import HomeRedirect from './components/routing/HomeRedirect';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
-import StudentDashboard from './pages/student/StudentDashboard';
+import Loader from './components/common/Spinner';
 import NotFound from './pages/NotFound';
 import useTheme from './hooks/useTheme';
 import { ROLES } from './utils/roles';
@@ -27,6 +27,11 @@ const TeacherResults = lazy(() => import('./pages/teacher/TeacherResults'));
 const AttemptDetail = lazy(() => import('./pages/teacher/AttemptDetail'));
 const TeacherBanks = lazy(() => import('./pages/teacher/TeacherBanks'));
 const TeacherBankDetail = lazy(() => import('./pages/teacher/TeacherBankDetail'));
+const StudentDashboard = lazy(() => import('./pages/student/StudentDashboard'));
+const StudentTests = lazy(() => import('./pages/student/StudentTests'));
+const StudentTestDetail = lazy(() => import('./pages/student/StudentTestDetail'));
+const StudentResult = lazy(() => import('./pages/student/StudentResult'));
+const TakeTest = lazy(() => import('./pages/student/take/TakeTest'));
 const Profile = lazy(() => import('./pages/Profile'));
 
 export default function App() {
@@ -41,6 +46,18 @@ export default function App() {
         </Route>
 
         <Route element={<ProtectedRoute />}>
+          {/* Test yechish: to'liq ekranli minimal sahifa (AppLayout/Sidebar yo'q), faqat o'quvchi. */}
+          <Route element={<RoleRoute roles={[ROLES.STUDENT]} />}>
+            <Route
+              path="student/take/:id"
+              element={
+                <Suspense fallback={<Loader fullscreen label="Test yuklanmoqda…" />}>
+                  <TakeTest />
+                </Suspense>
+              }
+            />
+          </Route>
+
           <Route element={<AppLayout />}>
             <Route index element={<HomeRedirect />} />
 
@@ -72,6 +89,9 @@ export default function App() {
             <Route element={<RoleRoute roles={[ROLES.STUDENT]} />}>
               <Route path="student">
                 <Route index element={<StudentDashboard />} />
+                <Route path="tests" element={<StudentTests />} />
+                <Route path="tests/:id" element={<StudentTestDetail />} />
+                <Route path="results/:attemptId" element={<StudentResult />} />
               </Route>
             </Route>
           </Route>

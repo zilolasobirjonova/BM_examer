@@ -96,7 +96,7 @@ describe('TeacherTestDetail: holatlar', () => {
     expect(chips.getByText('4 ta savol')).toBeInTheDocument();
     expect(chips.getByText('45 daqiqa')).toBeInTheDocument();
     expect(chips.getByText('1 ta urinish')).toBeInTheDocument();
-    expect(document.title).toBe('Algebra 9 — test | BM Examer');
+    await waitFor(() => expect(document.title).toBe('Algebra 9 — test | BM Examer'));
   });
 
   it('404: "Test topilmadi" (boshqa o‘qituvchining testi), qayta urinish yo‘q, orqaga havola', async () => {
@@ -373,7 +373,7 @@ describe('TeacherTestNew', () => {
     testsApi.createTest.mockResolvedValue({ ...TEST, id: 77 });
     renderDetail('/teacher/tests/new');
     expect(await screen.findByRole('heading', { level: 1, name: 'Yangi test' })).toBeInTheDocument();
-    expect(document.title).toBe('Yangi test | BM Examer');
+    await waitFor(() => expect(document.title).toBe('Yangi test | BM Examer'));
     await user.type(screen.getByLabelText(/Test nomi/), 'Yangi');
     await screen.findByRole('option', { name: 'Matematika' });
     await user.selectOptions(screen.getByLabelText(/^Fan/), 'Matematika');

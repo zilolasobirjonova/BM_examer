@@ -93,7 +93,7 @@ describe('TeacherBankDetail: ro‘yxat', () => {
     // draft cheklovi yo'q: tahrirlash/o'chirish doim bor
     expect(within(cards()[0]).getByRole('button', { name: 'Tahrirlash: 1-savol' })).toBeInTheDocument();
     expect(banksApi.listBankQuestions.mock.calls[0][0]).toBe('3');
-    expect(document.title).toBe('Algebra bank — savol banki | BM Examer');
+    await waitFor(() => expect(document.title).toBe('Algebra bank — savol banki | BM Examer'));
   });
 
   it('qidiruv va filtrlar parametrlarda', async () => {

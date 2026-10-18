@@ -49,7 +49,7 @@ describe('TeacherBanks: ro‘yxat', () => {
     expect(within(row).getByText('Matematika')).toBeInTheDocument();
     expect(within(row).getByText('12')).toBeInTheDocument();
     expect(within(row).getByText('01.04.2026')).toBeInTheDocument();
-    expect(document.title).toBe('Savol banki | BM Examer');
+    await waitFor(() => expect(document.title).toBe('Savol banki | BM Examer'));
     expect(lastParams()).toEqual({ page: 1, page_size: 20, search: '', subject: '', ordering: '-created_at' });
   });
 

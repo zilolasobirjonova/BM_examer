@@ -1,6 +1,6 @@
 import { FiGrid, FiUsers, FiBookOpen, FiClipboard, FiBarChart2, FiEdit3, FiList, FiAward, FiPlayCircle } from 'react-icons/fi';
 
-// Admin: Bosqich 4, teacher: 5a/5b da tayyor. Student keyingi bosqichda yoqiladi (soon = o'chirilgan link).
+// Admin: Bosqich 4, teacher: 5a/5b, student: 6a (Natijalarim — 6b) da tayyor (soon = o'chirilgan link).
 // Tizim statistikasi alohida sahifa emas, /admin dashboard ichida.
 export const NAV_ITEMS = {
   admin: [
@@ -17,7 +17,7 @@ export const NAV_ITEMS = {
   ],
   student: [
     { to: '/student', label: 'Bosh sahifa', icon: FiGrid, end: true },
-    { label: 'Testlar', icon: FiPlayCircle, soon: 'Bosqich 6' },
-    { label: 'Natijalarim', icon: FiAward, soon: 'Bosqich 6' },
+    { to: '/student/tests', label: 'Testlar', icon: FiPlayCircle },
+    { label: 'Natijalarim', icon: FiAward, soon: 'Bosqich 6b' },
   ],
 };

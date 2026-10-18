@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Toaster } from 'react-hot-toast';
 import TeacherDashboard from './TeacherDashboard';
@@ -61,7 +61,7 @@ describe('TeacherDashboard', () => {
     expect(kpi('Urinishlar')).toHaveTextContent('6');
     expect(kpi("O'quvchilar")).toHaveTextContent('3');
     expect(kpi("O'rtacha natija")).toHaveTextContent('66.7%');
-    expect(document.title).toBe("O'qituvchi paneli | BM Examer");
+    await waitFor(() => expect(document.title).toBe("O'qituvchi paneli | BM Examer"));
   });
 
   it('urinish yo‘q bo‘lsa o‘rtacha natija "—" va ball taqsimoti bo‘sh holat', async () => {

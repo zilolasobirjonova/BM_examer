@@ -16,7 +16,9 @@ vi.mock('../api/auth', () => ({
 
 // Admin dashboard statistikasi: bu testlar faqat yo'naltirishni tekshiradi, shuning uchun hech qachon tugamaydigan so'rov.
 vi.mock('../api/users', () => ({ getUserStats: vi.fn(() => new Promise(() => {})) }));
-vi.mock('../api/results', () => ({ getResultsStats: vi.fn(() => new Promise(() => {})) }));
+vi.mock('../api/results', () => ({ getResultsStats: vi.fn(() => new Promise(() => {})), getMyResults: vi.fn(() => new Promise(() => {})) }));
+// O'quvchi dashboard'i (/student) — yo'naltirish testlari uchun tugamaydigan so'rovlar.
+vi.mock('../api/studentTests', () => ({ listStudentTests: vi.fn(() => new Promise(() => {})) }));
 
 // Admin sahifalari lazy yuklanadi (recharts) — birinchi yuklash jsdom'da sekinroq.
 const SLOW = { timeout: 15000 };

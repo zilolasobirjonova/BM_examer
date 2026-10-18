@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import tokenStorage from '../api/tokenStorage';
 import * as authApi from '../api/auth';
@@ -108,7 +108,7 @@ describe('Sidebar (admin)', () => {
     await screen.findByRole('heading', { name: 'Admin panel' }, SLOW);
     await userEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name: 'Foydalanuvchilar' }));
     expect(await screen.findByRole('heading', { name: 'Foydalanuvchilar', level: 1 }, SLOW)).toBeInTheDocument();
-    expect(document.title).toBe('Foydalanuvchilar | BM Examer');
+    await waitFor(() => expect(document.title).toBe('Foydalanuvchilar | BM Examer'));
   });
 });
 
@@ -122,7 +122,7 @@ describe('Profil marshruti (hamma rollar)', () => {
     await userEvent.click(link);
     expect(await screen.findByRole('heading', { name: 'Profil', level: 1 }, SLOW)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /foydalanuvchi menyusi/i, expanded: true })).toBeNull();
-    expect(document.title).toBe('Profil | BM Examer');
+    await waitFor(() => expect(document.title).toBe('Profil | BM Examer'));
   });
 
   it('anonim /profile dan /login ga', async () => {

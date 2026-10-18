@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AttemptDetail from './AttemptDetail';
 import * as resultsApi from '../../api/results';
@@ -100,7 +100,7 @@ describe('AttemptDetail', () => {
     expect(fact("To'g'ri javoblar")).toHaveTextContent('1 / 3');
     expect(fact('Davomiyligi')).toHaveTextContent('20:00');
     expect(fact('Tab almashtirish')).toHaveTextContent('2 marta');
-    expect(document.title).toContain('Азиз Каримов');
+    await waitFor(() => expect(document.title).toContain('Азиз Каримов'));
   });
 
   it('har savol: to‘g‘ri/noto‘g‘ri badge, olingan/max ball, formula (KaTeX), rasm', async () => {

@@ -75,7 +75,7 @@ describe('TeacherTests: holatlar', () => {
     expect(within(row).getByText('Cheksiz')).toBeInTheDocument();
     expect(within(screen.getByRole('row', { name: /Geometriya/ })).getByText('Faol')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Yangi test' })).toHaveAttribute('href', '/teacher/tests/new');
-    expect(document.title).toBe('Testlarim | BM Examer');
+    await waitFor(() => expect(document.title).toBe('Testlarim | BM Examer'));
   });
 
   it('bo‘sh holat: "Yangi test" taklifi; filtr bilan bo‘sh: boshqa matn', async () => {

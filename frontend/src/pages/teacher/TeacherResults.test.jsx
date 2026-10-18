@@ -42,7 +42,7 @@ describe('TeacherResults', () => {
     expect(within(row).getByText('3')).toBeInTheDocument();
     expect(within(row).getByRole('link', { name: "Natijalarni ko'rish: Algebra" })).toHaveAttribute('href', '/teacher/tests/1?tab=results');
     expect(within(screen.getByRole('row', { name: /Geometriya/ })).getByText("Urinish yo'q")).toBeInTheDocument();
-    expect(document.title).toBe('Natijalar | BM Examer');
+    await waitFor(() => expect(document.title).toBe('Natijalar | BM Examer'));
   });
 
   it('standart parametrlar va URL filtrlari', async () => {

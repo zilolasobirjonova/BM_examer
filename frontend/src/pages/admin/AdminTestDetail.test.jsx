@@ -175,7 +175,7 @@ describe('AdminTestDetail', () => {
   it('sahifa sarlavhasi (document.title) test nomi bilan', async () => {
     renderDetail();
     await screen.findByRole('heading', { name: 'Algebra 1' });
-    expect(document.title).toBe('Algebra 1 — test | BM Examer');
+    await waitFor(() => expect(document.title).toBe('Algebra 1 — test | BM Examer'));
   });
 
   it('a11y: axe violation yo‘q', async () => {

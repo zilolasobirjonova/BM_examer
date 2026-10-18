@@ -15,6 +15,10 @@ vi.mock('../api/auth', () => ({
   logout: vi.fn().mockResolvedValue({}),
 }));
 
+// O'quvchi dashboard'i yuklanganda haqiqiy tarmoqqa chiqmasin (xato alert'lari testni buzadi).
+vi.mock('../api/results', () => ({ getMyResults: vi.fn(() => new Promise(() => {})) }));
+vi.mock('../api/studentTests', () => ({ listStudentTests: vi.fn(() => new Promise(() => {})) }));
+
 const { ACCESS_KEY, REFRESH_KEY } = tokenStorage.keys;
 const netErr = () => ({ isAxiosError: true, code: 'ERR_NETWORK', message: 'Network Error' });
 const httpErr = (status) => ({ isAxiosError: true, response: { status, data: {} } });

@@ -1,0 +1,291 @@
+/* ===== Bosqich 6a: o'quvchi sahifalari ===== */
+.student-page {
+  min-width: 0;
+}
+
+.student-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+/* Test kartasi */
+.test-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px;
+  background: var(--glass-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.test-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.test-card .test-card__title {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.test-card .test-card__sub {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+.test-card__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.test-card__facts div {
+  min-width: 0;
+}
+.test-card__facts dt {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.test-card__facts dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.test-card__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+}
+.test-card__note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+.test-card .test-card__desc {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Kod bilan kirish kartasi */
+.code-card {
+  margin-bottom: 20px;
+}
+.code-card h2 {
+  margin: 0 0 4px;
+}
+.code-card .code-card__lead {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+}
+
+/* Dashboard */
+.student-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+/* Gradient onboarding (barcha matn --text, muted EMAS) */
+.student-onboard {
+  margin-bottom: 20px;
+}
+.student-onboard h2,
+.student-onboard p,
+.student-onboard li {
+  color: var(--text);
+}
+.student-onboard ol {
+  margin: 10px 0 0;
+  padding-left: 20px;
+}
+
+/* Test tafsiloti */
+.test-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 899px) {
+  .test-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.test-detail__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+}
+.test-detail__facts > div {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  min-width: 0;
+}
+.test-detail__facts dt {
+  margin: 0 0 3px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.test-detail__facts dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.rules-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text);
+}
+.rules-list li {
+  line-height: 1.5;
+}
+.start-box {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.start-box .start-box__error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--danger);
+  border-left-width: 5px;
+  border-radius: var(--radius-md);
+  background: var(--surface-solid);
+  color: var(--text);
+}
+.start-box .start-box__reason {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+/* Natija */
+.result-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 28px;
+  margin-bottom: 18px;
+}
+.result-hero .result-hero__percent {
+  margin: 0;
+  font-size: clamp(2.4rem, 8vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+}
+.result-hero .result-hero__score {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 1.1rem;
+}
+.result-hero__bar {
+  flex: 1 1 200px;
+  min-width: 160px;
+}
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.result-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--info);
+  border-left-width: 5px;
+  border-radius: var(--radius-md);
+  background: var(--surface-solid);
+  color: var(--text);
+}
+.result-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--info-text);
+}
+.result-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.result-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.result-list__item .cell-sub {
+  margin: 0;
+}
+
+/* Teacher5b.css bilan bir xil (o'quvchi bundle'iga o'qituvchi CSS'i kirmasin) */
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.section-head__link {
+  font-weight: 600;
+}
+.attempt-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.attempt-facts > div {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-solid);
+  min-width: 0;
+}
+.attempt-facts dt {
+  margin: 0 0 4px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.attempt-facts dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
