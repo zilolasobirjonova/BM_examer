@@ -32,6 +32,9 @@ function RecentResults({ state }) {
         <h2 id="sec-recent" className="admin-section__title">
           So&apos;nggi natijalar
         </h2>
+        <Link to="/student/results" className="section-head__link">
+          Barcha natijalar
+        </Link>
       </div>
       {error ? (
         <ErrorState message={error.message} onRetry={reload} compact />

@@ -1,0 +1,270 @@
+/* ===== Bosqich 6b: o'quvchi natijalari komponentlari ===== */
+
+/* Qulflangan javoblar */
+.locked-notice {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  border-left: 5px solid var(--warning);
+}
+.locked-notice .locked-notice__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--text);
+}
+.locked-notice .locked-notice__title svg {
+  color: var(--warning-text);
+}
+.locked-notice .locked-notice__text {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* Urinishlar orasida o'tish */
+.attempt-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.attempt-nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+.attempt-nav__link.is-disabled {
+  color: var(--text-faint);
+  cursor: not-allowed;
+}
+.attempt-nav__pos {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* O'rin belgisi */
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.rank-badge--1 {
+  color: var(--warning-text);
+}
+.rank-badge--2 {
+  color: var(--info-text);
+}
+.rank-badge--3 {
+  color: var(--primary-text);
+}
+.rank-badge__icon {
+  flex: none;
+}
+
+/* Savollar tahlili */
+.rv-section {
+  margin-top: 24px;
+}
+.rv-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.rv-head .admin-section__title {
+  margin: 0;
+}
+.rv-level-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.rv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rv-card {
+  /* 100+ savolli ro'yxat: ekrandan tashqaridagi kartalar chizilmaydi (matn ekran o'quvchi uchun mavjud qoladi) */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+  min-width: 0;
+}
+.rv-card:hover {
+  transform: none;
+}
+.rv-card.is-right {
+  border-color: rgb(var(--success-rgb) / 55%);
+  border-color: color-mix(in srgb, var(--success) 55%, transparent);
+}
+.rv-card.is-wrong {
+  border-color: rgb(var(--danger-rgb) / 55%);
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+}
+.rv-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.rv-number {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.rv-earned {
+  margin-left: auto;
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.rv-text {
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.rv-image {
+  display: block;
+  max-width: min(100%, 420px);
+  max-height: 320px;
+  margin: 0 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+.rv-sub {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.rv-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rv-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.rv-choice.is-correct {
+  border-color: rgb(var(--success-rgb) / 60%);
+  border-color: color-mix(in srgb, var(--success) 60%, transparent);
+  background: rgb(var(--success-rgb) / 14%);
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+}
+.rv-choice.is-selected {
+  border-width: 2px;
+}
+.rv-choice.is-selected.is-correct {
+  border-color: var(--success-text);
+}
+.rv-choice.is-wrong {
+  border-color: var(--danger-text);
+  background: rgb(var(--danger-rgb) / 14%);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+.rv-choice__mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--control-border);
+  border-radius: 50%;
+  font-size: 0.85rem;
+}
+.rv-choice.is-correct .rv-choice__mark {
+  border-color: var(--success-text);
+  color: var(--success-text);
+}
+.rv-choice.is-wrong .rv-choice__mark {
+  border-color: var(--danger-text);
+  color: var(--danger-text);
+}
+.rv-choice__text {
+  flex: 1;
+  min-width: 0;
+}
+.rv-choice__tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 10px;
+  flex: none;
+  max-width: 45%;
+}
+.rv-tag {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.rv-tag--right {
+  color: var(--success-text);
+}
+.rv-tag--wrong {
+  color: var(--danger-text);
+}
+.rv-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.rv-note--wrong {
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+@media (max-width: 520px) {
+  .rv-choice {
+    flex-wrap: wrap;
+  }
+  .rv-choice__tags {
+    max-width: 100%;
+    flex-basis: 100%;
+    justify-content: flex-start;
+    padding-left: 32px;
+  }
+  .rv-earned {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+}

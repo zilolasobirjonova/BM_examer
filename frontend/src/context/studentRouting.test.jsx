@@ -25,12 +25,12 @@ vi.mock('../api/studentTests', () => ({
   submitTest: vi.fn(),
   registerTabSwitch: vi.fn(),
 }));
-vi.mock('../api/results', () => ({ getMyResults: vi.fn(), getAttemptResult: vi.fn(), getResultsStats: vi.fn() }));
+vi.mock('../api/results', () => ({ getMyResults: vi.fn(), getAttemptResult: vi.fn(), getLeaderboard: vi.fn(), getResultsStats: vi.fn() }));
 vi.mock('../api/subjects', () => ({ listSubjects: vi.fn() }));
 
 const SLOW = { timeout: 15000 };
-const STUDENT_PATHS = ['/student', '/student/tests', '/student/tests/1', '/student/results/1', '/student/take/1'];
-const ALL_API = [studentApi.listStudentTests, studentApi.getStudentTest, studentApi.startTest, resultsApi.getMyResults, resultsApi.getAttemptResult];
+const STUDENT_PATHS = ['/student', '/student/tests', '/student/tests/1', '/student/tests/1/leaderboard', '/student/results', '/student/results/1', '/student/take/1'];
+const ALL_API = [studentApi.listStudentTests, studentApi.getStudentTest, studentApi.startTest, resultsApi.getMyResults, resultsApi.getAttemptResult, resultsApi.getLeaderboard];
 const TEST = { id: 1, title: 'Algebra', test_code: 'BM-AAA111', subject_name: 'Mat', created_by_name: 't1', difficulty: 'easy', duration_minutes: 10, max_attempts: 0, my_attempts_count: 0, show_results: 'score_only', questions_count: 4 };
 
 beforeEach(() => {
@@ -65,16 +65,41 @@ describe('RoleRoute: /student* faqat student uchun', () => {
 });
 
 describe('student marshrutlari', () => {
-  it('/student dashboard, sidebar: Bosh sahifa va Testlar haqiqiy havola, Natijalarim o‘chirilgan "Bosqich 6b"', async () => {
+  it('/student dashboard, sidebar: Bosh sahifa, Testlar va Natijalarim haqiqiy havola (o‘chirilgan belgi yo‘q)', async () => {
     signIn('student');
     renderApp('/student');
     expect(await screen.findByRole('heading', { level: 1, name: "O'quvchi paneli" }, SLOW)).toBeInTheDocument();
     const side = screen.getByLabelText('Asosiy menyu');
     expect(within(side).getByRole('link', { name: 'Bosh sahifa' })).toHaveAttribute('aria-current', 'page');
     expect(within(side).getByRole('link', { name: 'Testlar' })).toHaveAttribute('href', '/student/tests');
-    const results = within(side).getByText('Natijalarim').closest('span.sidebar__link');
-    expect(results).toHaveAttribute('aria-disabled', 'true');
-    expect(within(side).getByText('Bosqich 6b')).toBeInTheDocument();
+    const results = within(side).getByRole('link', { name: 'Natijalarim' });
+    expect(results).toHaveAttribute('href', '/student/results');
+    expect(results).not.toHaveAttribute('aria-current');
+    expect(within(side).queryByText('Bosqich 6b')).not.toBeInTheDocument();
+    expect(side.querySelector('[aria-disabled="true"]')).toBeNull();
+  });
+
+  it('/student/results va /student/results/:id da "Natijalarim" faol (aria-current), "Testlar" emas', async () => {
+    signIn('student');
+    resultsApi.getAttemptResult.mockResolvedValue({ id: 1, test: 1, test_title: 'Algebra', attempt_number: 1, score: 1, max_score: 2, percentage: 50, total_questions: 2, answers_locked: false, show_results: 'score_only', finished_at: '2026-01-01T10:00:00Z' });
+    const { unmount } = renderApp('/student/results');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Natijalarim' }, SLOW)).toBeInTheDocument();
+    let side = screen.getByLabelText('Asosiy menyu');
+    expect(within(side).getByRole('link', { name: 'Natijalarim' })).toHaveAttribute('aria-current', 'page');
+    expect(within(side).getByRole('link', { name: 'Testlar' })).not.toHaveAttribute('aria-current');
+    unmount();
+    renderApp('/student/results/1');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Algebra' }, SLOW)).toBeInTheDocument();
+    side = screen.getByLabelText('Asosiy menyu');
+    expect(within(side).getByRole('link', { name: 'Natijalarim' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('/student/tests/:id/leaderboard: ota-bo‘lim "Testlar" faol', async () => {
+    signIn('student');
+    resultsApi.getLeaderboard.mockResolvedValue({ count: 0, results: [], test: { id: 1, title: 'Algebra', test_code: 'BM-AAA111' } });
+    renderApp('/student/tests/1/leaderboard');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Reyting' }, SLOW)).toBeInTheDocument();
+    expect(within(screen.getByLabelText('Asosiy menyu')).getByRole('link', { name: 'Testlar' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('/student/tests: Testlar havolasi faol (aria-current), /student/tests/:id da ham', async () => {

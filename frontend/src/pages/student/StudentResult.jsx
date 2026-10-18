@@ -1,25 +1,38 @@
+import { useMemo } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { FiHome, FiInfo, FiLock, FiRepeat, FiList } from 'react-icons/fi';
-import { getAttemptResult } from '../../api/results';
+import { FiEyeOff, FiHome, FiInfo, FiList, FiRepeat, FiTrendingUp } from 'react-icons/fi';
+import { getAttemptResult, getMyResults } from '../../api/results';
 import { getStudentTest } from '../../api/studentTests';
 import { ErrorState, PageHeader, PercentBar, Skeleton } from '../../components/common';
+import AnswerReview from '../../components/results/AnswerReview';
+import AnswersLockedNotice from '../../components/results/AnswersLockedNotice';
+import AttemptNav from '../../components/results/AttemptNav';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { formatDate } from '../../utils/formatDate';
 import { formatPercent, formatSeconds } from '../../utils/labels';
 import { formatScore } from '../../utils/results';
-import { attemptsInfo, revealConditionText } from '../../utils/studentTests';
+import { lockInfo, neighbours, OVERVIEW_LIMIT } from '../../utils/studentResults';
 import '../admin/Admin.css';
 import './Student.css';
 
+const BACK = { to: '/student/results', label: 'Natijalarim' };
+
+function errorCopy(status) {
+  if (status === 404) return { title: 'Natija topilmadi', message: "Bunday urinish mavjud emas yoki u sizga tegishli emas." };
+  if (status === 403) return { title: 'Natija hali tayyor emas', message: 'Bu urinish hali tugallanmagan. Testni yakunlagach natija shu yerda ko‘rinadi.' };
+  return { title: "Natijani yuklab bo'lmadi", message: null };
+}
+
 /**
- * Topshirilgandan keyingi natija (6a: minimal). Ma'lumot router state'dagi submit javobidan (darhol) va
- * GET /results/attempt/{id}/ dan (yangilash/qayta kirish) olinadi; server javobi ustun.
+ * Urinish natijasi va tahlili. Ma'lumot DOIM serverdan (GET /results/attempt/{id}/); router state'dagi submit javobi
+ * faqat birinchi chizish uchun (sarlavha/ball) — savollar tahlili va qulf holati faqat server javobidan olinadi.
+ * Javoblar holatlari: qulflangan (hech qanday to'g'ri javob matni yo'q), faqat ball, correct_answers, detailed.
  */
 export default function StudentResult() {
   const { attemptId } = useParams();
   const location = useLocation();
-  const valid = /^\d{1,18}$/.test(attemptId || '');
+  const valid = /^[1-9]\d{0,17}$/.test(attemptId || '');
   const fetched = useAsync(
     (signal) => (valid ? getAttemptResult(attemptId, { signal }) : Promise.reject({ isAxiosError: true, response: { status: 404, data: {} } })),
     `student-result-${attemptId}`,
@@ -28,28 +41,38 @@ export default function StudentResult() {
   const stateResult = location.state?.result;
   const notice = location.state?.notice;
   const placeholder = stateResult && String(stateResult.id) === String(attemptId) ? stateResult : null;
-  const result = fetched.data ?? placeholder;
+  // useAsync yuklanayotganda OLDINGI ma'lumotni saqlaydi: boshqa urinishniki bo'lsa ko'rsatilmaydi.
+  const server = fetched.data && String(fetched.data.id) === String(attemptId) ? fetched.data : null;
+  const result = server ?? placeholder;
   useDocumentTitle(result ? `Natija: ${result.test_title}` : 'Natija');
 
   const testId = result?.test ?? null;
+  const locked = Boolean(server?.answers_locked);
+  const scoreOnly = Boolean(server) && !locked && server.show_results === 'score_only';
+  // Limit/qolgan urinishlar faqat faol testda ma'noga ega: qulflangan yoki faqat-ball natijada (aks holda qayta urinish yo'q).
+  const needTest = Boolean(testId) && (locked || scoreOnly);
   const testState = useAsync(
-    (signal) => (testId ? getStudentTest(testId, { signal }).catch((e) => (signal.aborted ? Promise.reject(e) : null)) : Promise.resolve(null)),
-    `student-result-test-${testId}`,
+    (signal) => (needTest ? getStudentTest(testId, { signal }).catch((e) => (signal.aborted ? Promise.reject(e) : null)) : Promise.resolve(null)),
+    `student-result-test-${needTest ? testId : 'none'}`,
   );
-  const test = testState.data;
-  const info = test ? attemptsInfo(test) : null;
+  const test = needTest ? testState.data : null;
+  const info = lockInfo(test);
+
+  // Shu testning boshqa urinishlari (oldingi/keyingi). Muvaffaqiyatsiz bo'lsa navigatsiya shunchaki yashiriladi.
+  const siblings = useAsync(
+    (signal) => (testId ? getMyResults({ test: testId, page_size: OVERVIEW_LIMIT, ordering: 'finished_at' }, { signal }).catch((e) => (signal.aborted ? Promise.reject(e) : null)) : Promise.resolve(null)),
+    `student-result-siblings-${testId}`,
+  );
+  const nav = useMemo(() => (siblings.data?.results ? neighbours(siblings.data.results, attemptId) : null), [siblings.data, attemptId]);
 
   if (!result) {
     if (fetched.error) {
       const st = fetched.error.status;
+      const copy = errorCopy(st);
       return (
         <div className="admin-page student-page">
-          <PageHeader title="Natija" back={{ to: '/student/tests', label: 'Testlar' }} />
-          <ErrorState
-            title={st === 404 ? 'Natija topilmadi' : st === 403 ? 'Natija hali tayyor emas' : "Natijani yuklab bo'lmadi"}
-            message={fetched.error.message}
-            onRetry={st === 404 || st === 403 ? undefined : fetched.reload}
-          />
+          <PageHeader title="Natija" back={BACK} />
+          <ErrorState title={copy.title} message={copy.message || fetched.error.message} onRetry={st === 404 || st === 403 ? undefined : fetched.reload} />
         </div>
       );
     }
@@ -62,16 +85,24 @@ export default function StudentResult() {
     );
   }
 
-  const locked = Boolean(result.answers_locked);
-  const hasCorrect = result.correct_answers != null && !locked;
+  const justSubmitted = Boolean(placeholder);
+  const hasCorrect = server != null && !locked && server.correct_answers != null;
   const ignored = Array.isArray(result.ignored_answers) ? result.ignored_answers.length : 0;
+  const questions = server && !locked && Array.isArray(server.questions) ? server.questions : null;
+  const leaderboardTo = `/student/tests/${result.test}/leaderboard`;
+  const canRetry = Boolean(test) && !locked && !info.exhausted;
+  const analysisFailed = !server && fetched.error;
 
   return (
     <div className="admin-page student-page">
       <PageHeader
-        title="Test yakunlandi"
-        description={`${result.test_title} · ${result.attempt_number}-urinish`}
-        back={{ to: '/student/tests', label: 'Testlar' }}
+        title={justSubmitted ? 'Test yakunlandi' : result.test_title}
+        description={
+          justSubmitted
+            ? `${result.test_title} · ${result.attempt_number}-urinish`
+            : `${result.attempt_number}-urinish · ${formatDate(result.finished_at, { withTime: true })}`
+        }
+        back={BACK}
       />
 
       {notice && (
@@ -80,6 +111,8 @@ export default function StudentResult() {
           <span>{notice}</span>
         </p>
       )}
+
+      <AttemptNav nav={nav} />
 
       <section className="card card--accent" aria-labelledby="result-title">
         <h2 id="result-title" className="sr-only">
@@ -104,7 +137,7 @@ export default function StudentResult() {
             <div>
               <dt>To&apos;g&apos;ri javoblar</dt>
               <dd>
-                {result.correct_answers} / {result.total_questions}
+                {server.correct_answers} / {result.total_questions}
               </dd>
             </div>
           )}
@@ -116,49 +149,74 @@ export default function StudentResult() {
             <dt>Sarflangan vaqt</dt>
             <dd>{formatSeconds(result.duration_seconds)}</dd>
           </div>
+          {result.started_at && (
+            <div>
+              <dt>Boshlangan</dt>
+              <dd>{formatDate(result.started_at, { withTime: true })}</dd>
+            </div>
+          )}
           <div>
             <dt>Tugatilgan</dt>
             <dd>{formatDate(result.finished_at, { withTime: true })}</dd>
           </div>
         </dl>
+        <p className="result-hint">Test vaqtida boshqa oyna yoki tabga o&apos;tishlar soni faqat o&apos;qituvchiga ko&apos;rinadi.</p>
       </section>
 
-      {locked && (
-        <p className="result-note" style={{ marginTop: 16 }}>
-          <FiLock aria-hidden="true" />
-          <span>{revealConditionText(result.reveal_condition)}</span>
-        </p>
-      )}
       {ignored > 0 && (
         <p className="result-note" style={{ marginTop: 16 }} role="status">
           <FiInfo aria-hidden="true" />
           <span>Vaqt tugaganidan keyin yuborilgan {ignored} ta javob hisobga olinmadi.</span>
         </p>
       )}
-      {!locked && result.show_results !== 'score_only' && Array.isArray(result.questions) && (
+
+      {analysisFailed && (
+        <div style={{ marginTop: 16 }}>
+          <ErrorState compact title="Javoblar holatini yuklab bo'lmadi" message={fetched.error.message} onRetry={fetched.reload} />
+        </div>
+      )}
+      {!server && !fetched.error && (
+        <div role="status" aria-busy="true" style={{ marginTop: 16 }}>
+          <span className="sr-only">Javoblar tahlili yuklanmoqda…</span>
+          <Skeleton height={90} radius="18px" />
+        </div>
+      )}
+
+      {locked && <AnswersLockedNotice revealCondition={server.reveal_condition} test={test} testId={result.test} />}
+
+      {scoreOnly && (
         <p className="result-note" style={{ marginTop: 16 }}>
-          <FiInfo aria-hidden="true" />
-          <span>Savollar bo&apos;yicha batafsil tahlil keyingi yangilanishda &quot;Natijalarim&quot; bo&apos;limiga qo&apos;shiladi.</span>
+          <FiEyeOff aria-hidden="true" />
+          <span>O&apos;qituvchi bu test uchun to&apos;g&apos;ri javoblarni ko&apos;rsatmaslikni tanlagan: faqat ball va foiz ko&apos;rinadi.</span>
         </p>
       )}
 
+      {questions && <AnswerReview key={server.id} questions={questions} level={server.show_results} />}
+
       <div className="result-actions">
-        <Link to="/student/tests" className="btn btn--primary btn--md">
+        <Link to="/student/results" className="btn btn--primary btn--md">
           <FiList aria-hidden="true" />
-          <span className="btn__label">Testlarga qaytish</span>
+          <span className="btn__label">Barcha natijalarim</span>
         </Link>
-        {test && info && !info.exhausted && (
-          <Link to={`/student/tests/${test.id}`} className="btn btn--secondary btn--md">
+        <Link to={leaderboardTo} className="btn btn--secondary btn--md">
+          <FiTrendingUp aria-hidden="true" />
+          <span className="btn__label">Reytingni ko&apos;rish</span>
+        </Link>
+        {canRetry && (
+          <Link to={`/student/tests/${result.test}`} className="btn btn--secondary btn--md">
             <FiRepeat aria-hidden="true" />
             <span className="btn__label">Qayta urinish{info.remaining != null ? ` (qolgan: ${info.remaining})` : ''}</span>
           </Link>
         )}
+        <Link to="/student/tests" className="btn btn--secondary btn--md">
+          <span className="btn__label">Testlarga qaytish</span>
+        </Link>
         <Link to="/student" className="btn btn--secondary btn--md">
           <FiHome aria-hidden="true" />
           <span className="btn__label">Bosh sahifa</span>
         </Link>
       </div>
-      {test && info?.exhausted && (
+      {test && info.exhausted && (
         <p className="test-card__note" style={{ marginTop: 10 }}>
           Bu testga urinishlar tugagan.
         </p>

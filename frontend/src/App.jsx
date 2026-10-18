@@ -31,6 +31,8 @@ const StudentDashboard = lazy(() => import('./pages/student/StudentDashboard'));
 const StudentTests = lazy(() => import('./pages/student/StudentTests'));
 const StudentTestDetail = lazy(() => import('./pages/student/StudentTestDetail'));
 const StudentResult = lazy(() => import('./pages/student/StudentResult'));
+const StudentResults = lazy(() => import('./pages/student/StudentResults'));
+const StudentLeaderboard = lazy(() => import('./pages/student/StudentLeaderboard'));
 const TakeTest = lazy(() => import('./pages/student/take/TakeTest'));
 const Profile = lazy(() => import('./pages/Profile'));
 
@@ -91,6 +93,8 @@ export default function App() {
                 <Route index element={<StudentDashboard />} />
                 <Route path="tests" element={<StudentTests />} />
                 <Route path="tests/:id" element={<StudentTestDetail />} />
+                <Route path="tests/:id/leaderboard" element={<StudentLeaderboard />} />
+                <Route path="results" element={<StudentResults />} />
                 <Route path="results/:attemptId" element={<StudentResult />} />
               </Route>
             </Route>

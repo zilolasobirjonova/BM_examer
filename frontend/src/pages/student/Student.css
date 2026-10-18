@@ -289,3 +289,116 @@
   font-weight: 700;
   overflow-wrap: anywhere;
 }
+
+/* ===== Bosqich 6b: natijalar tarixi va reyting ===== */
+.row-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.title-icon {
+  vertical-align: -0.12em;
+  margin-right: 4px;
+  color: var(--primary-text);
+}
+.result-hero__meta {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: 0.95rem;
+}
+.result-hint {
+  margin: 12px 0 0;
+  color: var(--text);
+  font-size: 0.88rem;
+}
+.leader-me td {
+  background: rgb(var(--primary-rgb) / 14%);
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+.leader-me__tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--primary-text);
+  border-radius: 999px;
+  color: var(--primary-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.leader-note {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* Natijalar tarixi: tor ekranda kartalar */
+.result-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.result-cards.is-refreshing {
+  opacity: 0.6;
+}
+.rcard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+}
+.rcard__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rcard__title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rcard__head .ui-badge {
+  flex: none;
+}
+.rcard__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 0;
+}
+.rcard__facts dt {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.rcard__facts dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.rcard__facts--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rcard__rank {
+  flex: none;
+  min-width: 44px;
+  font-size: 1.1rem;
+}
+.rcard__head:has(.rcard__rank) {
+  justify-content: flex-start;
+  align-items: center;
+}
+.leader-me-card {
+  background: rgb(var(--primary-rgb) / 14%);
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface-solid));
+  border-color: var(--primary-text);
+}

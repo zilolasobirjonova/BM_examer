@@ -1,0 +1,64 @@
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import usePrefersReducedMotion from '../../hooks/usePrefersReducedMotion';
+import { progressSummary } from '../../utils/studentResults';
+import ChartCard from './ChartCard';
+import { AXIS_TICK, TOOLTIP_STYLE } from './chartTheme';
+
+export const PROGRESS_EMPTY_TEXT = 'Grafik uchun kamida 2 ta urinish kerak';
+
+/**
+ * O'quvchi progressi: urinishlar bo'yicha foiz dinamikasi (chiziqli grafik).
+ * points: [{ id, name (DD.MM), date, percentage, test, attempt }] — vaqt bo'yicha o'sish tartibida (qarang `progressPoints`).
+ * Kamida 2 nuqta bo'lmasa grafik o'rniga tushuntirish. Jadval muqobili va aria-label — ChartCard'da.
+ */
+export default function ProgressChart({ title = 'Progress', description, points }) {
+  const reduced = usePrefersReducedMotion();
+  const enough = points.length >= 2;
+
+  return (
+    <ChartCard
+      title={title}
+      description={description}
+      summary={progressSummary(points)}
+      empty={!enough}
+      emptyText={PROGRESS_EMPTY_TEXT}
+      table={{
+        columns: [
+          { key: 'date', header: 'Sana' },
+          { key: 'test', header: 'Test' },
+          { key: 'attempt', header: 'Urinish', align: 'right' },
+          { key: 'percent', header: 'Natija', align: 'right' },
+        ],
+        rows: points.map((p) => ({ id: p.id, date: p.date, test: p.test, attempt: `${p.attempt}-urinish`, percent: `${p.percentage}%` })),
+      }}
+    >
+      <div aria-hidden="true">
+        <ResponsiveContainer width="100%" height={260} initialDimension={{ width: 320, height: 260 }}>
+          <LineChart data={points} margin={{ top: 16, right: 16, left: 0, bottom: 4 }} accessibilityLayer={false}>
+            <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" />
+            <XAxis dataKey="name" tick={AXIS_TICK} stroke="var(--chart-grid)" minTickGap={18} />
+            <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={AXIS_TICK} stroke="var(--chart-grid)" tickFormatter={(v) => `${v}%`} width={44} />
+            <Tooltip
+              {...TOOLTIP_STYLE}
+              cursor={{ stroke: 'var(--chart-grid)' }}
+              labelFormatter={(_, payload) => {
+                const p = payload?.[0]?.payload;
+                return p ? `${p.date} · ${p.test}, ${p.attempt}-urinish` : '';
+              }}
+              formatter={(value) => [`${value}%`, 'Natija']}
+            />
+            <Line
+              type="monotone"
+              dataKey="percentage"
+              stroke="var(--chart-1)"
+              strokeWidth={2.5}
+              dot={{ r: 4, fill: 'var(--chart-1)', stroke: 'var(--surface-solid)', strokeWidth: 2 }}
+              activeDot={{ r: 6 }}
+              isAnimationActive={!reduced}
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </ChartCard>
+  );
+}

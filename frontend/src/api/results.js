@@ -15,11 +15,17 @@ export const resultsExportUrl = (testId) => `/results/test/${testId}/export/`;
 export const getMyResults = (params, opts) => get('/results/my/', params, opts);
 // Student o'z urinishini ham `getAttemptResult` bilan oladi (tugallanmagan bo'lsa 403 attempt_not_completed, boshqaniki 404).
 
-// KONTRAKT (student sahifalari — Bosqich 6, hozir UI yo'q):
-//  - Student natija javoblari (submit, GET /results/attempt/{id}/, GET /results/my/) da:
-//      answers_locked: boolean        — javoblar qulflangan (test hali yakunlanmagan va h.k.)
-//      reveal_condition: string       — qulf nima uchun/qachon ochilishi
-//      configured_show_results: enum  — o'qituvchi sozlagan ('score_only' | 'correct_answers' | 'detailed')
+// Reyting: GET /results/leaderboard/{testId}/?page= — paginated, har o'quvchining ENG YAXSHI urinishi.
+// Qatorlar: rank, student, username, score, percentage, duration_seconds, attempt_number, is_me; javobda `test: {id,title,test_code}`.
+// Student: faqat o'zi kamida bitta urinishni tugatgan va draft bo'lmagan test uchun (aks holda 404); boshqalarning
+// ismi/logini backend'da maskalangan ("A. K." / "a***") — mijoz ularni o'zgartirmaydi.
+export const getLeaderboard = (testId, params, opts) => get(`/results/leaderboard/${testId}/`, params, opts);
+
+// KONTRAKT (student natija javoblari):
+//  - answers_locked: boolean        — to'g'ri javoblar qulflangan (test yakunlanmagan VA urinish limiti tugamagan)
+//  - reveal_condition: string       — faqat qulflangan bo'lsa ('attempts_exhausted_or_test_completed')
+//  - configured_show_results: enum  — o'qituvchi sozlagan; `show_results` — HAQIQATAN qaytarilgan daraja
 //    answers_locked=true bo'lsa backend faqat score_only ma'lumotini beradi (to'g'ri javoblar yuborilmaydi).
-//  - Reyting student uchun: boshqalar maskalangan (ism 'A. K.', login 'a***'), faqat is_me=true qator to'liq.
+//  - /results/my/ da `max_attempts`/`show_results` YO'Q: limit haqida ma'lumot `getStudentTest` (faqat faol test) dan olinadi.
+//  - tab_switches student'ga berilmaydi (faqat teacher/admin).
 //  - save-answer / submit / tab-switch tugagan testda 409 test_not_active; /tests/{id}/complete/ javobida closed_attempts.

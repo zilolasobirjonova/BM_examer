@@ -28,6 +28,7 @@ function isInteractiveTarget(target) {
  *   - sortable ustun sarlavhasi <button> bo'ladi, <th> da aria-sort belgilanadi.
  * ordering: DRF uslubida ("-created_at" = kamayish). onOrderingChange(nextOrdering).
  * loading: birinchi yuklashda skeleton qatorlar; keyingisida eski qatorlar xiralashadi (aria-busy).
+ * rowClassName(row): qatorga qo'shimcha class (masalan, "o'zim" qatorini ajratish).
  * caption: jadval nomi (ekran o'quvchiga <caption>; gorizontal scroll hududi ham shu nom bilan).
  * Tor ekranda jadval o'z konteyneri ichida gorizontal scroll bo'ladi (sahifa kengligi buzilmaydi).
  */
@@ -42,6 +43,7 @@ export default function DataTable({
   onRowClick,
   skeletonRows = 5,
   emptyContent = null,
+  rowClassName,
 }) {
   const showSkeleton = loading && rows.length === 0;
   const showEmpty = !loading && rows.length === 0;
@@ -98,7 +100,7 @@ export default function DataTable({
             {rows.map((row) => (
               <tr
                 key={getRowKey(row)}
-                className={onRowClick ? 'is-clickable' : undefined}
+                className={[onRowClick && 'is-clickable', rowClassName?.(row)].filter(Boolean).join(' ') || undefined}
                 onClick={
                   onRowClick
                     ? (e) => {

@@ -175,6 +175,15 @@ describe('StudentDashboard', () => {
     expect(screen.getAllByRole('link', { name: /^Test \d$/ })).toHaveLength(3);
   });
 
+  it('"Barcha natijalar" havolasi /student/results ga; KPI uchun bitta getMyResults(page_size=200) so‘rovi', async () => {
+    resultsApi.getMyResults.mockResolvedValue(page([R(1)]));
+    renderDash();
+    await screen.findByText('Natija test 1');
+    expect(screen.getByRole('link', { name: 'Barcha natijalar' })).toHaveAttribute('href', '/student/results');
+    expect(resultsApi.getMyResults).toHaveBeenCalledTimes(1);
+    expect(resultsApi.getMyResults.mock.calls[0][0]).toEqual({ page_size: 200 });
+  });
+
   it('natija yo‘q: o‘rtacha "—", bo‘sh holat; mavjud testlar bor', async () => {
     renderDash();
     expect(await screen.findByText('Hali test topshirmagansiz')).toBeInTheDocument();
@@ -357,7 +366,8 @@ describe('StudentResult', () => {
     studentApi.getStudentTest.mockResolvedValue(T(1, { max_attempts: 0 }));
     resultsApi.getAttemptResult.mockResolvedValue({ ...SUBMIT, show_results: 'score_only', configured_show_results: 'correct_answers', answers_locked: true, reveal_condition: 'attempts_exhausted_or_test_completed' });
     mountResult(undefined);
-    expect(await screen.findByText(/To'g'ri javoblar urinishlaringiz tugagach yoki o'qituvchi testni yakunlagach ochiladi/)).toBeInTheDocument();
+    // Cheksiz test (limit ma'lum): sababi aniq matn bilan; umumiy "urinishlaringiz tugagach" iborasi chiqmaydi.
+    expect(await screen.findByText(/urinishlar soni cheksiz, shuning uchun javoblar faqat o'qituvchi testni yakunlagach ochiladi/)).toBeInTheDocument();
     expect(screen.queryByText("To'g'ri javoblar", { selector: 'dt' })).not.toBeInTheDocument();
     expect(resultsApi.getAttemptResult).toHaveBeenCalledWith('9', expect.anything());
   });
