@@ -11,8 +11,13 @@
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
+  text-decoration: none; /* <a class="btn"> havola-tugma: pastki chiziq yo'q */
   transition: transform var(--t-fast), box-shadow var(--t-fast), background var(--t-fast), border-color var(--t-fast),
     opacity var(--t-fast);
+}
+
+.btn:hover {
+  text-decoration: none;
 }
 
 .btn--sm {

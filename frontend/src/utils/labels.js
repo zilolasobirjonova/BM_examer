@@ -18,6 +18,13 @@ export const SHOW_RESULTS_LABELS = Object.freeze({
   detailed: 'Batafsil',
 });
 
+// O'qituvchi formasida har bir variant ostida ko'rsatiladigan tavsif.
+export const SHOW_RESULTS_DESCRIPTIONS = Object.freeze({
+  score_only: "O'quvchi faqat ball va foizini ko'radi.",
+  correct_answers: "Ball va to'g'ri javoblar ko'rsatiladi.",
+  detailed: "Har bir savol bo'yicha batafsil tahlil: o'quvchi javobi va to'g'ri javob.",
+});
+
 export const ROLE_VARIANTS = Object.freeze({ admin: 'danger', teacher: 'info', student: 'primary' });
 
 export const TEACHER_REQUEST_LABELS = Object.freeze({ pending: "So'rov: kutilmoqda", rejected: "So'rov: rad etilgan" });

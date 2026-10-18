@@ -5,7 +5,7 @@ import { ROLE_LABELS } from '../utils/roles';
 import './DashboardPlaceholder.css';
 
 /** Bosqich 4/5/6 da to'ldiriladigan vaqtinchalik dashboard. */
-export default function DashboardPlaceholder({ title, stage, description }) {
+export default function DashboardPlaceholder({ title, stage, description, actions = null }) {
   useDocumentTitle(title);
   const { user } = useAuth();
   const name = `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username;
@@ -17,6 +17,7 @@ export default function DashboardPlaceholder({ title, stage, description }) {
         <p>
           Xush kelibsiz, <strong>{name}</strong>!
         </p>
+        {actions && <div className="dash__actions">{actions}</div>}
       </header>
 
       <div className="dash__grid">

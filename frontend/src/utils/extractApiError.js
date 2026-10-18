@@ -23,6 +23,10 @@ export const CODE_HINTS = Object.freeze({
   already_requested: "So'rovingiz ko'rib chiqilmoqda, admin javobini kuting.",
   no_pending_request: "Ro'yxatni yangilang: so'rov allaqachon ko'rib chiqilgan bo'lishi mumkin.",
   test_not_active: "Test yakunlangan yoki faol emas, javob qabul qilinmaydi.",
+  test_has_attempts: "Testni o'chirish o'rniga uni yakunlashingiz mumkin.",
+  no_questions: "Avval \"Savollar\" bo'limida kamida bitta savol qo'shing.",
+  test_not_draft: "Savollarni o'zgartirish uchun test qoralama holatida bo'lishi kerak.",
+  invalid_transition: "Sahifani yangilang: test holati boshqa joyda o'zgargan bo'lishi mumkin.",
 });
 
 // Login xatosi: backend "Username yoki parol noto'g'ri." deydi; ilovada maydon yorlig'i "Login" — matn BITTA joyda
@@ -157,4 +161,10 @@ function statusFallback(status, fallback) {
 /** Faqat insoniy xabar matni. */
 export function extractApiError(error, fallback = GENERIC_ERROR) {
   return parseApiError(error, fallback).message;
+}
+
+/** Backend xabari + (bo'lsa) kod bo'yicha maslahat — dialog/banner uchun bitta matn. */
+export function errorWithHint(error, fallback = GENERIC_ERROR) {
+  const parsed = parseApiError(error, fallback);
+  return parsed.hint ? `${parsed.message} ${parsed.hint}` : parsed.message;
 }

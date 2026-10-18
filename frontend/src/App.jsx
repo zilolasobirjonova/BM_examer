@@ -14,12 +14,15 @@ import NotFound from './pages/NotFound';
 import useTheme from './hooks/useTheme';
 import { ROLES } from './utils/roles';
 
-// Admin sahifalari (recharts, KaTeX) va profil faqat kerak bo'lganda yuklanadi — boshlang'ich bundle kichik qoladi.
+// Admin/teacher sahifalari (recharts, KaTeX) va profil faqat kerak bo'lganda yuklanadi — boshlang'ich bundle kichik qoladi.
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
 const AdminSubjects = lazy(() => import('./pages/admin/AdminSubjects'));
 const AdminTests = lazy(() => import('./pages/admin/AdminTests'));
 const AdminTestDetail = lazy(() => import('./pages/admin/AdminTestDetail'));
+const TeacherTests = lazy(() => import('./pages/teacher/TeacherTests'));
+const TeacherTestNew = lazy(() => import('./pages/teacher/TeacherTestNew'));
+const TeacherTestDetail = lazy(() => import('./pages/teacher/TeacherTestDetail'));
 const Profile = lazy(() => import('./pages/Profile'));
 
 export default function App() {
@@ -52,6 +55,9 @@ export default function App() {
             <Route element={<RoleRoute roles={[ROLES.TEACHER]} />}>
               <Route path="teacher">
                 <Route index element={<TeacherDashboard />} />
+                <Route path="tests" element={<TeacherTests />} />
+                <Route path="tests/new" element={<TeacherTestNew />} />
+                <Route path="tests/:id" element={<TeacherTestDetail />} />
               </Route>
             </Route>
 

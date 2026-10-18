@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import {
+  EMPTY_TEST_FORM,
+  attemptsToMode,
+  attemptsValue,
+  formToPayload,
+  lockedFields,
+  testToForm,
+  validateTestForm,
+} from './testForm';
+
+const valid = (extra = {}) => ({ ...EMPTY_TEST_FORM, title: 'Algebra', subject: '3', ...extra });
+
+describe('validateTestForm (backend qoidalari)', () => {
+  it('yaroqli forma — xato yo‘q', () => {
+    expect(validateTestForm(valid())).toEqual({});
+  });
+
+  it('nom majburiy va 200 belgigacha', () => {
+    expect(validateTestForm(valid({ title: '   ' })).title).toMatch(/majburiy/);
+    expect(validateTestForm(valid({ title: 'a'.repeat(201) })).title).toMatch(/200/);
+    expect(validateTestForm(valid({ title: 'a'.repeat(200) })).title).toBeUndefined();
+  });
+
+  it('fan majburiy', () => {
+    expect(validateTestForm(valid({ subject: '' })).subject).toMatch(/tanlang/i);
+  });
+
+  it.each([['0', true], ['601', true], ['', true], ['abc', true], ['1.5', true], ['1', false], ['600', false], ['45', false]])(
+    'davomiylik %j -> xato=%s',
+    (duration, bad) => {
+      expect(Boolean(validateTestForm(valid({ duration })).duration)).toBe(bad);
+    },
+  );
+
+  it('maxsus urinish soni 1..100 (0 va 101 yaroqsiz)', () => {
+    const base = valid({ attemptsMode: 'custom' });
+    expect(validateTestForm({ ...base, attemptsCustom: '0' }).attemptsCustom).toMatch(/Cheksiz/);
+    expect(validateTestForm({ ...base, attemptsCustom: '101' }).attemptsCustom).toBeDefined();
+    expect(validateTestForm({ ...base, attemptsCustom: '' }).attemptsCustom).toBeDefined();
+    expect(validateTestForm({ ...base, attemptsCustom: '1' }).attemptsCustom).toBeUndefined();
+    expect(validateTestForm({ ...base, attemptsCustom: '100' }).attemptsCustom).toBeUndefined();
+  });
+
+  it('tezkor tanlovda maxsus qiymat tekshirilmaydi', () => {
+    expect(validateTestForm(valid({ attemptsMode: '2', attemptsCustom: 'zzz' }))).toEqual({});
+  });
+});
+
+describe('payload va forma almashtirish', () => {
+  it('payload backend nomlari bilan', () => {
+    expect(formToPayload(valid({ title: '  Test  ', description: ' izoh ', duration: '45', attemptsMode: 'unlimited', showResults: 'detailed', shuffleChoices: true }))).toEqual({
+      title: 'Test',
+      description: 'izoh',
+      subject: 3,
+      duration_minutes: 45,
+      difficulty: 'medium',
+      max_attempts: 0,
+      show_results: 'detailed',
+      shuffle_questions: false,
+      shuffle_choices: true,
+    });
+  });
+
+  it('attemptsValue: tezkor, cheksiz (0), maxsus', () => {
+    expect(attemptsValue(valid({ attemptsMode: '3' }))).toBe(3);
+    expect(attemptsValue(valid({ attemptsMode: 'unlimited' }))).toBe(0);
+    expect(attemptsValue(valid({ attemptsMode: 'custom', attemptsCustom: '12' }))).toBe(12);
+  });
+
+  it.each([[0, 'unlimited'], [1, '1'], [3, '3'], [4, 'custom'], [100, 'custom']])('attemptsToMode(%s) -> %s', (n, mode) => {
+    expect(attemptsToMode(n).attemptsMode).toBe(mode);
+  });
+
+  it('testToForm: backend testi -> forma (0 = cheksiz)', () => {
+    const f = testToForm({
+      title: 'T', description: '', subject: 7, duration_minutes: 90, difficulty: 'hard', max_attempts: 0,
+      show_results: 'correct_answers', shuffle_questions: true, shuffle_choices: false,
+    });
+    expect(f).toMatchObject({ subject: '7', duration: '90', attemptsMode: 'unlimited', showResults: 'correct_answers', shuffleQuestions: true });
+  });
+});
+
+describe('lockedFields', () => {
+  it('draft: hech narsa qulflanmagan', () => {
+    expect(lockedFields('draft').size).toBe(0);
+  });
+  it('active: backend LOCKED_WHEN_NOT_DRAFT, nom/tavsif/natija ochiq', () => {
+    const s = lockedFields('active');
+    ['subject', 'duration', 'difficulty', 'attemptsMode', 'attemptsCustom', 'shuffleQuestions', 'shuffleChoices'].forEach((k) => expect(s.has(k)).toBe(true));
+    ['title', 'description', 'showResults'].forEach((k) => expect(s.has(k)).toBe(false));
+  });
+  it('completed: hammasi qulflangan', () => {
+    const s = lockedFields('completed');
+    Object.keys(EMPTY_TEST_FORM).forEach((k) => expect(s.has(k)).toBe(true));
+  });
+});

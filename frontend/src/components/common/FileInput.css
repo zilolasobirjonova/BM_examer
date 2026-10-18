@@ -1,0 +1,43 @@
+.file-input__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.file-input__input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.file-input__input::file-selector-button {
+  margin-right: 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-solid);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.file-input__input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.file-input__clear {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+  background: var(--surface-solid);
+  color: var(--text);
+  cursor: pointer;
+}
+.file-input__clear:hover:not(:disabled) {
+  background: var(--surface-hover);
+}

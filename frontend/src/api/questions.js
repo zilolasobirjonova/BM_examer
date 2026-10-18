@@ -1,0 +1,28 @@
+import client, { UPLOAD_TIMEOUT_MS } from './client';
+
+// Savollarni o'zgartirish FAQAT draft testda (aks holda 409 test_not_draft).
+// Savol: question_type (single|multiple|true_false), text, has_formula, difficulty, points (1..100), order?,
+// choices [{text, is_correct, order?}] (2..6). Savol turi o'zgarsa choices ham yuborilishi shart.
+export const createQuestion = (testId, data) => client.post(`/tests/${testId}/questions/`, data).then((r) => r.data);
+export const updateQuestion = (id, data) => client.patch(`/questions/${id}/`, data).then((r) => r.data);
+export const deleteQuestion = (id) => client.delete(`/questions/${id}/`).then((r) => r.data);
+
+// Rasm: multipart, maydon `image` (JPEG/PNG/GIF/WEBP, <= 5 MB). Javob — yangilangan savol.
+export function uploadQuestionImage(id, file) {
+  const form = new FormData();
+  form.append('image', file);
+  return client.post(`/questions/${id}/image/`, form, { timeout: UPLOAD_TIMEOUT_MS }).then((r) => r.data);
+}
+export const deleteQuestionImage = (id) => client.delete(`/questions/${id}/image/`).then((r) => r.data);
+
+// Excel import: multipart `file` (.xlsx, <= 5 MB) + `test_id`. Hammasi atomik; xato bo'lsa 400 import_errors
+// {errors:[{row, errors:[..]}]}; 400 invalid_file; 429 throttled (10/min). Javob: {created, question_ids}.
+export function importQuestions(testId, file) {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('test_id', String(testId));
+  return client.post('/questions/import/', form, { timeout: UPLOAD_TIMEOUT_MS }).then((r) => r.data);
+}
+
+export const IMPORT_TEMPLATE_URL = '/questions/import/template/';
+export const exportUrl = (testId) => `/questions/export/${testId}/`;
