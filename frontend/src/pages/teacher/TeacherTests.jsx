@@ -77,6 +77,11 @@ export default function TeacherTests() {
             {t.title}
           </Link>
           <span className="cell-sub cell-mono">{t.test_code}</span>
+          {t.require_fullscreen && (
+            <span className="cell-sub">
+              <Badge variant="info">To&apos;liq ekran</Badge>
+            </span>
+          )}
         </>
       ),
     },

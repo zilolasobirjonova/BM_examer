@@ -4,6 +4,8 @@ import Navbar from './Navbar';
 import Sidebar from './Sidebar';
 import Footer from './Footer';
 import Loader from '../common/Spinner';
+import ErrorBoundary from '../common/ErrorBoundary';
+import OfflineBanner from '../common/OfflineBanner';
 import './AppLayout.css';
 
 const SIDEBAR_ID = 'app-sidebar';
@@ -34,11 +36,16 @@ export default function AppLayout() {
       <Navbar onMenuClick={() => setOpenedAt(sidebarOpen ? null : pathname)} menuOpen={sidebarOpen} menuControls={SIDEBAR_ID} />
       <Sidebar id={SIDEBAR_ID} open={sidebarOpen} onClose={closeSidebar} />
       <div className="app-main">
+        {/* Navbar tagida yopishqoq: Sidebar (fixed) va Navbar joyini siljitmaydi */}
+        <OfflineBanner />
         <main id="main-content" ref={mainRef} className="app-content" tabIndex={-1}>
           <div className="page-transition" key={pathname}>
-            <Suspense fallback={<Loader />}>
-              <Outlet />
-            </Suspense>
+            {/* Sahifa yiqilsa Navbar/Sidebar qoladi; marshrut o'zgarsa chegara tiklanadi. */}
+            <ErrorBoundary variant="page" resetKeys={[pathname]}>
+              <Suspense fallback={<Loader />}>
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
           </div>
         </main>
         <Footer />

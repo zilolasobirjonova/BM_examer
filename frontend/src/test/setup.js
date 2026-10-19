@@ -1,10 +1,24 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach } from 'vitest';
 import { cleanup, configure } from '@testing-library/react';
+import axios from 'axios';
+import client from '../api/client';
 
 // findBy*/waitFor standart 1 s: 2 yadroli, yuklangan mashinada (boshqa jarayonlar parallel yuradi) yetmaydi va
 // testlar "flaky" bo'ladi. Muvaffaqiyatli testga ta'sir qilmaydi (shart bajarilishi bilan qaytadi); faqat xato holati kechroq bildiriladi.
 configure({ asyncUtilTimeout: 5000 });
+
+// Bildirishnomalar polling'i (NotificationsProvider) butun ilova renderlanadigan HAR BIR testda ishga tushadi. Haqiqiy tarmoqqa
+// chiqmasligi uchun (mahalliy backend ishlab turgan bo'lsa 401 -> refresh -> chiqish testni buzardi) standart adapter
+// /notifications/ so'rovlariga bo'sh javob beradi. O'z adapterini o'rnatgan testlar (client.defaults.adapter = ...) buni almashtiradi.
+const realAdapter = axios.getAdapter(client.defaults.adapter);
+client.defaults.adapter = (config) => {
+  if (/\/notifications\//.test(String(config.url))) {
+    const data = /unread-count/.test(String(config.url)) ? { count: 0 } : { count: 0, next: null, previous: null, results: [] };
+    return Promise.resolve({ data, status: 200, statusText: 'OK', headers: {}, config, request: {} });
+  }
+  return realAdapter(config);
+};
 
 // jsdom'da matchMedia yo'q (react-hot-toast ishlatadi).
 if (!window.matchMedia) {

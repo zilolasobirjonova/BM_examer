@@ -83,6 +83,19 @@ beforeEach(() => {
 const actions = () => within(document.querySelector('.status-actions'));
 
 describe('TeacherTestDetail: holatlar', () => {
+  it('require_fullscreen bo‘lsa qisqa ma‘lumotda "To‘liq ekran" nishoni bor', async () => {
+    testsApi.getTest.mockResolvedValue({ ...TEST, require_fullscreen: true });
+    renderDetail();
+    await screen.findByRole('heading', { level: 1, name: 'Algebra 9' });
+    expect(within(screen.getByRole('list', { name: 'Test haqida qisqacha' })).getByText("To'liq ekran")).toBeInTheDocument();
+  });
+
+  it('require_fullscreen yo‘q bo‘lsa nishon yo‘q', async () => {
+    renderDetail();
+    await screen.findByRole('heading', { level: 1, name: 'Algebra 9' });
+    expect(within(screen.getByRole('list', { name: 'Test haqida qisqacha' })).queryByText("To'liq ekran")).toBeNull();
+  });
+
   it('yuklanish skeleton -> sarlavha: nom, status, qisqa ma‘lumot, KATTA KOD', async () => {
     const d = deferred();
     testsApi.getTest.mockReturnValueOnce(d.promise);

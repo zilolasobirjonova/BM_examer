@@ -25,6 +25,11 @@ export default function TestCard({ test, headingLevel = 2 }) {
         {test.created_by_name ? ` · ${test.created_by_name}` : ''}
       </p>
       {test.description && <p className="test-card__desc">{test.description}</p>}
+      {test.require_fullscreen && (
+        <p className="test-card__flag">
+          <Badge variant="info">To&apos;liq ekran</Badge> <span>Test to&apos;liq ekranda yechiladi.</span>
+        </p>
+      )}
       <dl className="test-card__facts">
         <div>
           <dt>Davomiyligi</dt>

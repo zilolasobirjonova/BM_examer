@@ -20,6 +20,7 @@ export const EMPTY_TEST_FORM = Object.freeze({
   showResults: 'score_only',
   shuffleQuestions: false,
   shuffleChoices: false,
+  requireFullscreen: false,
 });
 
 export function attemptsToMode(maxAttempts) {
@@ -40,6 +41,7 @@ export function testToForm(test) {
     showResults: test.show_results ?? 'score_only',
     shuffleQuestions: Boolean(test.shuffle_questions),
     shuffleChoices: Boolean(test.shuffle_choices),
+    requireFullscreen: Boolean(test.require_fullscreen),
   };
 }
 
@@ -63,6 +65,7 @@ export function formToPayload(values) {
     show_results: values.showResults,
     shuffle_questions: values.shuffleQuestions,
     shuffle_choices: values.shuffleChoices,
+    require_fullscreen: Boolean(values.requireFullscreen),
   };
 }
 
@@ -90,6 +93,7 @@ export function validateTestForm(values) {
 }
 
 /** Backend maydon nomi -> forma maydoni. */
+// `require_fullscreen` ATAYIN yo'q: Switch'da maydon xatosi joyi yo'q, shuning uchun backend xatosi forma tepasidagi bannerda chiqadi.
 export const TEST_FIELD_MAP = Object.freeze({
   title: 'title',
   description: 'description',
@@ -106,7 +110,7 @@ export const TEST_FIELD_MAP = Object.freeze({
 export function lockedFields(status) {
   if (status === 'completed') return new Set(Object.keys(EMPTY_TEST_FORM));
   if (status === 'active') {
-    return new Set(['subject', 'duration', 'difficulty', 'attemptsMode', 'attemptsCustom', 'shuffleQuestions', 'shuffleChoices']);
+    return new Set(['subject', 'duration', 'difficulty', 'attemptsMode', 'attemptsCustom', 'shuffleQuestions', 'shuffleChoices', 'requireFullscreen']);
   }
   return new Set();
 }

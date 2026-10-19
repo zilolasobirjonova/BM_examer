@@ -271,6 +271,12 @@
   font-weight: 600;
 }
 
+.take__lock-icon {
+  display: inline-flex;
+  font-size: 2rem;
+  color: var(--primary-text);
+}
+
 /* Yuklanish / xato ekranlari */
 .take-status {
   display: flex;

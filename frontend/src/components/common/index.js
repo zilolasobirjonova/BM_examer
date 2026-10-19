@@ -26,3 +26,5 @@ export { default as RadioGroup } from './RadioGroup';
 export { default as Switch } from './Switch';
 export { default as Tabs } from './Tabs';
 export { default as PercentBar } from './PercentBar';
+export { default as ErrorBoundary } from './ErrorBoundary';
+export { default as OfflineBanner } from './OfflineBanner';

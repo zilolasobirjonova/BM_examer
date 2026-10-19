@@ -1,8 +1,10 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FiLogOut, FiMenu, FiChevronDown, FiUser } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import useAuth from '../../hooks/useAuth';
+import useDismissable from '../../hooks/useDismissable';
+import NotificationBell from '../notifications/NotificationBell';
 import Avatar from '../common/Avatar';
 import { Spinner } from '../common/Spinner';
 import { ROLE_LABELS, roleHome } from '../../utils/roles';
@@ -24,31 +26,9 @@ export default function Navbar({ onMenuClick, menuOpen = false, menuControls }) 
   const loggingOutRef = useRef(false);
   const panelId = useId();
 
-  // Disclosure naqshi (ARIA menu EMAS): Esc yopadi va fokusni trigger'ga qaytaradi; tashqariga bosish
-  // yoki Tab/Shift+Tab bilan chiqib ketish ham yopadi (fokusni o'g'irlamasdan).
-  useEffect(() => {
-    if (!open) return undefined;
-    const onDown = (e) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
-    };
-    const onKey = (e) => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    const onFocusIn = (e) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('focusin', onFocusIn);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('focusin', onFocusIn);
-    };
-  }, [open]);
+  // Disclosure naqshi (ARIA menu EMAS): Esc / tashqariga bosish / Tab bilan chiqish yopadi (hooks/useDismissable).
+  const close = useCallback(() => setOpen(false), []);
+  useDismissable({ open, onClose: close, containerRef: wrapRef, triggerRef });
 
   const handleLogout = async () => {
     if (loggingOutRef.current) return; // ikki marta bosishdan himoya
@@ -83,6 +63,7 @@ export default function Navbar({ onMenuClick, menuOpen = false, menuControls }) 
 
       <div className="navbar__right">
         <ThemeToggle />
+        {user && <NotificationBell />}
         {user && (
           <div className="user-menu" ref={wrapRef}>
             <button

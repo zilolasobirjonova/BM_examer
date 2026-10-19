@@ -1,0 +1,41 @@
+.net-slot {
+  position: relative;
+  z-index: 70;
+}
+.net-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+  animation: net-in 0.2s ease-out;
+}
+.net-banner--offline {
+  background: #b91c1c; /* oq matn bilan 6.5:1 */
+}
+.net-banner--restored {
+  background: #15803d; /* oq matn bilan 5.0:1 */
+}
+.net-banner svg {
+  flex: none;
+  font-size: 1.1rem;
+}
+@keyframes net-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .net-banner {
+    animation: none;
+  }
+}

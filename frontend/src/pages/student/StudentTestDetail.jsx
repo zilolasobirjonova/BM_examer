@@ -6,6 +6,7 @@ import { Badge, Button, ErrorState, PageHeader, Skeleton } from '../../component
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { beginSession } from '../../utils/examSession';
+import { exitFullscreen, isFullscreenSupported, requestFullscreen } from '../../utils/fullscreen';
 import { errorWithHint, parseApiError } from '../../utils/extractApiError';
 import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, SHOW_RESULTS_LABELS, label } from '../../utils/labels';
 import { attemptsInfo, formatMinutes, showResultsRule } from '../../utils/studentTests';
@@ -31,6 +32,10 @@ export default function StudentTestDetail() {
     startingRef.current = true;
     setStarting(true);
     setStartError('');
+    // To'liq ekran so'rovi FOYDALANUVCHI AMALI ichida, `await` dan OLDIN (aks holda brauzer rad etadi). Natijasi kutilmaydi va
+    // rad etilsa (yoki qo'llab-quvvatlanmasa) test baribir boshlanadi: imtihon sahifasi o'zi to'liq ekran holatini tekshiradi.
+    const wantsFullscreen = Boolean(test?.require_fullscreen);
+    if (wantsFullscreen) requestFullscreen();
     try {
       const data = await startTest(id);
       beginSession(Number(id), data);
@@ -38,6 +43,7 @@ export default function StudentTestDetail() {
     } catch (err) {
       const parsed = parseApiError(err);
       setStartError(errorWithHint(err));
+      if (wantsFullscreen) exitFullscreen(); // test boshlanmadi: to'liq ekranda qolmaymiz
       // Limit tugagan / test yopilgan bo'lsa ma'lumotni yangilaymiz (urinishlar soni, holat).
       if (parsed.code === 'max_attempts_reached' || parsed.code === 'test_not_active') reload();
       startingRef.current = false;
@@ -83,6 +89,12 @@ export default function StudentTestDetail() {
           <p>
             <Badge variant={DIFFICULTY_VARIANTS[test.difficulty]}>{label(DIFFICULTY_LABELS, test.difficulty)}</Badge>{' '}
             <Badge variant="neutral">Kod: {test.test_code}</Badge>
+            {test.require_fullscreen && (
+              <>
+                {' '}
+                <Badge variant="info">To&apos;liq ekran</Badge>
+              </>
+            )}
           </p>
           {test.description ? <p>{test.description}</p> : <p>Tavsif berilmagan.</p>}
           <dl className="test-detail__facts">
@@ -121,6 +133,12 @@ export default function StudentTestDetail() {
             </li>
             <li>Javoblaringiz har tanlovda <strong>avtomatik saqlanadi</strong>.</li>
             <li>Boshqa oynaga yoki tabga o&apos;tish <strong>qayd etiladi</strong> va o&apos;qituvchiga ko&apos;rinadi.</li>
+            {test.require_fullscreen && (
+              <li>
+                Bu test <strong>to&apos;liq ekranda</strong> yechiladi. To&apos;liq ekrandan chiqsangiz bu ham <strong>qayd etiladi</strong>, va davom etish uchun to&apos;liq ekranga qaytishingiz kerak.
+                {!isFullscreenSupported() && " Qurilmangiz to'liq ekranni qo'llab-quvvatlamaydi — talab qo'llanmaydi."}
+              </li>
+            )}
             <li>Sahifani yangilasangiz yoki qaytib kirsangiz, testni qolgan vaqt bilan <strong>davom ettirasiz</strong>.</li>
             <li>Vaqt tugasa, test <strong>avtomatik topshiriladi</strong>.</li>
             <li>{showResultsRule(test)}</li>

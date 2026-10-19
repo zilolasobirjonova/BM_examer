@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiAlertTriangle, FiArrowLeft, FiArrowRight, FiCheckCircle, FiChevronUp, FiEye, FiInfo, FiRefreshCw, FiX } from 'react-icons/fi';
+import { FiAlertTriangle, FiArrowLeft, FiArrowRight, FiCheckCircle, FiChevronUp, FiEye, FiInfo, FiMaximize, FiMinimize, FiRefreshCw, FiX } from 'react-icons/fi';
 import { registerTabSwitch, saveAnswer, submitTest } from '../../../api/studentTests';
 import { Button, ConfirmModal, Spinner } from '../../../components/common';
 import ConnectionBanner from '../../../components/exam/ConnectionBanner';
 import ExamTimer from '../../../components/exam/ExamTimer';
+import FullscreenOverlay from '../../../components/exam/FullscreenOverlay';
 import QuestionNavigator, { NavigatorLegend } from '../../../components/exam/QuestionNavigator';
 import { classifyError } from '../../../hooks/autosaveEngine';
 import useAutosave from '../../../hooks/useAutosave';
 import useDocumentTitle from '../../../hooks/useDocumentTitle';
 import useExitGuard from '../../../hooks/useExitGuard';
+import useFullscreen, { useExitFullscreenOnUnmount } from '../../../hooks/useFullscreen';
 import useMediaQuery from '../../../hooks/useMediaQuery';
 import useTabSwitchTracker from '../../../hooks/useTabSwitchTracker';
 import { clearAttempt, loadFlags, loadPending, saveFlags } from '../../../utils/attemptStore';
@@ -58,8 +60,11 @@ export default function ExamSession({ testId, session }) {
   const [infoDismissed, setInfoDismissed] = useState(false);
   const [resumeDismissed, setResumeDismissed] = useState(false);
   const [fatalMessage, setFatalMessage] = useState('');
+  const [fsLeft, setFsLeft] = useState(false);
+  const [fsDenied, setFsDenied] = useState(false);
 
   const doneRef = useRef(false);
+  const leavingRef = useRef(false);
   const aliveRef = useRef(true);
   const expiryRef = useRef(false);
   const bodylessRef = useRef(false);
@@ -162,9 +167,30 @@ export default function ExamSession({ testId, session }) {
     api.current = { flush, getSubmitAnswers, close };
   }, [flush, getSubmitAnswers, close]);
 
+  // ---- to'liq ekran (faqat test.require_fullscreen va brauzer qo'llab-quvvatlasa; aks holda xatti-harakat o'zgarmaydi)
+  const fs = useFullscreen();
+  useExitFullscreenOnUnmount();
+  const requireFs = Boolean(test.require_fullscreen);
+  const fsEnforced = requireFs && fs.supported;
+  useEffect(() => {
+    if (!fsEnforced) return undefined;
+    const onChange = () => {
+      if (!document.fullscreenElement) setFsLeft(true);
+      else setFsDenied(false);
+    };
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, [fsEnforced]);
+  // User gesture saqlansin: so'rov click ichida SINXRON chaqiriladi.
+  const enterFullscreen = () => {
+    fs.request().then((ok) => setFsDenied(!ok));
+  };
+
   // ---- tab almashtirish
   const trackingActive = phase === 'active' && !finished;
   const onSwitch = useCallback(() => {
+    // Topshirish / chiqishni tasdiqlash natijasidagi to'liq ekrandan chiqish (o'zimiz chiqaramiz) hisoblanmaydi.
+    if (doneRef.current || leavingRef.current) return;
     setTabSwitches((n) => n + 1);
     registerTabSwitch(testId).then(
       (res) => setTabSwitches((n) => Math.max(n, Number(res?.tab_switches) || 0)),
@@ -175,7 +201,7 @@ export default function ExamSession({ testId, session }) {
       },
     );
   }, [testId, handleFatal]);
-  useTabSwitchTracker({ active: trackingActive, onSwitch });
+  useTabSwitchTracker({ active: trackingActive, onSwitch, fullscreen: fsEnforced });
 
   // ---- chiqishdan himoya
   const guard = useExitGuard({ active: !finished, navigate });
@@ -187,6 +213,7 @@ export default function ExamSession({ testId, session }) {
   const answeredCount = questions.reduce((n, q) => n + (selectedOf(q).length > 0 ? 1 : 0), 0);
   const unanswered = total - answeredCount;
   const locked = phase !== 'active' || manualBusy || finished;
+  const fsMissing = fsEnforced && !fs.active && phase === 'active' && !finished;
   const flaggedCount = flags.size;
 
   const goTo = useCallback(
@@ -337,6 +364,17 @@ export default function ExamSession({ testId, session }) {
           </p>
         </div>
         <ExamTimer expiresAt={attempt.expires_at} serverOffsetMs={serverOffsetMs} onExpire={startExpiry} />
+        {fs.supported && !requireFs && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={fs.active ? <FiMinimize aria-hidden="true" /> : <FiMaximize aria-hidden="true" />}
+            aria-pressed={fs.active}
+            onClick={() => (fs.active ? fs.exit() : fs.request())}
+          >
+            To&apos;liq ekran
+          </Button>
+        )}
         <Button variant="primary" size="sm" icon={<FiCheckCircle aria-hidden="true" />} onClick={() => setConfirmOpen(true)} disabled={locked}>
           Yakunlash
         </Button>
@@ -372,18 +410,27 @@ export default function ExamSession({ testId, session }) {
             </div>
           )}
 
+          {requireFs && !fs.supported && (
+            <div className="exam-banner exam-banner--info" role="status">
+              <FiInfo className="exam-banner__icon" aria-hidden="true" />
+              <div className="exam-banner__text">Qurilmangiz to&apos;liq ekranni qo&apos;llab-quvvatlamaydi — talab qo&apos;llanmaydi.</div>
+            </div>
+          )}
+
           {tabSwitches > 0 ? (
             <div className="exam-banner exam-banner--warning" role="status">
               <FiEye className="exam-banner__icon" aria-hidden="true" />
               <div className="exam-banner__text">
-                Boshqa oynaga o&apos;tish qayd etildi: <strong>{tabSwitches} marta</strong>. O&apos;qituvchi buni ko&apos;radi.
+                {fsEnforced ? "Boshqa oynaga o'tish yoki to'liq ekrandan chiqish" : "Boshqa oynaga o'tish"} qayd etildi: <strong>{tabSwitches} marta</strong>. O&apos;qituvchi buni ko&apos;radi.
               </div>
             </div>
           ) : (
             !infoDismissed && (
               <div className="exam-banner exam-banner--info">
                 <FiInfo className="exam-banner__icon" aria-hidden="true" />
-                <div className="exam-banner__text">Diqqat: test davomida boshqa oynaga yoki ilovaga o&apos;tish qayd etiladi.</div>
+                <div className="exam-banner__text">
+                  Diqqat: test davomida boshqa oynaga yoki ilovaga o&apos;tish{fsEnforced ? " hamda to'liq ekrandan chiqish" : ''} qayd etiladi.
+                </div>
                 <Button variant="ghost" size="sm" icon={<FiX aria-hidden="true" />} onClick={() => setInfoDismissed(true)} aria-label="Ogohlantirishni yopish" />
               </div>
             )
@@ -450,12 +497,17 @@ export default function ExamSession({ testId, session }) {
         title="Testdan chiqmoqchimisiz?"
         confirmLabel="Chiqish"
         cancelLabel="Testda qolish"
-        onConfirm={async () => guard.confirmLeave()}
+        onConfirm={async () => {
+          leavingRef.current = true; // chiqishdagi to'liq ekrandan chiqish hisoblanmasin
+          guard.confirmLeave();
+        }}
         onCancel={guard.stay}
       >
         <p>Test davom etmoqda. Chiqsangiz ham vaqt ketaveradi va tugagach javoblaringiz avtomatik topshiriladi.</p>
         <p>Qaytib kelsangiz, testni davom ettirishingiz mumkin.</p>
       </ConfirmModal>
+
+      {fsMissing && <FullscreenOverlay left={fsLeft} switches={tabSwitches} denied={fsDenied} onEnter={enterFullscreen} />}
 
       {phase === 'expired' && !finished && (
         <ExpiredOverlay error={submitError} onRetry={retrySubmitNow} unsaved={autosave.unsaved} />

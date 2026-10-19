@@ -128,6 +128,7 @@ describe('TestForm: yaratish', () => {
       show_results: 'detailed',
       shuffle_questions: false,
       shuffle_choices: true,
+      require_fullscreen: false,
     });
     expect(await screen.findByText('"Yangi test" testi yaratildi')).toBeInTheDocument();
   });
@@ -319,6 +320,75 @@ describe('TestForm: tahrirlash va qulflar', () => {
     renderForm({ test: { ...TEST, subject: 99, subject_name: 'Astronomiya' } });
     expect(await screen.findByRole('option', { name: 'Astronomiya' })).toBeInTheDocument();
     expect(screen.getByLabelText(/^Fan/)).toHaveValue('99');
+  });
+});
+
+describe('TestForm: to‘liq ekran rejimi', () => {
+  const HINT = /O'quvchi test davomida to'liq ekrandan chiqsa, bu tab almashtirish kabi qayd etiladi va u davom etish uchun qaytishi kerak\. Ba'zi qurilmalarda \(masalan iPhone\) brauzer to'liq ekranni qo'llab-quvvatlamaydi — u yerda talab qo'llanmaydi\./;
+  const sw = () => screen.getByRole('switch', { name: "To'liq ekranda yechish talab qilinadi" });
+
+  it('yaratish: default o‘chiq, hint matni aniq; yoqilsa payload require_fullscreen=true', async () => {
+    const user = userEvent.setup();
+    testsApi.createTest.mockResolvedValue({ id: 5, title: 'Yangi test' });
+    renderForm({ onSaved: vi.fn() });
+    expect(sw()).not.toBeChecked();
+    expect(sw()).toBeEnabled();
+    expect(sw()).toHaveAccessibleDescription(HINT);
+    await fillValid(user);
+    await user.click(sw());
+    expect(sw()).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Testni yaratish' }));
+    await waitFor(() => expect(testsApi.createTest).toHaveBeenCalled());
+    expect(testsApi.createTest.mock.calls[0][0]).toMatchObject({ require_fullscreen: true });
+  });
+
+  it('o‘chiq holatda payload require_fullscreen=false', async () => {
+    const user = userEvent.setup();
+    testsApi.createTest.mockResolvedValue({ id: 5, title: 'Yangi test' });
+    renderForm({ onSaved: vi.fn() });
+    await fillValid(user);
+    await user.click(screen.getByRole('button', { name: 'Testni yaratish' }));
+    await waitFor(() => expect(testsApi.createTest).toHaveBeenCalled());
+    expect(testsApi.createTest.mock.calls[0][0].require_fullscreen).toBe(false);
+  });
+
+  it('draft tahrirlash: serverdagi qiymat bilan to‘ldiriladi va PUT ga yuboriladi', async () => {
+    const user = userEvent.setup();
+    testsApi.updateTest.mockResolvedValue({ ...TEST, require_fullscreen: true });
+    renderForm({ test: { ...TEST, require_fullscreen: true }, onSaved: vi.fn() });
+    await screen.findByRole('option', { name: 'Fizika' });
+    expect(sw()).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Saqlash' }));
+    await waitFor(() => expect(testsApi.updateTest).toHaveBeenCalled());
+    expect(testsApi.updateTest.mock.calls[0][1]).toMatchObject({ require_fullscreen: true });
+  });
+
+  it('active va completed: qulflangan + sabab matni (qiymat o‘zgarmagan holda yuboriladi)', async () => {
+    const user = userEvent.setup();
+    testsApi.updateTest.mockResolvedValue({ ...TEST, status: 'active', require_fullscreen: true });
+    const { unmount } = renderForm({ test: { ...TEST, status: 'active', require_fullscreen: true }, onSaved: vi.fn() });
+    await screen.findByRole('option', { name: 'Fizika' });
+    expect(sw()).toBeDisabled();
+    expect(sw()).toBeChecked();
+    expect(sw()).toHaveAccessibleDescription(/Test faol: bu sozlamani o'zgartirib bo'lmaydi/);
+    await user.click(screen.getByRole('button', { name: 'Saqlash' }));
+    await waitFor(() => expect(testsApi.updateTest).toHaveBeenCalled());
+    expect(testsApi.updateTest.mock.calls[0][1]).toMatchObject({ require_fullscreen: true });
+    unmount();
+
+    renderForm({ test: { ...TEST, status: 'completed', require_fullscreen: false } });
+    await screen.findByRole('option', { name: 'Fizika' });
+    expect(sw()).toBeDisabled();
+    expect(sw()).toHaveAccessibleDescription(/Yakunlangan testni tahrirlab bo'lmaydi/);
+  });
+
+  it('backend require_fullscreen xatosi forma tepasida banner (role=alert) da ko‘rsatiladi', async () => {
+    const user = userEvent.setup();
+    testsApi.updateTest.mockRejectedValue(apiError(400, { require_fullscreen: ["Faol testda bu maydonni o'zgartirib bo'lmaydi."] }));
+    renderForm({ test: { ...TEST, status: 'active' }, onSaved: vi.fn() });
+    await screen.findByRole('option', { name: 'Fizika' });
+    await user.click(screen.getByRole('button', { name: 'Saqlash' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("Faol testda bu maydonni o'zgartirib bo'lmaydi.");
   });
 });
 

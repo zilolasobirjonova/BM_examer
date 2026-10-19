@@ -297,6 +297,23 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
           </div>
         </section>
 
+        <section className="card test-form__section" aria-labelledby="tf-fullscreen">
+          <h2 id="tf-fullscreen">To&apos;liq ekran rejimi</h2>
+          <div className="test-form__switches">
+            <Switch
+              label="To'liq ekranda yechish talab qilinadi"
+              hint={
+                lockedBy('requireFullscreen')
+                  ? lockHint
+                  : "O'quvchi test davomida to'liq ekrandan chiqsa, bu tab almashtirish kabi qayd etiladi va u davom etish uchun qaytishi kerak. Ba'zi qurilmalarda (masalan iPhone) brauzer to'liq ekranni qo'llab-quvvatlamaydi — u yerda talab qo'llanmaydi."
+              }
+              checked={values.requireFullscreen}
+              onChange={set('requireFullscreen')}
+              disabled={lockedBy('requireFullscreen')}
+            />
+          </div>
+        </section>
+
         <div className="test-form__actions">
           {!isEdit && (
             <Link to={cancelTo} className="btn btn--secondary btn--md">

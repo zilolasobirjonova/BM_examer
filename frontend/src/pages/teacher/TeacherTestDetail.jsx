@@ -29,6 +29,11 @@ function TestSummary({ test }) {
       <li>{test.duration_minutes} daqiqa</li>
       <li>{test.questions_count ?? 0} ta savol</li>
       <li>{test.max_attempts === 0 ? 'Cheksiz urinish' : `${test.max_attempts} ta urinish`}</li>
+      {test.require_fullscreen && (
+        <li>
+          <Badge variant="info">To&apos;liq ekran</Badge>
+        </li>
+      )}
     </ul>
   );
 }

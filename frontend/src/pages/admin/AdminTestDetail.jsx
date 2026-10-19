@@ -44,6 +44,7 @@ function Settings({ test }) {
     ['Urinishlar chegarasi', test.max_attempts === 0 ? 'Cheksiz' : test.max_attempts],
     ['Savollar aralashtiriladi', test.shuffle_questions ? 'Ha' : "Yo'q"],
     ['Variantlar aralashtiriladi', test.shuffle_choices ? 'Ha' : "Yo'q"],
+    ["To'liq ekran talab qilinadi", test.require_fullscreen ? 'Ha' : "Yo'q"],
     ['Natijani ko\'rsatish', label(SHOW_RESULTS_LABELS, test.show_results)],
     ['Yaratilgan', formatDate(test.created_at, { withTime: true })],
   ];

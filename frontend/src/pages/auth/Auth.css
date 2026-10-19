@@ -144,3 +144,11 @@
   color: var(--text);
   font-size: 0.9rem;
 }
+
+/* Global oflayn banner: markazlashgan kartani siljitmaydi, tepada yopishadi */
+.auth-page > .net-slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}

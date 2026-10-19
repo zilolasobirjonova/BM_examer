@@ -402,3 +402,13 @@
   background: color-mix(in srgb, var(--primary) 14%, var(--surface-solid));
   border-color: var(--primary-text);
 }
+
+.test-card .test-card__flag {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 0.88rem;
+}

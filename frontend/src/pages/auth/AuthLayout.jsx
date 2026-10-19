@@ -1,11 +1,13 @@
 import Logo from '../../components/layout/Logo';
 import ThemeToggle from '../../components/layout/ThemeToggle';
+import OfflineBanner from '../../components/common/OfflineBanner';
 import './Auth.css';
 
 /** Login/Register uchun markazlashgan glass-karta. */
 export default function AuthLayout({ title, subtitle, children, footer }) {
   return (
     <div className="auth-page">
+      <OfflineBanner />
       <div className="auth-page__theme">
         <ThemeToggle />
       </div>

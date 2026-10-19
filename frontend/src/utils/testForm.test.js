@@ -48,6 +48,13 @@ describe('validateTestForm (backend qoidalari)', () => {
 });
 
 describe('payload va forma almashtirish', () => {
+  it('require_fullscreen: testToForm va payload (default false, bor bo‘lsa true)', () => {
+    expect(testToForm({ title: 'T', subject: 1, duration_minutes: 10, max_attempts: 1 }).requireFullscreen).toBe(false);
+    expect(testToForm({ title: 'T', subject: 1, duration_minutes: 10, max_attempts: 1, require_fullscreen: true }).requireFullscreen).toBe(true);
+    expect(formToPayload(valid({ requireFullscreen: true })).require_fullscreen).toBe(true);
+    expect(formToPayload(valid({})).require_fullscreen).toBe(false);
+  });
+
   it('payload backend nomlari bilan', () => {
     expect(formToPayload(valid({ title: '  Test  ', description: ' izoh ', duration: '45', attemptsMode: 'unlimited', showResults: 'detailed', shuffleChoices: true }))).toEqual({
       title: 'Test',
@@ -59,6 +66,7 @@ describe('payload va forma almashtirish', () => {
       show_results: 'detailed',
       shuffle_questions: false,
       shuffle_choices: true,
+      require_fullscreen: false,
     });
   });
 
@@ -82,6 +90,12 @@ describe('payload va forma almashtirish', () => {
 });
 
 describe('lockedFields', () => {
+  it('require_fullscreen: active va completed da qulflangan, draft da ochiq; default false', () => {
+    expect(EMPTY_TEST_FORM.requireFullscreen).toBe(false);
+    expect(lockedFields('draft').has('requireFullscreen')).toBe(false);
+    expect(lockedFields('active').has('requireFullscreen')).toBe(true);
+    expect(lockedFields('completed').has('requireFullscreen')).toBe(true);
+  });
   it('draft: hech narsa qulflanmagan', () => {
     expect(lockedFields('draft').size).toBe(0);
   });

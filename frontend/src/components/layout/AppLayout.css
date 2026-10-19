@@ -49,3 +49,10 @@
     animation: none;
   }
 }
+
+/* Global oflayn banner: Navbar tagida, skroll paytida ham ko'rinib turadi */
+.app-main > .net-slot {
+  position: sticky;
+  top: var(--navbar-h);
+  z-index: 40;
+}

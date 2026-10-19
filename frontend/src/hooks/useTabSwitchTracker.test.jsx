@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import useTabSwitchTracker from './useTabSwitchTracker';
+import { mockFullscreen } from '../test/fullscreenMock';
 
 let visibility = 'visible';
 let hasFocus = true;
@@ -95,6 +96,78 @@ describe('useTabSwitchTracker', () => {
     const { unmount } = renderHook(() => useTabSwitchTracker({ active: true, onSwitch }));
     unmount();
     hide();
+    expect(onSwitch).not.toHaveBeenCalled();
+  });
+});
+
+describe('useTabSwitchTracker: to‘liq ekrandan chiqish (fullscreen=true)', () => {
+  let fsm;
+  beforeEach(() => {
+    fsm = mockFullscreen({ startActive: true });
+  });
+  afterEach(() => fsm.restore());
+
+  it('to‘liq ekrandan chiqish BITTA hisob; kirish sanalmaydi', () => {
+    const onSwitch = vi.fn();
+    renderHook(() => useTabSwitchTracker({ active: true, onSwitch, fullscreen: true }));
+    fsm.leave();
+    expect(onSwitch).toHaveBeenCalledTimes(1);
+    fsm.enter();
+    expect(onSwitch).toHaveBeenCalledTimes(1);
+  });
+
+  it('har yangi chiqish (throttle’dan keyin) alohida hisoblanadi: chiqdi-qaytdi-chiqdi = 2', () => {
+    const onSwitch = vi.fn();
+    renderHook(() => useTabSwitchTracker({ active: true, onSwitch, fullscreen: true }));
+    fsm.leave();
+    fsm.enter();
+    vi.advanceTimersByTime(2000);
+    fsm.leave();
+    expect(onSwitch).toHaveBeenCalledTimes(2);
+  });
+
+  it('brauzer tab almashtirganda to‘liq ekrandan ham chiqarsa (visibility + blur + fullscreenchange) = BITTA hisob', () => {
+    const onSwitch = vi.fn();
+    renderHook(() => useTabSwitchTracker({ active: true, onSwitch, fullscreen: true }));
+    hide();
+    fsm.leave();
+    expect(onSwitch).toHaveBeenCalledTimes(1);
+  });
+
+  it('teskari tartib: avval fullscreenchange, keyin blur/visibility = BITTA hisob', () => {
+    const onSwitch = vi.fn();
+    renderHook(() => useTabSwitchTracker({ active: true, onSwitch, fullscreen: true }));
+    fsm.leave();
+    hide();
+    expect(onSwitch).toHaveBeenCalledTimes(1);
+  });
+
+  it('Esc bilan chiqish (blur yo‘q) sanaladi, keyin qaytib kirib, keyinroq haqiqiy tab almashtirish alohida sanaladi', () => {
+    const onSwitch = vi.fn();
+    renderHook(() => useTabSwitchTracker({ active: true, onSwitch, fullscreen: true }));
+    fsm.leave();
+    fsm.enter();
+    vi.advanceTimersByTime(2000);
+    hide();
+    expect(onSwitch).toHaveBeenCalledTimes(2);
+  });
+
+  it('fullscreen=false: to‘liq ekrandan chiqish sanalmaydi (ixtiyoriy to‘liq ekran)', () => {
+    const onSwitch = vi.fn();
+    renderHook(() => useTabSwitchTracker({ active: true, onSwitch }));
+    fsm.leave();
+    expect(onSwitch).not.toHaveBeenCalled();
+  });
+
+  it('active=false yoki unmount: sanalmaydi', () => {
+    const onSwitch = vi.fn();
+    const { rerender, unmount } = renderHook(({ active }) => useTabSwitchTracker({ active, onSwitch, fullscreen: true }), { initialProps: { active: false } });
+    fsm.leave();
+    expect(onSwitch).not.toHaveBeenCalled();
+    fsm.enter();
+    rerender({ active: true });
+    unmount();
+    fsm.leave();
     expect(onSwitch).not.toHaveBeenCalled();
   });
 });

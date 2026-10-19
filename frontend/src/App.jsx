@@ -2,6 +2,8 @@ import { Suspense, lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import AppLayout from './components/layout/AppLayout';
+import ErrorBoundary from './components/common/ErrorBoundary';
+import { NotificationsProvider } from './context/NotificationsContext';
 import ProtectedRoute from './components/routing/ProtectedRoute';
 import PublicOnlyRoute from './components/routing/PublicOnlyRoute';
 import RoleRoute from './components/routing/RoleRoute';
@@ -35,12 +37,13 @@ const StudentResults = lazy(() => import('./pages/student/StudentResults'));
 const StudentLeaderboard = lazy(() => import('./pages/student/StudentLeaderboard'));
 const TakeTest = lazy(() => import('./pages/student/take/TakeTest'));
 const Profile = lazy(() => import('./pages/Profile'));
+const Notifications = lazy(() => import('./pages/Notifications'));
 
 export default function App() {
   const { isDark } = useTheme();
 
   return (
-    <>
+    <NotificationsProvider>
       <Routes>
         <Route element={<PublicOnlyRoute />}>
           <Route path="/login" element={<Login />} />
@@ -53,9 +56,12 @@ export default function App() {
             <Route
               path="student/take/:id"
               element={
-                <Suspense fallback={<Loader fullscreen label="Test yuklanmoqda…" />}>
-                  <TakeTest />
-                </Suspense>
+                // Imtihon: chegara javoblarni YO'QOTMAYDI (autosave navbati va mahalliy nusxa komponentdan tashqarida saqlanadi).
+                <ErrorBoundary variant="exam">
+                  <Suspense fallback={<Loader fullscreen label="Test yuklanmoqda…" />}>
+                    <TakeTest />
+                  </Suspense>
+                </ErrorBoundary>
               }
             />
           </Route>
@@ -74,6 +80,7 @@ export default function App() {
             </Route>
 
             <Route path="profile" element={<Profile />} />
+            <Route path="notifications" element={<Notifications />} />
 
             <Route element={<RoleRoute roles={[ROLES.TEACHER]} />}>
               <Route path="teacher">
@@ -115,6 +122,6 @@ export default function App() {
           },
         }}
       />
-    </>
+    </NotificationsProvider>
   );
 }
