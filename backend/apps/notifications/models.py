@@ -16,6 +16,8 @@ class Notification(models.Model):
         TEACHER_REQUEST_APPROVED = 'teacher_request_approved', 'Teacher request approved'
         TEACHER_REQUEST_REJECTED = 'teacher_request_rejected', 'Teacher request rejected'
         ANSWERS_REVEALED = 'answers_revealed', 'Answers revealed'
+        TEST_ASSIGNED = 'test_assigned', 'Test assigned'
+        CLASS_ADDED = 'class_added', 'Added to class'
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notifications'

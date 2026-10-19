@@ -143,7 +143,7 @@ yoki rolini tushirish `409 last_admin`. Admin o'zini o'chira olmaydi (`cannot_de
 ## Bildirishnomalar (`apps/notifications`)
 
 - Model `Notification`: `user` (FK, CASCADE), `kind` (`teacher_request_approved` | `teacher_request_rejected` |
-  `answers_revealed`), `title` (<=200), `body` (<=500, bo'sh mumkin), `link` (<=200; faqat `/` bilan boshlanuvchi
+  `answers_revealed` | `test_assigned` | `class_added`), `title` (<=200), `body` (<=500, bo'sh mumkin), `link` (<=200; faqat `/` bilan boshlanuvchi
   ichki yo'l, `http://...`, `//...` rad etiladi), `is_read`, `created_at`. Tartib: yangisi birinchi.
   Indeks `(user, is_read, -created_at)` — `unread-count` bitta indeksli COUNT.
 - API (faqat autentifikatsiyalangan, faqat O'Z bildirishnomalari; boshqasiniki 404): `GET /api/notifications/`
@@ -158,6 +158,51 @@ yoki rolini tushirish `409 last_admin`. Admin o'zini o'chira olmaydi (`cannot_de
   foydalanuvchilar uchun indeksli COUNT, 200 dan oshsa eng eskilari o'chadi.
 - Bildirishnoma xatosi asosiy amalni (tasdiqlash, `complete`) yiqitmaydi: savepoint ichida bajariladi, xato log'ga
   yoziladi (`apps.notifications.services`).
+
+## Sinflar va tayinlash (`apps/classes`)
+
+**Modellar.** `SchoolClass` (name <=100, owner=teacher/admin, description <=300; nom egasi doirasida katta-kichik
+harfsiz unikal -> `400 name already_taken`), `ClassMembership` (unique sinf+o'quvchi; faqat `role=student`).
+`Test.access` (`code` | `classes`, default `code`) va `Test.assigned_classes` (M2M, `related_name='tests'`).
+
+**Qaror: explicit `access`.** Ko'rinish "sinflar ro'yxati bo'shmi?" dan emas, `access` maydonidan kelib chiqadi:
+sinf o'chirilsa/ajratilsa `classes` test tasodifan hammaga ochilib qolmaydi. `access='classes'` da kamida 1 sinf
+shart (`400 assigned_classes`); `access='code'` da sinf yuborilsa `400`, faqat `access` o'zgartirilsa eski tayinlashlar
+uziladi. Teacher faqat O'Z sinflarini tayinlaydi (admin — test egasining sinflarini); begona va mavjud bo'lmagan id
+uchun BIR XIL xabar ("Bu sinf sizga tegishli emas.").
+`draft` va `active` testda `access`/`assigned_classes` o'zgartirish mumkin (active da ikkala yo'nalish ham);
+`completed` da `400` (PATCH) / `409 test_completed` (`/assign/`). Faollashtirishda `classes` testda sinf bo'lmasa
+`400 no_assigned_classes`.
+
+**API** (hammasi autentifikatsiyalangan; xatolar `{detail, code}`):
+- `GET/POST /api/classes/`, `GET/PUT/PATCH/DELETE /api/classes/{id}/` — teacher o'zinikini, admin hammasini
+  (`?owner=`); begona sinf 404. `?search=`, `?ordering=name|created_at|students_count`. Student: faqat a'zo sinflari
+  (`id, name, owner_name, students_count`), yozish 403.
+- `DELETE` sinf: tugallanmagan (draft/active) `classes` testning YAGONA sinfi bo'lsa `409 class_in_use`; aks holda 204.
+  (Django admin orqali o'chirish bu himoyani aylanib o'tadi.)
+- `GET /api/classes/{id}/students/` (`?search=`, `?ordering=joined_at|username`), `POST` `{usernames?, student_ids?}`
+  (<=500 jami) -> `{added, already_members, not_found, not_found_ids, not_students}` (qisman natija, atomik);
+  `DELETE /api/classes/{id}/students/{student_id}/` (204/404); `POST .../students/remove/` `{student_ids}` -> `{removed}`.
+- `POST /api/tests/{id}/assign/` `{access, class_ids?}` -> test obyekti (serializer bilan bir xil validatsiya).
+- Test obyektida: `access`, `assigned_classes` (id'lar), `assigned_classes_info` (`[{id,name}]`) — faqat staff;
+  student faqat `access` va `is_class_test`. `GET /api/tests/?access=classes|code`.
+
+**Student ko'rinishi.** Test studentga ko'rinadi <=> `active` VA (`access='code'` YOKI shu testga tayinlangan sinf
+a'zosi): ro'yxat, detail, `by-code` (ruxsatsiz: 404), `start` (404). Sinfdan chiqarilgan o'quvchining OCHIQ urinishi
+(vaqti o'tmagan) `save-answer`/`submit`/resume (`start`) bilan davom etadi; yangi urinish boshlab bo'lmaydi.
+
+**Natijalar.** `GET /api/results/test/{id}/?class=<id>` va `/export/?class=` natija va `summary`ni sinf a'zolariga
+cheklaydi; begona/mavjud bo'lmagan/noto'g'ri sinf `400 invalid_class`. `rank` BUTUN reyting bo'yicha qoladi.
+Javobda `by_class` (`class_id, name, students, attempts, avg_percentage, max_percentage`; faqat urinishi borlar,
+filtrga bog'liq emas), `/results/stats/` da `per_class` (`id, name, students, attempts, avg_percentage`; oxirgi 50).
+Eksportda "Sinf" ustuni (faqat so'rovchining sinflari, vergul bilan). Studentga sinf ma'lumoti hech qayerda ochilmaydi.
+
+**Bildirishnomalar** (`safe_notify_many`, bulk, dublikatsiz — (user, kind, link) bo'yicha):
+`test_assigned` "Yangi test: «<nom>»" (body "Sinf: A, B. Davomiyligi: N daqiqa.", link `/student/tests/<id>`) —
+test faollashganda, faol testga sinf qo'shilganda (faqat yangi sinflar) va sinfga o'quvchi qo'shilganda (har faol test
+uchun, <=10); `class_added` "Siz «<sinf>» sinfiga qo'shildingiz" (body "O'qituvchi: <ism>", link `/student`).
+
+`DELETE /api/users/{id}/`: sinf egasi `409 user_has_data`; o'quvchi o'chirilsa a'zoliklari ketadi.
 
 ## Fanlar (subjects)
 

@@ -208,9 +208,12 @@ class UserViewSet(
             if user.role == User.Role.ADMIN and user.is_active and not _other_active_admins(user):
                 raise _last_admin_error()
             # CASCADE testlar, savol banklari va natijalarni yo'qotadi -> ma'lumoti bor foydalanuvchi o'chirilmaydi
-            if user.created_tests.exists() or user.attempts.exists() or user.question_banks.exists():
+            if (
+                user.created_tests.exists() or user.attempts.exists() or user.question_banks.exists()
+                or user.owned_classes.exists()
+            ):
                 raise ApiError(
-                    "Bu foydalanuvchining testlari, savol banklari yoki natijalari bor, o'chirib bo'lmaydi. "
+                    "Bu foydalanuvchining testlari, savol banklari, sinflari yoki natijalari bor, o'chirib bo'lmaydi. "
                     "Uni nofaol qiling (is_active=false).", 'user_has_data', status=409,
                 )
             user.delete()

@@ -2,8 +2,10 @@ from django.db import transaction
 from django.db.models import Max
 from rest_framework import serializers
 
+from apps.accounts.permissions import is_admin, is_teacher
 from apps.accounts.validators import validate_image_file
 
+from . import assignment
 from .models import Choice, Question, Test
 
 MAX_CHOICES = 6
@@ -16,6 +18,15 @@ LOCKED_WHEN_NOT_DRAFT = (
 )
 
 
+class ClassIdsField(serializers.ListField):
+    """Yoziladigan sinf id'lari ro'yxati; o'qishda prefetch qilingan `assigned_classes` dan id'lar."""
+
+    def get_attribute(self, instance):
+        if not self.parent._is_staff():  # o'quvchi uchun so'rov ham yuborilmaydi (N+1 yo'q, ma'lumot oshkor emas)
+            raise serializers.SkipField()
+        return [c.pk for c in instance.assigned_classes.all()]
+
+
 class TestSerializer(serializers.ModelSerializer):
     subject_name = serializers.CharField(source='subject.name', read_only=True)
     created_by_name = serializers.CharField(source='created_by.username', read_only=True)
@@ -24,6 +35,14 @@ class TestSerializer(serializers.ModelSerializer):
     attempts_count = serializers.IntegerField(read_only=True)  # faqat teacher/admin uchun (tugallangan urinishlar)
     duration_minutes = serializers.IntegerField(min_value=1, max_value=600)
     max_attempts = serializers.IntegerField(min_value=0, max_value=100, required=False)
+    # Sinflarga tayinlash. Staff: assigned_classes (id'lar, yoziladigan) + assigned_classes_info; o'quvchiga faqat
+    # access va is_class_test ko'rsatiladi (sinf nomlari/id'lari oshkor bo'lmaydi).
+    assigned_classes = ClassIdsField(
+        child=serializers.IntegerField(min_value=1, max_value=10**18), required=False,
+        max_length=assignment.MAX_CLASSES,
+    )
+    assigned_classes_info = serializers.SerializerMethodField()
+    is_class_test = serializers.SerializerMethodField()
 
     class Meta:
         model = Test
@@ -32,7 +51,8 @@ class TestSerializer(serializers.ModelSerializer):
             'test_code', 'duration_minutes', 'difficulty', 'status', 'shuffle_questions',
             'shuffle_choices', 'max_attempts', 'show_results', 'require_fullscreen', 'questions_count',
             'my_attempts_count',
-            'attempts_count', 'created_at', 'updated_at',
+            'attempts_count', 'access', 'assigned_classes', 'assigned_classes_info', 'is_class_test',
+            'created_at', 'updated_at',
         ]
         # status faqat activate/complete orqali o'zgaradi
         read_only_fields = ['id', 'test_code', 'status', 'created_by', 'created_at', 'updated_at']
@@ -53,7 +73,53 @@ class TestSerializer(serializers.ModelSerializer):
             }
             if changed:
                 raise serializers.ValidationError(changed)
+        # access/assigned_classes (draft va active testda o'zgartirish mumkin) — yagona validatsiya
+        class_ids = attrs.pop('assigned_classes', None)
+        if inst is None or 'access' in attrs or class_ids is not None:
+            owner = inst.created_by if inst is not None else self.context['request'].user
+            current = [c.pk for c in inst.assigned_classes.all()] if inst is not None else []
+            access, classes = assignment.resolve_assignment(
+                owner, inst.access if inst is not None else Test.Access.CODE, current,
+                attrs.get('access'), class_ids,
+            )
+            attrs['access'] = access
+            attrs['_classes'] = classes
         return attrs
+
+    def _is_staff(self):
+        user = getattr(self.context.get('request'), 'user', None)
+        return is_admin(user) or is_teacher(user)
+
+    def get_assigned_classes_info(self, obj):
+        if not self._is_staff():
+            return None
+        return [{'id': c.pk, 'name': c.name} for c in obj.assigned_classes.all()]
+
+    def get_is_class_test(self, obj):
+        return obj.access == Test.Access.CLASSES
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if not self._is_staff():  # o'quvchi sinf id/nomlarini ko'rmaydi
+            data.pop('assigned_classes', None)
+            data.pop('assigned_classes_info', None)
+        return data
+
+    @transaction.atomic
+    def create(self, validated_data):
+        classes = validated_data.pop('_classes', [])
+        test = super().create(validated_data)
+        if classes:
+            test.assigned_classes.set(classes)
+        return test
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        classes = validated_data.pop('_classes', None)
+        test = super().update(instance, validated_data)
+        if classes is not None:
+            assignment.notify_if_active(test, assignment.sync_classes(test, classes))
+        return test
 
 
 class ChoiceSerializer(serializers.ModelSerializer):

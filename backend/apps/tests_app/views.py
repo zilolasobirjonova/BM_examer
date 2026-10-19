@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Count, F, Q
+from django.db.models import Count, Exists, F, OuterRef, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -16,9 +16,12 @@ from rest_framework.views import APIView
 from apps.accounts.exceptions import ApiError
 from apps.accounts.pagination import QuestionPagination
 from apps.accounts.permissions import IsAdminOrTeacher, IsStudent, is_admin, is_teacher
+from apps.classes.models import ClassMembership
+from apps.classes.services import notify_test_assigned
 from apps.results import services
 from apps.results.models import TestAttempt
 
+from . import assignment
 from .models import Question, Test
 from .serializers import QuestionImageSerializer, QuestionSerializer, TestSerializer
 from .utils import (
@@ -49,6 +52,12 @@ def owned_tests(user):
     return Test.objects.none()
 
 
+def student_visible_q(user):
+    """O'quvchi uchun ko'rinish sharti: access='code' YOKI o'quvchi tayinlangan sinflardan birining a'zosi."""
+    member = ClassMembership.objects.filter(student=user, school_class__tests=OuterRef('pk'))
+    return Q(access=Test.Access.CODE) | Q(Exists(member))
+
+
 def ensure_draft(test):
     if test.status != Test.Status.DRAFT:
         raise ApiError(
@@ -65,6 +74,14 @@ class SaveAnswerSerializer(drf_serializers.Serializer):
     )
 
 
+class AssignSerializer(drf_serializers.Serializer):
+    access = drf_serializers.ChoiceField(choices=Test.Access.choices)
+    class_ids = drf_serializers.ListField(
+        child=drf_serializers.IntegerField(min_value=1, max_value=10**18), required=False,
+        max_length=assignment.MAX_CLASSES,
+    )
+
+
 class SubmitSerializer(drf_serializers.Serializer):
     answers = SaveAnswerSerializer(many=True, required=False)
     tab_switches = drf_serializers.IntegerField(min_value=0, required=False)
@@ -74,13 +91,13 @@ class TestViewSet(viewsets.ModelViewSet):
     serializer_class = TestSerializer
     # Faqat raqamli pk (18 xonagacha): /tests/abc/start/ va juda katta sonlar router darajasida 404 beradi
     lookup_value_regex = r'\d{1,18}'
-    filterset_fields = ['status', 'subject', 'difficulty']
+    filterset_fields = ['status', 'subject', 'difficulty', 'access']
     search_fields = ['title', 'test_code']
     ordering_fields = ['created_at', 'updated_at', 'title', 'duration_minutes']
     ordering = ['-created_at']
 
     STUDENT_ACTIONS = ('start', 'submit', 'save_answer', 'tab_switch')
-    TEACHER_ACTIONS = ('create', 'update', 'partial_update', 'destroy', 'activate', 'complete')
+    TEACHER_ACTIONS = ('create', 'update', 'partial_update', 'destroy', 'activate', 'complete', 'assign')
 
     def get_permissions(self):
         if self.action in self.STUDENT_ACTIONS:
@@ -99,11 +116,18 @@ class TestViewSet(viewsets.ModelViewSet):
             attempts_count=Count('attempts', filter=Q(attempts__is_completed=True), distinct=True)
         )
         if is_admin(user):
-            return staff_qs
+            return staff_qs.prefetch_related('assigned_classes')
         if is_teacher(user):
-            return staff_qs.filter(created_by=user)
-        # student: faqat faol testlar (draft/completed ko'rinmaydi)
-        return qs.filter(status=Test.Status.ACTIVE).annotate(
+            return staff_qs.filter(created_by=user).prefetch_related('assigned_classes')
+        # student: faqat faol VA ko'rinadigan (kod bilan ochiq yoki o'z sinfiga tayinlangan) testlar
+        visible = Q(status=Test.Status.ACTIVE) & student_visible_q(user)
+        if self.action == 'start':
+            # Ochiq urinishi bor o'quvchi sinfdan chiqarilgan bo'lsa ham testni topadi (davom ettirish uchun)
+            visible = Q(status=Test.Status.ACTIVE) & (
+                student_visible_q(user)
+                | Q(Exists(TestAttempt.objects.filter(test=OuterRef('pk'), student=user, is_completed=False)))
+            )
+        return qs.filter(visible).annotate(
             my_attempts_count=Count(
                 'attempts', filter=Q(attempts__student=user, attempts__is_completed=True), distinct=True
             )
@@ -141,11 +165,21 @@ class TestViewSet(viewsets.ModelViewSet):
                 )
             if needs_questions and not test.questions.exists():
                 raise ApiError('Savolsiz testni aktivlashtirib bo\'lmaydi.', 'no_questions')
+            if (
+                to_status == Test.Status.ACTIVE and test.access == Test.Access.CLASSES
+                and not test.assigned_classes.exists()
+            ):
+                raise ApiError(
+                    "Sinflarga ochiq testda sinf tanlanmagan: avval sinf tayinlang yoki kod bilan oching.",
+                    'no_assigned_classes',
+                )
             changed = Test.objects.filter(pk=test.pk, status=from_status).update(
                 status=to_status, updated_at=timezone.now()
             )
             if not changed:  # parallel so'rov oldin o'tkazib bo'ldi
                 raise ApiError('Test holati allaqachon o\'zgargan.', 'invalid_transition', status=409)
+            if to_status == Test.Status.ACTIVE and test.access == Test.Access.CLASSES:
+                notify_test_assigned(test, test.assigned_classes.all())
             if to_status == Test.Status.COMPLETED:
                 closed = services.close_open_attempts(test)
                 services.notify_students_test_completed(test)
@@ -163,6 +197,19 @@ class TestViewSet(viewsets.ModelViewSet):
     def complete(self, request, pk=None):
         return self._transition(request, Test.Status.ACTIVE, Test.Status.COMPLETED)
 
+    @action(detail=True, methods=['post'])
+    def assign(self, request, pk=None):
+        """POST {"access": "classes"|"code", "class_ids": [...]} — draft/active testda; completed -> 409."""
+        with transaction.atomic():
+            test = self.get_object()
+            if test.status == Test.Status.COMPLETED:
+                raise ApiError("Yakunlangan testni tahrirlab bo'lmaydi.", 'test_completed', status=409)
+            ser = AssignSerializer(data=request.data)
+            ser.is_valid(raise_exception=True)
+            assignment.assign(test, ser.validated_data['access'], ser.validated_data.get('class_ids'))
+        test = self.get_queryset().get(pk=test.pk)
+        return Response(self.get_serializer(test).data)
+
     @action(detail=False, methods=['get'], url_path=r'by-code/(?P<code>[^/.]+)')
     def by_code(self, request, code=None):
         test = get_object_or_404(self.get_queryset(), test_code__iexact=code)
@@ -173,6 +220,11 @@ class TestViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'])
     def start(self, request, pk=None):
         test = self.get_object()  # student uchun faqat active testlar
+        if not Test.objects.filter(student_visible_q(request.user), pk=test.pk).exists():
+            # Sinfdan chiqarilgan: faqat tugamagan ochiq urinishni davom ettirish mumkin, yangisini boshlab bo'lmaydi
+            open_att = TestAttempt.objects.filter(test=test, student=request.user, is_completed=False).first()
+            if open_att is None or not services.within_grace(open_att):
+                raise Http404
         attempt, created = services.start_attempt(test, request.user)
         attempt.test = test
         data = services.attempt_state(attempt, request, created=created)

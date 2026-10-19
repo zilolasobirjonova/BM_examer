@@ -21,6 +21,7 @@ from rest_framework.views import APIView
 from apps.accounts.exceptions import ApiError
 from apps.accounts.pagination import StandardPagination
 from apps.accounts.permissions import IsAdminOrTeacher, IsStudent, is_admin, is_teacher
+from apps.classes.models import ClassMembership, SchoolClass
 from apps.tests_app.models import Question, Test
 from apps.tests_app.views import IgnoreFormatNegotiation, owned_tests
 
@@ -46,6 +47,43 @@ def test_max_score(test):
 def ranked(test):
     """Reyting tartibi: foiz kamayish, keyin tezroq tugatgan."""
     return completed_attempts(test).order_by('-percentage', 'duration', 'id')
+
+
+def requester_classes(user):
+    """So'rovchining sinflari: admin — hammasi, teacher — o'zinikilari."""
+    qs = SchoolClass.objects.all()
+    return qs if is_admin(user) else qs.filter(owner=user)
+
+
+def class_filter(request):
+    """`?class=<id>` -> SchoolClass yoki None. Noto'g'ri/begona/mavjud bo'lmagan sinf: 400 invalid_class
+    (404 emas: bu test emas, filtr qiymati; mavjudligi oshkor bo'lmasligi uchun bir xil xabar)."""
+    raw = request.query_params.get('class')
+    if raw in (None, ''):
+        return None
+    school_class = None
+    if raw.isdecimal() and len(raw) <= 18:
+        school_class = requester_classes(request.user).filter(pk=int(raw)).first()
+    if school_class is None:
+        raise ApiError("Bunday sinf topilmadi yoki u sizga tegishli emas.", 'invalid_class')
+    return school_class
+
+
+def attempts_in_class(qs, school_class):
+    if school_class is None:
+        return qs
+    return qs.filter(student__class_memberships__school_class=school_class)
+
+
+def class_stats(memberships):
+    """ClassMembership qs (urinishlar bo'yicha filtrlangan) -> sinf bo'yicha guruhlangan statistika."""
+    return (
+        memberships.values('school_class_id', 'school_class__name')
+        .annotate(
+            students=Count('student', distinct=True), attempts=Count('student__attempts'),
+            avg=Avg('student__attempts__percentage'), mx=Max('student__attempts__percentage'),
+        )
+    )
 
 
 # --------------------------------------------------------------------------- student
@@ -92,15 +130,16 @@ class TestResultsView(generics.ListAPIView):
         return self._test
 
     def get_queryset(self):
-        return completed_attempts(self.get_test())
+        return attempts_in_class(completed_attempts(self.get_test()), self._class)
 
     def list(self, request, *args, **kwargs):
         test = self.get_test()
+        self._class = class_filter(request)
         services.close_expired_attempts(test=test)  # qaytib kirmagan o'quvchilarning vaqti o'tgan urinishlari
         queryset = self.filter_queryset(self.get_queryset())
         ranks = {att_id: i for i, att_id in enumerate(ranked(test).values_list('id', flat=True), start=1)}
         ctx = {**self.get_serializer_context(), 'ranks': ranks, 'max_score': test_max_score(test)}
-        agg = completed_attempts(test).aggregate(
+        agg = self.get_queryset().aggregate(
             attempts=Count('id'), students=Count('student', distinct=True),
             avg_percentage=Avg('percentage'), max_percentage=Max('percentage'),
             min_percentage=Min('percentage'),
@@ -115,6 +154,18 @@ class TestResultsView(generics.ListAPIView):
         resp = self.get_paginated_response(TestResultSerializer(page, many=True, context=ctx).data)
         resp.data['test'] = {'id': test.id, 'title': test.title, 'test_code': test.test_code}
         resp.data['summary'] = summary
+        by_class = class_stats(ClassMembership.objects.filter(
+            school_class__in=requester_classes(request.user),
+            student__attempts__test=test, student__attempts__is_completed=True,
+        )).order_by('school_class__name')
+        resp.data['by_class'] = [
+            {
+                'class_id': r['school_class_id'], 'name': r['school_class__name'], 'students': r['students'],
+                'attempts': r['attempts'], 'avg_percentage': round(r['avg'] or 0, 2),
+                'max_percentage': r['mx'] or 0,
+            }
+            for r in by_class
+        ]
         return resp
 
 
@@ -129,12 +180,22 @@ class TestResultsExportView(APIView):
         fmt = request.query_params.get('format', 'xlsx').lower()
         if fmt not in ('pdf', 'xlsx'):
             raise ApiError('format pdf yoki xlsx bo\'lishi kerak.', 'invalid_format')
+        school_class = class_filter(request)
         services.close_expired_attempts(test=test)
         max_score = test_max_score(test)
+        # rank — BUTUN reyting bo'yicha (sinf filtri bilan ham o'zgarmaydi)
+        ranks = {att_id: i for i, att_id in enumerate(ranked(test).values_list('id', flat=True), start=1)}
+        attempts = list(attempts_in_class(ranked(test), school_class))
+        names = {}
+        for sid, cname in ClassMembership.objects.filter(
+            school_class__in=requester_classes(request.user), student_id__in={a.student_id for a in attempts}
+        ).order_by('school_class__name').values_list('student_id', 'school_class__name'):
+            names.setdefault(sid, []).append(cname)
         rows = []
-        for rank, a in enumerate(ranked(test), start=1):
+        for a in attempts:
             rows.append({
-                'rank': rank,
+                'rank': ranks[a.id],
+                'classes': ', '.join(names.get(a.student_id, [])),
                 'student': a.student.get_full_name() or a.student.username,
                 'username': a.student.username,
                 'attempt_number': a.attempt_number,
@@ -209,6 +270,10 @@ class StatsView(APIView):
             )
             .order_by('-created_at')[:50]
         )
+        per_class = class_stats(ClassMembership.objects.filter(
+            school_class__in=requester_classes(request.user),
+            student__attempts__is_completed=True, student__attempts__test__in=tests,
+        )).order_by('-school_class__created_at', '-school_class_id')[:50]
         return Response({
             'tests': {
                 'total': sum(status_counts.values()),
@@ -222,6 +287,13 @@ class StatsView(APIView):
             'score_distribution': {
                 '0-20': agg['b0'], '20-40': agg['b1'], '40-60': agg['b2'], '60-80': agg['b3'], '80-100': agg['b4'],
             },
+            'per_class': [
+                {
+                    'id': r['school_class_id'], 'name': r['school_class__name'], 'students': r['students'],
+                    'attempts': r['attempts'], 'avg_percentage': round(r['avg'] or 0, 2),
+                }
+                for r in per_class
+            ],
             'per_test': [
                 {
                     'id': t.id, 'title': t.title, 'test_code': t.test_code, 'status': t.status,

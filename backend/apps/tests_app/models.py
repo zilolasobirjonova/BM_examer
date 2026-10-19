@@ -21,6 +21,10 @@ class Test(models.Model):
         CORRECT_ANSWERS = 'correct_answers', 'Correct answers'
         DETAILED = 'detailed', 'Detailed'
 
+    class Access(models.TextChoices):
+        CODE = 'code', 'Code'  # hammaga (test kodi bilan)
+        CLASSES = 'classes', 'Classes'  # faqat tayinlangan sinflar o'quvchilariga
+
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     subject = models.ForeignKey('subjects.Subject', on_delete=models.PROTECT, related_name='tests')
@@ -38,6 +42,9 @@ class Test(models.Model):
         max_length=20, choices=ShowResults.choices, default=ShowResults.SCORE_ONLY
     )
     require_fullscreen = models.BooleanField(default=False)
+    # Explicit maydon: sinf o'chirilsa/ajratilsa test tasodifan hammaga ochilib qolmasligi uchun
+    access = models.CharField(max_length=10, choices=Access.choices, default=Access.CODE)
+    assigned_classes = models.ManyToManyField('classes.SchoolClass', blank=True, related_name='tests')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
