@@ -19,7 +19,7 @@ function QuestionCard({ question, number, editable, onEdit, onDelete, selectable
         <span className="qcard__points">{q.points} ball</span>
       </div>
       <MathRenderer as="div" className="qcard__text" text={q.text} />
-      {q.image && <img className="qcard__image" src={q.image} alt="Savolga ilova qilingan rasm" loading="lazy" />}
+      {q.image && <img className="qcard__image" src={q.image} alt="Savolga ilova qilingan rasm" loading="lazy" decoding="async" />}
       <ul className="qchoices">
         {(q.choices || []).map((c) => (
           <li key={c.id} className={`qchoice ${c.is_correct ? 'is-correct' : ''}`}>

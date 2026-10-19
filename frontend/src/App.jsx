@@ -10,37 +10,43 @@ import RoleRoute from './components/routing/RoleRoute';
 import HomeRedirect from './components/routing/HomeRedirect';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
-import Loader from './components/common/Spinner';
+import { ExamSkeleton } from './components/common/PageSkeleton';
 import NotFound from './pages/NotFound';
 import useTheme from './hooks/useTheme';
+import useRobots from './hooks/useRobots';
+import useMediaQuery from './hooks/useMediaQuery';
+import { MOBILE_QUERY, toasterProps } from './utils/toastConfig';
 import { ROLES } from './utils/roles';
+import { loaders } from './utils/routeLoaders';
 
 // Admin/teacher sahifalari (recharts, KaTeX) va profil faqat kerak bo'lganda yuklanadi — boshlang'ich bundle kichik qoladi.
-const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
-const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
-const AdminSubjects = lazy(() => import('./pages/admin/AdminSubjects'));
-const AdminTests = lazy(() => import('./pages/admin/AdminTests'));
-const AdminTestDetail = lazy(() => import('./pages/admin/AdminTestDetail'));
-const TeacherDashboard = lazy(() => import('./pages/teacher/TeacherDashboard'));
-const TeacherTests = lazy(() => import('./pages/teacher/TeacherTests'));
-const TeacherTestNew = lazy(() => import('./pages/teacher/TeacherTestNew'));
-const TeacherTestDetail = lazy(() => import('./pages/teacher/TeacherTestDetail'));
-const TeacherResults = lazy(() => import('./pages/teacher/TeacherResults'));
-const AttemptDetail = lazy(() => import('./pages/teacher/AttemptDetail'));
-const TeacherBanks = lazy(() => import('./pages/teacher/TeacherBanks'));
-const TeacherBankDetail = lazy(() => import('./pages/teacher/TeacherBankDetail'));
-const StudentDashboard = lazy(() => import('./pages/student/StudentDashboard'));
-const StudentTests = lazy(() => import('./pages/student/StudentTests'));
-const StudentTestDetail = lazy(() => import('./pages/student/StudentTestDetail'));
-const StudentResult = lazy(() => import('./pages/student/StudentResult'));
-const StudentResults = lazy(() => import('./pages/student/StudentResults'));
-const StudentLeaderboard = lazy(() => import('./pages/student/StudentLeaderboard'));
-const TakeTest = lazy(() => import('./pages/student/take/TakeTest'));
-const Profile = lazy(() => import('./pages/Profile'));
-const Notifications = lazy(() => import('./pages/Notifications'));
+const AdminDashboard = lazy(loaders.AdminDashboard);
+const AdminUsers = lazy(loaders.AdminUsers);
+const AdminSubjects = lazy(loaders.AdminSubjects);
+const AdminTests = lazy(loaders.AdminTests);
+const AdminTestDetail = lazy(loaders.AdminTestDetail);
+const TeacherDashboard = lazy(loaders.TeacherDashboard);
+const TeacherTests = lazy(loaders.TeacherTests);
+const TeacherTestNew = lazy(loaders.TeacherTestNew);
+const TeacherTestDetail = lazy(loaders.TeacherTestDetail);
+const TeacherResults = lazy(loaders.TeacherResults);
+const AttemptDetail = lazy(loaders.AttemptDetail);
+const TeacherBanks = lazy(loaders.TeacherBanks);
+const TeacherBankDetail = lazy(loaders.TeacherBankDetail);
+const StudentDashboard = lazy(loaders.StudentDashboard);
+const StudentTests = lazy(loaders.StudentTests);
+const StudentTestDetail = lazy(loaders.StudentTestDetail);
+const StudentResult = lazy(loaders.StudentResult);
+const StudentResults = lazy(loaders.StudentResults);
+const StudentLeaderboard = lazy(loaders.StudentLeaderboard);
+const TakeTest = lazy(loaders.TakeTest);
+const Profile = lazy(loaders.Profile);
+const Notifications = lazy(loaders.Notifications);
 
 export default function App() {
   const { isDark } = useTheme();
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  useRobots(); // <meta name="robots">: /login, /register — index; qolgan hamma marshrut noindex
 
   return (
     <NotificationsProvider>
@@ -58,7 +64,7 @@ export default function App() {
               element={
                 // Imtihon: chegara javoblarni YO'QOTMAYDI (autosave navbati va mahalliy nusxa komponentdan tashqarida saqlanadi).
                 <ErrorBoundary variant="exam">
-                  <Suspense fallback={<Loader fullscreen label="Test yuklanmoqda…" />}>
+                  <Suspense fallback={<ExamSkeleton />}>
                     <TakeTest />
                   </Suspense>
                 </ErrorBoundary>
@@ -111,17 +117,7 @@ export default function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
 
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          duration: 3500,
-          style: {
-            background: isDark ? '#1b2140' : '#ffffff',
-            color: isDark ? '#e8eaf6' : '#1b1f3b',
-            border: `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : 'rgba(27,31,59,0.14)'}`,
-          },
-        }}
-      />
+      <Toaster {...toasterProps({ isDark, isMobile })} />
     </NotificationsProvider>
   );
 }

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import Modal from './Modal';
 import Button from './Button';
+import { extractApiError } from '../../utils/extractApiError';
 import './ConfirmModal.css';
 
 /**
  * Tasdiqlash oynasi (ayniqsa xavfli amallar uchun).
  *
  * onConfirm — async funksiya. Rad etilsa (throw) oyna ochiq qoladi va xato matni `role="alert"` bilan
- * ko'rsatiladi (`getErrorMessage(err)` yoki err.message). Resolve bo'lsa oyna yopilishi — chaqiruvchi mas'uliyati
+ * ko'rsatiladi (`getErrorMessage(err)` yoki yagona `extractApiError` — tarmoq/5xx/timeout xabarlari izchil). Resolve bo'lsa oyna yopilishi — chaqiruvchi mas'uliyati
  * (`open` ni false qiladi). `onError(err)` (ixtiyoriy) — xatoni chaqiruvchiga ham beradi (masalan, xato kodiga qarab
  * dialog ichida muqobil amal ko'rsatish uchun). Yuklanish paytida Esc/backdrop/Bekor qilish bloklanadi.
  * children — oqibatlar tavsifi.
@@ -48,7 +49,7 @@ function ConfirmDialog({
       setState({ busy: false, error: '' });
     } catch (err) {
       onError?.(err);
-      setState({ busy: false, error: (getErrorMessage ? getErrorMessage(err) : err?.message) || "Amalni bajarib bo'lmadi." });
+      setState({ busy: false, error: (getErrorMessage ? getErrorMessage(err) : extractApiError(err, "Amalni bajarib bo'lmadi.")) || "Amalni bajarib bo'lmadi." });
     }
   };
 

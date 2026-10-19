@@ -124,7 +124,7 @@ describe('yangi backend kodlari (2-bosqich)', () => {
   });
 
   it('tanilmagan kodda hint yo‘q', () => {
-    expect(parseApiError(err(400, { detail: 'x', code: 'cannot_delete_self' })).hint).toBeNull();
+    expect(parseApiError(err(400, { detail: 'x', code: 'some_future_code' })).hint).toBeNull();
   });
 
   it('login xatosi (no_active_account): bitta izchil matn "Login yoki parol noto‘g‘ri."', () => {

@@ -204,6 +204,7 @@ export default function AdminUsers() {
   const onSaved = (updated) => {
     setEditing(null);
     toast.success(`@${updated.username} ma'lumotlari saqlandi`);
+    // ATAYIN jim: saqlash allaqachon muvaffaqiyatli (toast); faqat o'z Navbar nusxasini yangilash urinishi, keyingi so'rovda tiklanadi.
     if (updated.id === me?.id) refreshUser().catch(() => {});
     reload();
   };

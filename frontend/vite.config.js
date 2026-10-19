@@ -15,6 +15,22 @@ const katexWoff2Only = {
   },
 };
 
+// Inter variable (latin) — kritik subset: birinchi paint'da kerak bo'ladigan YAGONA shrift fayli. Boshqa subsetlar
+// (cyrillic, latin-ext, greek) unicode-range orqali faqat kerak bo'lganda yuklanadi. Fayl nomi hash'li bo'lgani uchun
+// <link rel="preload"> build paytida bundle'dan topib yoziladi (dev'da kerak emas).
+const preloadInterLatin = {
+  name: 'preload-inter-latin',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, ctx) {
+      if (!ctx.bundle) return undefined;
+      const file = Object.keys(ctx.bundle).find((name) => /(^|\/)inter-latin-wght-normal-[^/]*\.woff2$/.test(name));
+      if (!file) return undefined;
+      return [{ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: `/${file}` }, injectTo: 'head' }];
+    },
+  },
+};
+
 export default defineConfig(({ command, mode }) => {
   // Fail-fast: prod build'da VITE_API_URL majburiy (aks holda ilova 127.0.0.1 ga murojaat qiladigan holda yetkazib berilardi).
   if (command === 'build' && mode === 'production') {
@@ -26,7 +42,7 @@ export default defineConfig(({ command, mode }) => {
     }
   }
   return {
-    plugins: [react(), katexWoff2Only],
+    plugins: [react(), katexWoff2Only, preloadInterLatin],
     build: {
       // Hujjat: README "Brauzer qo'llab-quvvatlashi". color-mix(), dvh, navigator.locks fallback bilan ishlatiladi.
       target: ['chrome111', 'edge111', 'firefox114', 'safari16.4'],

@@ -3,7 +3,7 @@ import { fullName } from '../../utils/labels';
 import './Avatar.css';
 
 function Img({ src, onError }) {
-  return <img className="avatar__img" src={src} alt="" onError={onError} />;
+  return <img className="avatar__img" src={src} alt="" loading="lazy" decoding="async" onError={onError} />;
 }
 
 /**

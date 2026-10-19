@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FiDownload, FiUpload } from 'react-icons/fi';
+import toast from 'react-hot-toast';
 import { IMPORT_TEMPLATE_URL, importBankQuestions, importQuestions } from '../../api/questions';
 import { downloadFile } from '../../api/download';
 import { Button, FileInput, Modal } from '../../components/common';
@@ -42,7 +43,8 @@ export default function ImportModal({ testId, bankId, onClose, onImported }) {
     setDownloading(true);
     setProblem(null);
     try {
-      await downloadFile(IMPORT_TEMPLATE_URL, { fallbackName: 'questions_template.xlsx' });
+      const name = await downloadFile(IMPORT_TEMPLATE_URL, { fallbackName: 'questions_template.xlsx' });
+      toast.success(`Shablon yuklab olindi: ${name}`);
     } catch (err) {
       setProblem({ message: `Shablonni yuklab bo'lmadi: ${errorWithHint(err)}`, rows: [] });
     } finally {

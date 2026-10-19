@@ -393,7 +393,7 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
             <legend className="radio-group__legend">Rasm (ixtiyoriy)</legend>
             {currentImage && !imageFile && !removeImage && (
               <div className="qeditor__image-current">
-                <img src={currentImage} alt="Savolning hozirgi rasmi" />
+                <img src={currentImage} alt="Savolning hozirgi rasmi" decoding="async" />
                 <Button variant="secondary" size="sm" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setRemoveImage(true)}>
                   Rasmni olib tashlash
                 </Button>
@@ -409,7 +409,7 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
             )}
             {imageFile && previewUrl && (
               <div className="qeditor__image-current">
-                <img src={previewUrl} alt="Tanlangan rasm ko'rinishi" />
+                <img src={previewUrl} alt="Tanlangan rasm ko'rinishi" decoding="async" />
               </div>
             )}
             <FileInput

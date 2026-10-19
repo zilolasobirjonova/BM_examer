@@ -8,6 +8,7 @@ import NotificationBell from '../notifications/NotificationBell';
 import Avatar from '../common/Avatar';
 import { Spinner } from '../common/Spinner';
 import { ROLE_LABELS, roleHome } from '../../utils/roles';
+import { prefetchRoute } from '../../utils/prefetchRoute';
 import Logo from './Logo';
 import ThemeToggle from './ThemeToggle';
 import './Navbar.css';
@@ -86,7 +87,7 @@ export default function Navbar({ onMenuClick, menuOpen = false, menuControls }) 
                   <span>@{user.username}</span>
                   <span className="badge">{ROLE_LABELS[user.role] || user.role}</span>
                 </div>
-                <Link to="/profile" className="user-menu__item" onClick={() => setOpen(false)}>
+                <Link to="/profile" className="user-menu__item" onClick={() => setOpen(false)} onMouseEnter={() => prefetchRoute('/profile')} onFocus={() => prefetchRoute('/profile')}>
                   <FiUser aria-hidden="true" /> Profil
                 </Link>
                 <button

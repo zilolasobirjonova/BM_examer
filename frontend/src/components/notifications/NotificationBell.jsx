@@ -9,6 +9,7 @@ import useDismissable from '../../hooks/useDismissable';
 import useNotifications from '../../hooks/useNotifications';
 import { extractApiError } from '../../utils/extractApiError';
 import { formatRelative } from '../../utils/formatRelative';
+import { prefetchRoute } from '../../utils/prefetchRoute';
 import { PANEL_LIMIT, PROFILE_KINDS, badgeText, safeNotificationLink } from '../../utils/notifications';
 import Skeleton from '../common/Skeleton';
 import KindIcon from './KindIcon';
@@ -71,7 +72,7 @@ function NotificationPanel({ id, onClose }) {
       try {
         await refreshUser?.();
       } catch {
-        /* jim */
+        /* ATAYIN jim: profil yangilanmasa ham havolaga o'tiladi; rol keyingi polling'da yangilanadi */
       }
     }
     onClose({ restoreFocus: safe === `${pathname}${search}` });
@@ -152,7 +153,7 @@ function NotificationPanel({ id, onClose }) {
       )}
 
       <div className="notif-panel__foot">
-        <Link to="/notifications" className="notif-panel__all" onClick={() => onClose({ restoreFocus: false })}>
+        <Link to="/notifications" className="notif-panel__all" onMouseEnter={() => prefetchRoute('/notifications')} onFocus={() => prefetchRoute('/notifications')} onClick={() => onClose({ restoreFocus: false })}>
           Barchasini ko&apos;rish
         </Link>
       </div>

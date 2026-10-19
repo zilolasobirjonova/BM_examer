@@ -3,9 +3,20 @@
   min-height: 100dvh;
 }
 
+/* Footer boshlang'ich ekranda ko'rinmasin (ekran balandligidan CHETDA, ~1 qator pastda): yuklanish skeleton'idan haqiqiy
+   kontentga o'tganda footer ko'rinishdan itarilsa brauzer buni layout shift (CLS ~0.09, 100 qatorli jadval) deb hisoblardi. */
+.app-shell {
+  --footer-h: 56px;
+}
+@media (max-width: 420px) {
+  .app-shell {
+    --footer-h: 86px; /* footer ikki qatorga o'raladi */
+  }
+}
+
 .app-main {
-  min-height: calc(100vh - var(--navbar-h));
-  min-height: calc(100dvh - var(--navbar-h));
+  min-height: calc(100vh - var(--navbar-h) + var(--footer-h));
+  min-height: calc(100dvh - var(--navbar-h) + var(--footer-h));
   margin-left: var(--sidebar-w);
   display: flex;
   flex-direction: column;

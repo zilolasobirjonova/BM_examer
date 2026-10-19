@@ -17,6 +17,7 @@ export { default as Pagination } from './Pagination';
 export { default as SearchInput } from './SearchInput';
 export { default as Select } from './Select';
 export { default as Skeleton } from './Skeleton';
+export { default as PageSkeleton, ExamSkeleton } from './PageSkeleton';
 export { default as StatCard } from './StatCard';
 export { default as Textarea } from './Textarea';
 export { default as CopyButton } from './CopyButton';

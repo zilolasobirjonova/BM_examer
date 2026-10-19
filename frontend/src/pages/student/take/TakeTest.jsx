@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { startTest, submitTest } from '../../../api/studentTests';
-import { ErrorState, Loader } from '../../../components/common';
+import { ErrorState, ExamSkeleton } from '../../../components/common';
 import useDocumentTitle from '../../../hooks/useDocumentTitle';
 import { clearActiveAttempt, dropHandoff, getActiveAttempt, peekHandoff } from '../../../utils/attemptStore';
 import { beginSession } from '../../../utils/examSession';
@@ -26,6 +26,7 @@ function StatusScreen({ children }) {
   useDocumentTitle('Test');
   return (
     <main className="take-status" id="take-main">
+      <h1 className="sr-only">Test</h1>
       {children}
     </main>
   );
@@ -131,11 +132,7 @@ function TakeLoader({ testId }) {
     );
   }
 
-  return (
-    <StatusScreen>
-      <Loader label="Test yuklanmoqda…" />
-    </StatusScreen>
-  );
+  return <ExamSkeleton label="Test yuklanmoqda…" />;
 }
 
 /** /student/take/:id — to'liq ekranli (AppLayout'siz) test yechish sahifasi. */

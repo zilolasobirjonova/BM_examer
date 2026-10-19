@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { FiX } from 'react-icons/fi';
 import useAuth from '../../hooks/useAuth';
 import { NAV_ITEMS } from './navItems';
+import { prefetchRoute } from '../../utils/prefetchRoute';
 import './Sidebar.css';
 
 export default function Sidebar({ open, onClose, id }) {
@@ -37,6 +38,8 @@ export default function Sidebar({ open, onClose, id }) {
                       to={item.to}
                       end={item.end}
                       onClick={onClose}
+                      onMouseEnter={() => prefetchRoute(item.to)}
+                      onFocus={() => prefetchRoute(item.to)}
                       className={({ isActive }) => `sidebar__link ${isActive ? 'is-active' : ''}`}
                     >
                       <Icon aria-hidden="true" />

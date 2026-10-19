@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { FiClipboard, FiInfo } from 'react-icons/fi';
 import { getLeaderboard } from '../../api/results';
-import { DataTable, EmptyState, ErrorState, PageHeader, PercentBar, Pagination } from '../../components/common';
+import { DataTable, EmptyState, ErrorState, PageHeader, PercentBar, Pagination, Skeleton } from '../../components/common';
 import RankBadge from '../../components/results/RankBadge';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
@@ -43,7 +43,17 @@ const COLUMNS = [
 
 /** Tor ekran (<=640px): jadval o'rniga kartalar (o'rin, ism, foiz, ball, vaqt, urinish gorizontal skrollsiz). */
 function LeaderCards({ rows, loading, emptyContent }) {
-  if (rows.length === 0) return loading ? <p role="status">Yuklanmoqda…</p> : emptyContent;
+  if (rows.length === 0) {
+    if (!loading) return emptyContent;
+    return (
+      <div role="status">
+        <span className="sr-only">Yuklanmoqda…</span>
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} height={118} radius="18px" style={{ marginBottom: 10 }} />
+        ))}
+      </div>
+    );
+  }
   return (
     <ol className={`result-cards ${loading ? 'is-refreshing' : ''}`} aria-label="Test reytingi" aria-busy={loading || undefined}>
       {rows.map((r) => (

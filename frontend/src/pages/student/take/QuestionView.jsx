@@ -40,10 +40,10 @@ function QuestionImage({ src }) {
   return (
     <>
       <button type="button" className="qimg" onClick={() => setZoom(true)} aria-label="Rasmni kattalashtirish">
-        <img key={attempt} src={src} alt="Savol rasmi" className="qimg__img" onError={() => setFailed(true)} />
+        <img key={attempt} src={src} alt="Savol rasmi" className="qimg__img" loading="eager" decoding="async" onError={() => setFailed(true)} />
       </button>
       <Modal open={zoom} onClose={() => setZoom(false)} title="Savol rasmi" size="lg">
-        <img src={src} alt="Savol rasmi (kattalashtirilgan)" className="qimg__zoom" />
+        <img src={src} alt="Savol rasmi (kattalashtirilgan)" className="qimg__zoom" decoding="async" />
       </Modal>
     </>
   );

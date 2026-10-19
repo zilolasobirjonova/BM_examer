@@ -26,7 +26,7 @@ function renderFormula(source, displayMode) {
       minRuleThickness: 0.04,
     });
   } catch {
-    return null;
+    return null; // ATAYIN: KaTeX render qila olmasa chaqiruvchi oddiy matnga qaytadi (throwOnError:false, xato foydalanuvchiga ko'rsatilmaydi)
   }
 }
 

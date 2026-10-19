@@ -1,0 +1,11 @@
+# BM Examer: faqat ochiq sahifalar indekslanadi; shaxsiy bo'limlar yopiq.
+# (Sahifalarda ham runtime <meta name="robots"> bor: bu fayl — birinchi qatlam.)
+# Domen noma'lum bo'lgani uchun "Sitemap:" qatori yo'q — deploy'da qo'shing:  Sitemap: https://<domen>/sitemap.xml
+User-agent: *
+Allow: /login
+Allow: /register
+Disallow: /admin
+Disallow: /teacher
+Disallow: /student
+Disallow: /profile
+Disallow: /notifications

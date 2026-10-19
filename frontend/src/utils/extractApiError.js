@@ -35,6 +35,18 @@ export const CODE_HINTS = Object.freeze({
   no_questions: "Avval \"Savollar\" bo'limida kamida bitta savol qo'shing.",
   test_not_draft: "Savollarni o'zgartirish uchun test qoralama holatida bo'lishi kerak.",
   invalid_transition: "Sahifani yangilang: test holati boshqa joyda o'zgargan bo'lishi mumkin.",
+  // --- Bosqich 7c: backend ApiError kodlari to'liqligi (src/utils/codeHints.test.js backend/apps ni skanerlaydi) ---
+  cannot_delete_self: "O'z akkauntingizni o'chirib bo'lmaydi: kerak bo'lsa boshqa admin bilan bog'laning.",
+  subject_in_use: "Avval bu fan bilan bog'liq testlar va savol banklarini boshqa fanga o'tkazing yoki o'chiring.",
+  empty_bank: "Avval bankka kamida bitta savol qo'shing.",
+  invalid_questions: "Bank savollari o'zgargan bo'lishi mumkin: sahifani yangilab, qayta tanlang.",
+  conflict: "Bir lahzadan keyin qayta urinib ko'ring.",
+  invalid_file: "Fayl .xlsx bo'lishi va shablon formatiga mos kelishi kerak (shablonni yuklab oling).",
+  file_required: "Excel (.xlsx) faylni tanlang.",
+  invalid_target: "Sahifani yangilab, qayta urinib ko'ring.",
+  invalid_format: "Boshqa format (masalan, Excel) tanlab ko'ring.",
+  invalid_filter: "Filtrni tozalab, qayta urinib ko'ring.",
+  invalid_token: "Qaytadan kiring.",
 });
 
 // Login xatosi: backend "Username yoki parol noto'g'ri." deydi; ilovada maydon yorlig'i "Login" — matn BITTA joyda

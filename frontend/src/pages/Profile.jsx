@@ -291,7 +291,7 @@ function TeacherRequestCard() {
     } catch (err) {
       if (parseApiError(err).code === 'already_requested') {
         // So'rov allaqachon yuborilgan (boshqa tab/qurilma): holatni serverdan yangilab, muloyim xabar beramiz.
-        await refreshUser().catch(() => {});
+        await refreshUser().catch(() => {}); // ATAYIN jim: quyida baribir xabar beriladi; profil keyingi yuklashda yangilanadi
         toast("So'rovingiz allaqachon yuborilgan, ko'rib chiqilmoqda.");
       } else {
         throw err;

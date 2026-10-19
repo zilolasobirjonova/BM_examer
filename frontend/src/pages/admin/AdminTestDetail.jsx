@@ -101,7 +101,7 @@ function QuestionsSection({ testId }) {
                   <span className="question__points">{q.points} ball</span>
                 </div>
                 <MathRenderer as="div" className="question__text" text={q.text} />
-                {q.image && <img className="question__image" src={q.image} alt="Savolga ilova qilingan rasm" loading="lazy" />}
+                {q.image && <img className="question__image" src={q.image} alt="Savolga ilova qilingan rasm" loading="lazy" decoding="async" />}
                 <ul className="choices">
                   {(q.choices || []).map((c) => (
                     <li key={c.id} className={`choice ${c.is_correct ? 'is-correct' : ''}`}>

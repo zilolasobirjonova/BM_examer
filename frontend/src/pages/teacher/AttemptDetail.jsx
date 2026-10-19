@@ -52,7 +52,7 @@ const AttemptQuestion = memo(function AttemptQuestion({ item, number }) {
         </span>
       </div>
       <MathRenderer as="div" className="qcard__text" text={item.text} />
-      {item.image && <img className="qcard__image" src={item.image} alt="Savolga ilova qilingan rasm" loading="lazy" />}
+      {item.image && <img className="qcard__image" src={item.image} alt="Savolga ilova qilingan rasm" loading="lazy" decoding="async" />}
       <ul className="qchoices">
         {(item.choices || []).map((c) => (
           <ChoiceRow key={c.id} choice={c} />

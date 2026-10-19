@@ -52,9 +52,9 @@
 }
 .radio-option__input {
   flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 2px 0 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
   accent-color: var(--primary);
   cursor: inherit;
 }

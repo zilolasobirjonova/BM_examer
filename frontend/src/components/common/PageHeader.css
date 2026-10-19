@@ -27,6 +27,8 @@
   align-items: center;
   gap: 6px;
   margin-bottom: 8px;
+  min-height: 32px; /* WCAG 2.2 (2.5.8): bosish maydoni kamida 24px; mobilda qulay bo'lishi uchun 32px */
+  padding-block: 4px;
   font-size: 0.9rem;
   font-weight: 600;
 }

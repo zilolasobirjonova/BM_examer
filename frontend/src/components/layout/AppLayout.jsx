@@ -3,15 +3,21 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
 import Footer from './Footer';
-import Loader from '../common/Spinner';
+import PageSkeleton from '../common/PageSkeleton';
+import { skeletonVariantFor } from '../../utils/routeSkeleton';
 import ErrorBoundary from '../common/ErrorBoundary';
 import OfflineBanner from '../common/OfflineBanner';
+import useAuth from '../../hooks/useAuth';
+import { prefetchRouteIdle } from '../../utils/prefetchRoute';
+import { roleHome } from '../../utils/roles';
 import './AppLayout.css';
 
 const SIDEBAR_ID = 'app-sidebar';
 
 export default function AppLayout() {
   const { pathname } = useLocation();
+  const { user } = useAuth();
+  const role = user?.role;
   // Menyu qaysi sahifada ochilganini saqlaymiz: sahifa almashsa avtomatik "yopiq" hisoblanadi.
   const [openedAt, setOpenedAt] = useState(null);
   const sidebarOpen = openedAt === pathname;
@@ -28,6 +34,9 @@ export default function AppLayout() {
     mainRef.current?.focus();
   }, [pathname]);
 
+  // Kirgandan keyin (bo'sh vaqtda) rolning bosh sahifasi chunk'i oldindan yuklanadi: "Bosh sahifa" ga o'tish tez bo'ladi.
+  useEffect(() => (role ? prefetchRouteIdle(roleHome(role)) : undefined), [role]);
+
   return (
     <div className="app-shell">
       <a href="#main-content" className="skip-link">
@@ -42,7 +51,7 @@ export default function AppLayout() {
           <div className="page-transition" key={pathname}>
             {/* Sahifa yiqilsa Navbar/Sidebar qoladi; marshrut o'zgarsa chegara tiklanadi. */}
             <ErrorBoundary variant="page" resetKeys={[pathname]}>
-              <Suspense fallback={<Loader />}>
+              <Suspense fallback={<PageSkeleton variant={skeletonVariantFor(pathname)} />}>
                 <Outlet />
               </Suspense>
             </ErrorBoundary>

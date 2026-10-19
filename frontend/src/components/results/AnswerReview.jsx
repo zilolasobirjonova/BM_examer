@@ -73,7 +73,7 @@ const ReviewQuestion = memo(function ReviewQuestion({ item, number }) {
         </span>
       </div>
       <MathRenderer as="div" className="rv-text" text={item.text} />
-      {item.image && <img className="rv-image" src={item.image} alt="Savolga ilova qilingan rasm" loading="lazy" />}
+      {item.image && <img className="rv-image" src={item.image} alt="Savolga ilova qilingan rasm" loading="lazy" decoding="async" />}
       {detailed ? (
         <>
           <ul className="rv-choices">

@@ -109,13 +109,15 @@ export default function Notifications() {
           adjust(-1);
           refresh();
         },
+        // ATAYIN jim: bildirishnoma baribir ochilmoqda; "o'qildi" belgisi yozilmasa u o'qilmagan qoladi va
+        // keyingi polling/ro'yxat yangilashda ko'rinadi. Foydalanuvchini toast bilan bezovta qilmaymiz.
         () => {},
       );
     }
     if (PROFILE_KINDS.has(n.kind) && !e.defaultPrevented && !(e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) {
       e.preventDefault();
       Promise.resolve(refreshUser?.())
-        .catch(() => {})
+        .catch(() => {}) // ATAYIN jim: profil yangilanmasa ham havolaga o'tiladi; rol keyingi polling'da yangilanadi
         .finally(() => navigate(safe));
     }
   };
