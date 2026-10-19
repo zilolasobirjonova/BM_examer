@@ -23,3 +23,6 @@ coverage/
 # Loglar va Claude lokal sozlamalari
 *.log
 .claude/settings.local.json
+
+# Lokal demo akkauntlar
+DEMO_LOGINS.txt
