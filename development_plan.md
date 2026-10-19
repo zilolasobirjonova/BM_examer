@@ -372,102 +372,142 @@ BM_Exam_project/
 ### 📌 Bosqich 1: Backend asosi (Backend Foundation)
 > Django loyihasini yaratish, modellar, autentifikatsiya
 
-- [ ] Django loyihasini sozlash (`config/`)
-- [ ] Custom User modeli (role, avatar, phone)
-- [ ] JWT autentifikatsiya (djangorestframework-simplejwt)
-- [ ] Subject modeli
-- [ ] Test modeli (test_code, status, max_attempts, shuffle, show_results)
-- [ ] Question modeli (question_type, image, has_formula, points)
-- [ ] Choice modeli
-- [ ] QuestionBank modeli
-- [ ] TestAttempt modeli (attempt_number, percentage, tab_switches)
-- [ ] Answer va AnswerChoice modellari
-- [ ] Admin panel sozlash
-- [ ] Test code generator utility
+- [x] Django loyihasini sozlash (`config/`)
+- [x] Custom User modeli (role, avatar, phone)
+- [x] JWT autentifikatsiya (djangorestframework-simplejwt)
+- [x] Subject modeli
+- [x] Test modeli (test_code, status, max_attempts, shuffle, show_results)
+- [x] Question modeli (question_type, image, has_formula, points)
+- [x] Choice modeli
+- [x] QuestionBank modeli
+- [x] TestAttempt modeli (attempt_number, percentage, tab_switches)
+- [x] Answer va AnswerChoice modellari
+- [x] Admin panel sozlash
+- [x] Test code generator utility
 
 ### 📌 Bosqich 2: Backend API (API Development)
 > Barcha CRUD endpointlar va permission'lar
 
-- [ ] Auth API (register, login, profile, change-password)
-- [ ] Users API (admin CRUD, stats, filter, search)
-- [ ] Subjects API (CRUD)
-- [ ] Tests API (CRUD + activate/complete + start/submit + save-answer + by-code)
-- [ ] Questions API (CRUD + import/export)
-- [ ] Question Bank API
-- [ ] Results API (natijalar, reyting, leaderboard, statistika)
-- [ ] Permission classlar (IsAdmin, IsTeacher, IsStudent, IsOwner)
-- [ ] Export utilities (PDF, Excel, Word)
-- [ ] Pagination, filtering, searching
-- [ ] API testlari
+- [x] Auth API (register, login, profile, change-password)
+- [x] Users API (admin CRUD, stats, filter, search)
+- [x] Subjects API (CRUD)
+- [x] Tests API (CRUD + activate/complete + start/submit + save-answer + by-code)
+- [x] Questions API (CRUD + import/export)
+- [x] Question Bank API
+- [x] Results API (natijalar, reyting, leaderboard, statistika)
+- [x] Permission classlar (IsAdmin, IsTeacher, IsStudent, IsOwner)
+- [x] Export utilities (PDF, Excel, Word)
+- [x] Pagination, filtering, searching
+- [x] API testlari
 
 ### 📌 Bosqich 3: Frontend asosi (Frontend Foundation)
 > React loyihasini yaratish, routing, auth
 
-- [ ] Vite + React loyihasini yaratish
-- [ ] Routing sozlash (React Router)
-- [ ] Auth context va protected routes
-- [ ] Login/Register sahifalari
-- [ ] Axios instance va interceptorlar (JWT refresh)
-- [ ] Umumiy komponentlar (Button, Input, Modal, Loader, Timer)
-- [ ] MathJax/KaTeX komponent (formulalar uchun)
-- [ ] Layout komponentlari (Navbar, Sidebar)
-- [ ] Dark/Light mode (Theme context)
+- [x] Vite + React loyihasini yaratish
+- [x] Routing sozlash (React Router)
+- [x] Auth context va protected routes
+- [x] Login/Register sahifalari
+- [x] Axios instance va interceptorlar (JWT refresh)
+- [x] Umumiy komponentlar (Button, Input, Modal, Loader, Timer)
+- [x] MathJax/KaTeX komponent (formulalar uchun)
+- [x] Layout komponentlari (Navbar, Sidebar)
+- [x] Dark/Light mode (Theme context)
 
 ### 📌 Bosqich 4: Admin panel (Admin Dashboard)
 > Admin funktsionalligi
 
-- [ ] Admin dashboard (statistika: foydalanuvchilar, testlar, natijalar)
-- [ ] Foydalanuvchilar ro'yxati va boshqaruvi (filter, search, pagination)
-- [ ] Fanlar boshqaruvi (CRUD)
-- [ ] Testlar monitoringi (barcha testlar, statuslar)
-- [ ] Tizim statistikasi grafiklari
+- [x] Admin dashboard (statistika: foydalanuvchilar, testlar, natijalar)
+- [x] Foydalanuvchilar ro'yxati va boshqaruvi (filter, search, pagination)
+- [x] Fanlar boshqaruvi (CRUD)
+- [x] Testlar monitoringi (barcha testlar, statuslar)
+- [x] Tizim statistikasi grafiklari
 
 ### 📌 Bosqich 5: Teacher panel (Teacher Features)
 > O'qituvchi funktsionalligi
 
-- [ ] Teacher dashboard (o'z testlari, statistika)
-- [ ] Test yaratish formasi (barcha sozlamalar bilan)
-- [ ] Savol qo'shish (tur tanlash: single/multiple/true_false)
-- [ ] Savolga rasm yuklash
-- [ ] Savol matniga formula kiritish
-- [ ] Test tahrirlash va status o'zgartirish
-- [ ] Savol banki boshqaruvi
-- [ ] Savollarni Excel'dan import qilish
-- [ ] Savollarni Excel/Word'da export qilish
-- [ ] Natijalar sahifasi (reyting, statistika)
-- [ ] Natijalarni PDF/Excel'da export qilish
-- [ ] Test kodi ko'rsatish va nusxalash
+- [x] Teacher dashboard (o'z testlari, statistika)
+- [x] Test yaratish formasi (barcha sozlamalar bilan)
+- [x] Savol qo'shish (tur tanlash: single/multiple/true_false)
+- [x] Savolga rasm yuklash
+- [x] Savol matniga formula kiritish
+- [x] Test tahrirlash va status o'zgartirish
+- [x] Savol banki boshqaruvi
+- [x] Savollarni Excel'dan import qilish
+- [x] Savollarni Excel/Word'da export qilish
+- [x] Natijalar sahifasi (reyting, statistika)
+- [x] Natijalarni PDF/Excel'da export qilish
+- [x] Test kodi ko'rsatish va nusxalash
 
 ### 📌 Bosqich 6: Student panel (Student Features)
 > O'quvchi funktsionalligi
 
-- [ ] Student dashboard (mavjud testlar, so'nggi natijalar)
-- [ ] Mavjud testlar ro'yxati (filter by subject)
-- [ ] Test kodini kiritib testga kirish
-- [ ] Test yechish sahifasi:
-  - [ ] Timer (ortga hisob)
-  - [ ] Savol navigatsiyasi (savol raqamlari)
-  - [ ] Javob tanlash (radio/checkbox/true-false)
-  - [ ] Formulalarni ko'rsatish (MathJax/KaTeX)
-  - [ ] Rasmlarni ko'rsatish
-  - [ ] Ortga qaytish va javob o'zgartirish
-  - [ ] Belgilanmagan savollar indikatori
-  - [ ] Auto-save (har bir javob avtomatik saqlanadi)
-  - [ ] Tab switch detection va hisoblash
-- [ ] Test yakunlash va natija ko'rish
-- [ ] Reyting/Leaderboard ko'rish
-- [ ] O'z natijalari tarixi
+- [x] Student dashboard (mavjud testlar, so'nggi natijalar)
+- [x] Mavjud testlar ro'yxati (filter by subject)
+- [x] Test kodini kiritib testga kirish
+- [x] Test yechish sahifasi:
+  - [x] Timer (ortga hisob)
+  - [x] Savol navigatsiyasi (savol raqamlari)
+  - [x] Javob tanlash (radio/checkbox/true-false)
+  - [x] Formulalarni ko'rsatish (MathJax/KaTeX)
+  - [x] Rasmlarni ko'rsatish
+  - [x] Ortga qaytish va javob o'zgartirish
+  - [x] Belgilanmagan savollar indikatori
+  - [x] Auto-save (har bir javob avtomatik saqlanadi)
+  - [x] Tab switch detection va hisoblash
+- [x] Test yakunlash va natija ko'rish
+- [x] Reyting/Leaderboard ko'rish
+- [x] O'z natijalari tarixi
 
 ### 📌 Bosqich 7: Qo'shimcha funksiyalar (Polish & Extra Features)
 > Yaxshilashlar va optimizatsiya
 
-- [ ] Responsive dizayn (mobil qurilmalar)
-- [ ] Statistika grafiklari (Chart.js / Recharts)
-- [ ] Loading skeletonlar va animatsiyalar
-- [ ] Error handling va xabarlar (toast/notification)
-- [ ] SEO va performance optimizatsiya
-- [ ] Fullscreen mode (test paytida)
-- [ ] Bildirishnomalar (test tayinlanganda)
+- [x] Responsive dizayn (mobil qurilmalar)
+- [x] Statistika grafiklari (Chart.js / Recharts)
+- [x] Loading skeletonlar va animatsiyalar
+- [x] Error handling va xabarlar (toast/notification)
+- [x] SEO va performance optimizatsiya
+- [x] Fullscreen mode (test paytida)
+- [~] Bildirishnomalar (test tayinlanganda) — qisman: o'qituvchi so'rovi va test yakunlanishi bildirishnomalari bor; "tayinlash" 8-bosqichda
+
+---
+
+# 🚀 Keyingi bosqichlar (v3.0) — sayt sifatini oshirish
+
+> Bosqich 1–7 bajarilgan va tekshirilgan. Quyidagilar haqiqiy maktab/sinf foydalanishi uchun kerakli yaxshilashlar
+> (foydalanuvchi bilan kelishilgan qarorlar: parol tiklash — **vaqtinchalik parol** bilan (email/SMTP yo'q);
+> email tasdiqlash — **hozircha yo'q**; standart mavzu — **Avto** (tizim sozlamasi)).
+
+### 📌 Bosqich 8: Sinflar (guruhlar) va testni tayinlash
+> O'qituvchi sinf yaratadi, o'quvchilarni qo'shadi, testni butun dunyoga (kod bilan) yoki faqat tanlangan sinflarga ochadi.
+
+- [ ] Backend: `SchoolClass` (nom, egasi=o'qituvchi, a'zolar), a'zolik API (qo'shish/olib tashlash, ommaviy), admin hammasini ko'radi
+- [ ] Testga `assigned_classes`: tayinlanmagan test — oldingidek kod bilan hammaga; tayinlangan test — faqat shu sinflar o'quvchilariga (by-code/start/ro'yxat)
+- [ ] Bildirishnoma `test_assigned` (test faollashganda yoki sinf keyin qo'shilganda)
+- [ ] Natijalarni sinf bo'yicha filtrlash va sinf o'rtachasi (o'qituvchi natijalar va statistika)
+- [ ] Frontend: o'qituvchi "Sinflar" sahifalari, test formasida "Kimlar yecha oladi", natijalarda sinf filtri; o'quvchida "Mening sinflarim" va sinf testi belgisi
+
+### 📌 Bosqich 9: Foydalanuvchilarni boshqarish: parol tiklash va ommaviy qo'shish
+- [ ] Parolni tiklash: admin (va o'z sinfi o'quvchisi uchun o'qituvchi) bir martalik **vaqtinchalik parol** beradi; foydalanuvchi birinchi kirishda yangi parol qo'yishga majbur (`must_change_password`, server tomonida ham majburlanadi)
+- [ ] O'quvchilarni Excel/CSV dan ommaviy yaratish (F.I.Sh. -> login + vaqtinchalik parol avtomatik, ixtiyoriy sinfga qo'shish), natijani bir martalik yuklab olinadigan fayl (login/parollar) sifatida berish
+- [ ] Frontend: admin/o'qituvchi uchun "Parolni tiklash" va "O'quvchilarni import qilish"; majburiy parol almashtirish sahifasi
+
+### 📌 Bosqich 10: Imtihon himoyasi, tahlil va o'qituvchi qulayliklari
+- [ ] Bitta urinish — bitta qurilma: boshqa qurilmadan davom ettirilsa eskisi bloklanadi (aniq xabar bilan)
+- [ ] Natijalar tahlili: eng qiyin savollar (xato foizi), savollar bo'yicha statistika, sinflarni taqqoslash
+- [ ] Savollar tartibini o'zgartirish (yuqoriga/pastga), savolni va testni nusxalash
+- [ ] Yangi o'qituvchi uchun qadamma-qadam ko'rsatma (onboarding checklist)
+- [ ] Vaqt tugashiga yaqin ovozli ogohlantirish (ixtiyoriy, o'chirib qo'yiladi)
+
+### 📌 Bosqich 11: Ishonchlilik, deploy tayyorligi va ko'rinish
+- [ ] PostgreSQL qo'llab-quvvatlash (`DATABASE_URL` muhit o'zgaruvchisi; SQLite default qoladi), docker-compose/nginx namunalari
+- [ ] Zaxira nusxa: `manage.py backup_db` (SQLite va PostgreSQL), cron hujjati; yetim (orphan) fayllarni tozalash buyrug'i
+- [ ] Xatolarni kuzatish: ixtiyoriy Sentry integratsiyasi (faqat DSN berilsa ishlaydi)
+- [ ] Mavzu: **Avto** (tizim sozlamasi) + Yorug'/Qorong'i uch holatli almashtirgich
+- [ ] Brend: logotip va sayt nomini oson almashtirish (`VITE_APP_NAME`, `public/logo.svg`), README'da ko'rsatma
+- [ ] Kichik qoldiqlar: bildirishnoma ro'yxatida `unread_count`, eksportda savol rasmlari
+- [ ] Hujjat: GitHub'ga yuklash qo'llanmasi (agar kerak bo'lsa), ildiz README va backend/frontend hujjatlarini yangilash
+
+> **Tartib:** 8 -> 9 -> 10 -> 11. Har bosqich: backend -> frontend -> mustaqil tekshiruv (testlar, jonli HTTP, brauzer, a11y) -> commit.
 
 ---
 
