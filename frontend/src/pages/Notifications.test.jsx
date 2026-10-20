@@ -281,3 +281,30 @@ describe('/notifications: a11y (axe, jsdom)', () => {
     expect(v, formatViolations(v)).toEqual([]);
   });
 });
+
+describe('/notifications: sinflar (Bosqich 8) yangi turlari', () => {
+  const NA = { id: 11, kind: 'test_assigned', title: 'Yangi test: «Algebra»', body: 'Sinf: 9-A. Davomiyligi: 30 daqiqa.', link: '/student/tests/9', is_read: false, created_at: iso(60_000) };
+  const NC = { id: 12, kind: 'class_added', title: "Siz «9-A» sinfiga qo'shildingiz", body: "O'qituvchi: Ustoz", link: '/student', is_read: false, created_at: iso(3 * 3600_000) };
+
+  it('havola yorlig‘i, ikonka va nisbiy vaqt; havola tegishli sahifaga olib boradi', async () => {
+    const user = userEvent.setup();
+    api.listNotifications.mockResolvedValue(list([NA, NC]));
+    renderPageUnderTest({ count: 2 });
+    const rows = within(await screen.findByRole('list', { name: "Bildirishnomalar ro'yxati" })).getAllByRole('listitem');
+    expect(within(rows[0]).getByText('1 daqiqa oldin')).toBeInTheDocument();
+    expect(within(rows[0]).getByRole('link', { name: /Testni ochish/ })).toHaveAttribute('href', '/student/tests/9');
+    expect(within(rows[1]).getByRole('link', { name: /Bosh sahifa/ })).toHaveAttribute('href', '/student');
+    expect(rows[0].querySelector('.notif-kind--info svg')).toBeTruthy();
+    expect(rows[1].querySelector('.notif-kind--success svg')).toBeTruthy();
+    await user.click(within(rows[0]).getByRole('link', { name: /Testni ochish/ }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/student/tests/9'));
+  });
+
+  it('axe', async () => {
+    api.listNotifications.mockResolvedValue(list([NA, NC]));
+    const { container } = renderPageUnderTest({ count: 2 });
+    await screen.findByText(NA.title);
+    const v = await axeViolations(container);
+    expect(v, formatViolations(v)).toEqual([]);
+  });
+});

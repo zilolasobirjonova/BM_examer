@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { FiLock, FiPlus } from 'react-icons/fi';
 import { listSubjects } from '../../api/subjects';
 import { createTest, updateTest } from '../../api/tests';
+import AccessPicker from '../../components/classes/AccessPicker';
 import { Button, Input, NumberInput, RadioGroup, Select, Switch, Textarea } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
 import { parseApiError } from '../../utils/extractApiError';
@@ -79,7 +80,7 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
 
   // Xatodan keyin fokus birinchi noto'g'ri maydonga.
   useEffect(() => {
-    if (focusNonce) formRef.current?.querySelector('[aria-invalid="true"]')?.focus();
+    if (focusNonce) formRef.current?.querySelector('[aria-invalid="true"], .class-picker.is-error input')?.focus();
   }, [focusNonce]);
 
   const set = (name) => (value) => {
@@ -106,7 +107,7 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
     setBanner('');
     setErrors({});
     try {
-      const payload = formToPayload(values);
+      const payload = formToPayload(values, { includeAccess: !isEdit });
       const saved = isEdit ? await updateTest(test.id, payload) : await createTest(payload);
       toast.success(isEdit ? 'Test sozlamalari saqlandi' : `"${saved.title}" testi yaratildi`);
       onSaved?.(saved);
@@ -215,6 +216,20 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
             />
           </div>
         </section>
+
+        {!isEdit && (
+          <section className="card test-form__section" aria-labelledby="tf-access">
+            <h2 id="tf-access">Kimlar yecha oladi</h2>
+            <AccessPicker
+              idPrefix="tf-access"
+              access={values.access}
+              classIds={values.classIds}
+              onAccessChange={set('access')}
+              onClassIdsChange={set('classIds')}
+              error={errors.classIds}
+            />
+          </section>
+        )}
 
         <section className="card test-form__section" aria-labelledby="tf-time">
           <h2 id="tf-time">Vaqt va urinishlar</h2>

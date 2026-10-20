@@ -67,7 +67,30 @@ describe('payload va forma almashtirish', () => {
       shuffle_questions: false,
       shuffle_choices: true,
       require_fullscreen: false,
+      access: 'code',
     });
+  });
+
+  it('payload: access=classes -> assigned_classes (son); code -> yuborilmaydi; includeAccess=false -> umuman yo‘q', () => {
+    const classes = formToPayload(valid({ access: 'classes', classIds: ['4', '7'] }));
+    expect(classes.access).toBe('classes');
+    expect(classes.assigned_classes).toEqual([4, 7]);
+    const code = formToPayload(valid({ access: 'code', classIds: ['4'] }));
+    expect(code.access).toBe('code');
+    expect(code).not.toHaveProperty('assigned_classes');
+    const edit = formToPayload(valid({ access: 'classes', classIds: ['4'] }), { includeAccess: false });
+    expect(edit).not.toHaveProperty('access');
+    expect(edit).not.toHaveProperty('assigned_classes');
+  });
+
+  it('validatsiya: classes va sinf yo‘q -> classIds xatosi; testToForm access/classIds', () => {
+    expect(validateTestForm(valid({ access: 'classes', classIds: [] })).classIds).toBeTruthy();
+    expect(validateTestForm(valid({ access: 'classes', classIds: ['1'] })).classIds).toBeUndefined();
+    expect(validateTestForm(valid({ access: 'code' })).classIds).toBeUndefined();
+    const f = testToForm({ access: 'classes', assigned_classes: [3, 5] });
+    expect(f.access).toBe('classes');
+    expect(f.classIds).toEqual(['3', '5']);
+    expect(testToForm({}).access).toBe('code');
   });
 
   it('attemptsValue: tezkor, cheksiz (0), maxsus', () => {

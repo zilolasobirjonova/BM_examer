@@ -89,6 +89,7 @@ describe('Sidebar (admin)', () => {
       Foydalanuvchilar: '/admin/users',
       Fanlar: '/admin/subjects',
       Testlar: '/admin/tests',
+      Sinflar: '/admin/classes',
       Bildirishnomalar: '/notifications',
     });
     expect(within(nav).getByRole('link', { name: 'Fanlar' })).toHaveAttribute('aria-current', 'page');

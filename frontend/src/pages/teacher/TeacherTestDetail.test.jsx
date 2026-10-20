@@ -365,7 +365,7 @@ describe('TeacherTestDetail: tablar', () => {
     await user.click(screen.getByRole('tab', { name: 'Sozlamalar' }));
     expect(screen.getByLabelText(/Test nomi/)).toHaveValue('Yangi nom');
     testsApi.getTest.mockResolvedValue({ ...TEST, title: 'Yangi nom' });
-    await user.click(screen.getByRole('button', { name: 'Saqlash' }));
+    await user.click(within(screen.getByRole('form', { name: 'Test sozlamalari' })).getByRole('button', { name: 'Saqlash' }));
     await waitFor(() => expect(testsApi.updateTest).toHaveBeenCalledWith(5, expect.objectContaining({ title: 'Yangi nom' })));
     expect(await screen.findByRole('heading', { level: 1, name: 'Yangi nom' })).toBeInTheDocument();
   });

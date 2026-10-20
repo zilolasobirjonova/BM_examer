@@ -3,6 +3,8 @@ import { get } from './http';
 
 // Ro'yxat/tafsilot admin uchun ham (monitoring), teacher uchun — faqat O'Z testlari (boshqasiniki 404).
 // Teacher/admin ro'yxatida `attempts_count` (tugallangan urinishlar) ham bor; student ro'yxatida yo'q.
+// params: search, status, subject, difficulty, ordering, page, page_size, `access` ('code' | 'classes' — Bosqich 8).
+// Staff test obyektida: access, assigned_classes ([id]), assigned_classes_info ([{id,name}]); hammada is_class_test.
 export const listTests = (params, opts) => get('/tests/', params, opts);
 export const getTest = (id, opts) => get(`/tests/${id}/`, undefined, opts);
 export const listTestQuestions = (id, params, opts) => get(`/tests/${id}/questions/`, params, opts);
@@ -20,3 +22,8 @@ export const deleteTest = (id) => client.delete(`/tests/${id}/`).then((r) => r.d
 export const activateTest = (id) => client.post(`/tests/${id}/activate/`).then((r) => r.data);
 // active -> completed. Javobda `closed_attempts`: avto-topshirilgan ochiq urinishlar soni.
 export const completeTest = (id) => client.post(`/tests/${id}/complete/`).then((r) => r.data);
+
+// Kimlar yecha oladi (Bosqich 8): {access: 'code' | 'classes', class_ids?: [id]} -> yangilangan test.
+// draft VA active testda ishlaydi; completed -> 409 test_completed. access='classes' da kamida 1 sinf (400, maydon `assigned_classes`).
+// access='code' da class_ids YUBORILMAYDI (eski tayinlashlar uziladi).
+export const assignTest = (id, data) => client.post(`/tests/${id}/assign/`, data).then((r) => r.data);

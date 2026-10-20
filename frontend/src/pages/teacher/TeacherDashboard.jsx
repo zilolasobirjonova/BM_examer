@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FiActivity, FiBarChart2, FiCheckCircle, FiClipboard, FiEdit3, FiList, FiPercent, FiPlayCircle, FiPlus, FiUsers } from 'react-icons/fi';
+import { FiActivity, FiBarChart2, FiCheckCircle, FiClipboard, FiEdit3, FiList, FiPercent, FiPlayCircle, FiPlus, FiUsers, FiLayers } from 'react-icons/fi';
 import { getResultsStats } from '../../api/results';
 import { listTests } from '../../api/tests';
 import { BarChartCard, DonutChart } from '../../components/charts';
@@ -25,7 +25,7 @@ function ChartSkeleton() {
 const STEPS = [
   { n: 1, title: 'Test yarating', text: 'Nom, fan, davomiylik va sozlamalarni kiriting — test kodi avtomatik beriladi.' },
   { n: 2, title: "Savollar qo'shing", text: "Qo'lda yozing, Excel'dan import qiling yoki savol bankidan oling." },
-  { n: 3, title: 'Faollashtiring va kodni ulashing', text: "O'quvchilar kod bilan testga kiradi, natijalar shu yerda ko'rinadi." },
+  { n: 3, title: 'Faollashtiring va kodni ulashing', text: "O'quvchilar kod bilan testga kiradi, natijalar shu yerda ko'rinadi. Xohlasangiz, avval Sinflar bo'limida guruh yarating va testni faqat shu sinflarga oching." },
 ];
 
 function Onboarding() {
@@ -139,6 +139,26 @@ function StatsSection({ stats }) {
               />
             </div>
           )}
+          {!loading && data && (data.per_class || []).length > 0 && (
+            <div className="chart-grid chart-grid--wide">
+              <BarChartCard
+                title="Sinflar bo'yicha o'rtacha"
+                description="Urinishi bor sinflar (oxirgi 50 ta sinf ichidan, foizda)"
+                layout="horizontal-bars"
+                unit="%"
+                max={100}
+                nameLabel="Sinf"
+                valueLabel="O'rtacha, %"
+                color="var(--chart-3)"
+                emptyText="Sinflar bo'yicha natija yo'q"
+                data={(data.per_class || []).map((c) => ({ id: c.id, name: c.name, value: Math.round(Number(c.avg_percentage) * 10) / 10, students: c.students, attempts: c.attempts }))}
+                extraColumns={[
+                  { key: 'students', header: "O'quvchilar", align: 'right' },
+                  { key: 'attempts', header: 'Urinishlar', align: 'right' },
+                ]}
+              />
+            </div>
+          )}
           {loading && (
             <div className="chart-grid chart-grid--wide">
               <ChartSkeleton />
@@ -238,6 +258,10 @@ export default function TeacherDashboard() {
             <Link to="/teacher/tests/new" className="btn btn--primary btn--md">
               <FiPlus aria-hidden="true" />
               <span className="btn__label">Yangi test</span>
+            </Link>
+            <Link to="/teacher/classes" className="btn btn--secondary btn--md">
+              <FiLayers aria-hidden="true" />
+              <span className="btn__label">Sinflar</span>
             </Link>
             <Link to="/teacher/banks" className="btn btn--secondary btn--md">
               <FiList aria-hidden="true" />

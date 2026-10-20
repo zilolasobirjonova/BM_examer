@@ -129,6 +129,7 @@ describe('TestForm: yaratish', () => {
       shuffle_questions: false,
       shuffle_choices: true,
       require_fullscreen: false,
+      access: 'code',
     });
     expect(await screen.findByText('"Yangi test" testi yaratildi')).toBeInTheDocument();
   });

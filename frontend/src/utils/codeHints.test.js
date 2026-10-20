@@ -7,15 +7,15 @@ import { CODE_HINTS, parseApiError } from './extractApiError';
 // muhitda ham test ishlaydi); backend mavjud bo'lsa — `backend/apps` skanerlanadi va ro'yxat bilan solishtiriladi:
 // yangi kod qo'shilsa test yiqiladi -> shu ro'yxatga va CODE_HINTS ga (yoki NO_HINT ga sababi bilan) qo'shing.
 const BACKEND_API_ERROR_CODES = [
-  'already_requested', 'already_submitted', 'attempt_not_completed', 'cannot_delete_self', 'conflict', 'empty_bank',
+  'already_requested', 'already_submitted', 'already_taken', 'attempt_not_completed', 'cannot_delete_self', 'class_in_use', 'conflict', 'empty_bank',
   'file_required', 'invalid_choice', 'invalid_file', 'invalid_filter', 'invalid_format', 'invalid_question',
-  'invalid_questions', 'invalid_target', 'invalid_token', 'invalid_transition', 'last_admin', 'max_attempts_reached',
-  'no_active_attempt', 'no_pending_request', 'no_questions', 'subject_in_use', 'test_has_attempts', 'test_not_active',
+  'invalid_class', 'invalid_questions', 'invalid_target', 'invalid_token', 'invalid_transition', 'last_admin', 'max_attempts_reached',
+  'no_active_attempt', 'no_assigned_classes', 'no_pending_request', 'no_questions', 'subject_in_use', 'test_completed', 'test_has_attempts', 'test_not_active',
   'test_not_draft', 'time_expired', 'too_many_choices', 'user_has_data',
 ];
 
 // Maslahat kerak emas (sababi bilan): hozircha bo'sh.
-const NO_HINT = new Set([]);
+const NO_HINT = new Set(['already_taken']); // maydon xatosi sifatida nom maydoni ostida ko'rsatiladi (maslahat kerak emas)
 
 const BACKEND_APPS = path.resolve(__dirname, '../../../backend/apps');
 

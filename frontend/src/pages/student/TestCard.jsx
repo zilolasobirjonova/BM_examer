@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { FiArrowRight, FiLock } from 'react-icons/fi';
+import ClassTestBadge from '../../components/classes/ClassTestBadge';
 import { Badge, Button } from '../../components/common';
 import { attemptsInfo } from '../../utils/studentTests';
 import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, label } from '../../utils/labels';
@@ -25,6 +26,11 @@ export default function TestCard({ test, headingLevel = 2 }) {
         {test.created_by_name ? ` · ${test.created_by_name}` : ''}
       </p>
       {test.description && <p className="test-card__desc">{test.description}</p>}
+      {test.is_class_test && (
+        <p className="test-card__flag">
+          <ClassTestBadge /> <span>Faqat sinfingiz uchun.</span>
+        </p>
+      )}
       {test.require_fullscreen && (
         <p className="test-card__flag">
           <Badge variant="info">To&apos;liq ekran</Badge> <span>Test to&apos;liq ekranda yechiladi.</span>

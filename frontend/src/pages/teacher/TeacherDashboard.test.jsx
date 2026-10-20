@@ -150,3 +150,41 @@ describe('TeacherDashboard', () => {
     expect(v, formatViolations(v)).toEqual([]);
   });
 });
+
+describe('TeacherDashboard: sinflar (Bosqich 8)', () => {
+  const PER_CLASS = [
+    { id: 1, name: '9-A', students: 12, attempts: 5, avg_percentage: 71.46 },
+    { id: 2, name: '9-B', students: 10, attempts: 3, avg_percentage: 64 },
+  ];
+
+  it('"Sinflar bo‘yicha o‘rtacha" grafigi (per_class) va jadval muqobili', async () => {
+    resultsApi.getResultsStats.mockResolvedValue({ ...STATS, per_class: PER_CLASS });
+    const user = userEvent.setup();
+    renderDash();
+    const fig = (await screen.findByText("Sinflar bo'yicha o'rtacha")).closest('figure');
+    expect(within(fig).getByRole('img')).toHaveAccessibleName(/9-A: 71.5%/);
+    await user.click(within(fig).getByRole('button', { name: /Jadval ko'rinishi/ }));
+    expect(within(within(fig).getByRole('table')).getByText('9-B')).toBeInTheDocument();
+  });
+
+  it('per_class bo‘sh yoki yo‘q: grafik chizilmaydi', async () => {
+    resultsApi.getResultsStats.mockResolvedValue({ ...STATS, per_class: [] });
+    renderDash();
+    await screen.findByText('Jami testlar');
+    expect(screen.queryByText("Sinflar bo'yicha o'rtacha")).not.toBeInTheDocument();
+  });
+
+  it('"Sinflar" tezkor havolasi sarlavhada', async () => {
+    renderDash();
+    await screen.findByText('Jami testlar');
+    expect(screen.getByRole('link', { name: 'Sinflar' })).toHaveAttribute('href', '/teacher/classes');
+  });
+
+  it('axe (per_class bilan)', async () => {
+    resultsApi.getResultsStats.mockResolvedValue({ ...STATS, per_class: PER_CLASS });
+    const { container } = renderDash();
+    await screen.findByText("Sinflar bo'yicha o'rtacha");
+    const v = await axeViolations(container);
+    expect(v, formatViolations(v)).toEqual([]);
+  });
+});

@@ -126,14 +126,14 @@ describe('TeacherTests: filtr, qidiruv, tartib, sahifalash (URL bilan sinxron)',
     renderList();
     await screen.findByText('Algebra');
     expect(testsApi.listTests.mock.calls[0][0]).toEqual({
-      page: 1, page_size: 20, search: '', status: '', subject: '', difficulty: '', ordering: '-created_at',
+      page: 1, page_size: 20, search: '', status: '', subject: '', difficulty: '', access: '', ordering: '-created_at',
     });
   });
 
   it('URL query -> filtrlar (orqaga/yangilash tiklaydi) va select qiymatlari', async () => {
     renderList('/teacher/tests?status=active&subject=2&difficulty=easy&search=geo&ordering=title&page=2&page_size=10');
     await screen.findByText('Algebra');
-    expect(lastParams()).toEqual({ page: 2, page_size: 10, search: 'geo', status: 'active', subject: '2', difficulty: 'easy', ordering: 'title' });
+    expect(lastParams()).toEqual({ page: 2, page_size: 10, search: 'geo', status: 'active', subject: '2', difficulty: 'easy', access: '', ordering: 'title' });
     expect(screen.getByLabelText('Holat bo\'yicha')).toHaveValue('active');
     expect(screen.getByLabelText("Qiyinlik bo'yicha")).toHaveValue('easy');
     await screen.findByRole('option', { name: 'Fizika' });
@@ -237,5 +237,33 @@ describe('TeacherTests: a11y (axe)', () => {
     await screen.findByRole('dialog');
     v = await axeViolations(document.body);
     expect(v, formatViolations(v)).toEqual([]);
+  });
+});
+
+describe('TeacherTests: kirish (access) — Bosqich 8', () => {
+  const CLASS_ROWS = [
+    T(1, 'Sinfli', { access: 'classes', assigned_classes_info: [{ id: 1, name: '9-A' }, { id: 2, name: '9-B' }] }),
+    T(2, 'Kodli', { access: 'code', assigned_classes_info: [] }),
+  ];
+
+  it('"Kirish" ustuni: "Sinflar: 9-A, 9-B" va "Kod bilan"', async () => {
+    testsApi.listTests.mockImplementation(() => Promise.resolve(page(CLASS_ROWS)));
+    renderList();
+    expect(await screen.findByRole('columnheader', { name: 'Kirish' })).toBeInTheDocument();
+    expect(within(await screen.findByRole('row', { name: /Sinfli/ })).getByText('Sinflar: 9-A, 9-B')).toBeInTheDocument();
+    expect(within(screen.getByRole('row', { name: /Kodli/ })).getByText('Kod bilan')).toBeInTheDocument();
+  });
+
+  it('filtr access: select -> so‘rov parametri va URL; URL dan tiklanadi', async () => {
+    const user = userEvent.setup();
+    renderList('/teacher/tests?access=classes');
+    await screen.findByText('Algebra');
+    expect(lastParams().access).toBe('classes');
+    const select = screen.getByLabelText("Kirish turi bo'yicha");
+    expect(select).toHaveValue('classes');
+    await user.selectOptions(select, 'code');
+    await waitFor(() => expect(lastParams().access).toBe('code'));
+    await user.selectOptions(select, '');
+    await waitFor(() => expect(lastParams().access).toBe(''));
   });
 });

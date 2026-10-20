@@ -25,6 +25,8 @@ const AdminUsers = lazy(loaders.AdminUsers);
 const AdminSubjects = lazy(loaders.AdminSubjects);
 const AdminTests = lazy(loaders.AdminTests);
 const AdminTestDetail = lazy(loaders.AdminTestDetail);
+const AdminClasses = lazy(loaders.AdminClasses);
+const AdminClassDetail = lazy(loaders.AdminClassDetail);
 const TeacherDashboard = lazy(loaders.TeacherDashboard);
 const TeacherTests = lazy(loaders.TeacherTests);
 const TeacherTestNew = lazy(loaders.TeacherTestNew);
@@ -33,6 +35,8 @@ const TeacherResults = lazy(loaders.TeacherResults);
 const AttemptDetail = lazy(loaders.AttemptDetail);
 const TeacherBanks = lazy(loaders.TeacherBanks);
 const TeacherBankDetail = lazy(loaders.TeacherBankDetail);
+const TeacherClasses = lazy(loaders.TeacherClasses);
+const TeacherClassDetail = lazy(loaders.TeacherClassDetail);
 const StudentDashboard = lazy(loaders.StudentDashboard);
 const StudentTests = lazy(loaders.StudentTests);
 const StudentTestDetail = lazy(loaders.StudentTestDetail);
@@ -82,6 +86,8 @@ export default function App() {
                 <Route path="subjects" element={<AdminSubjects />} />
                 <Route path="tests" element={<AdminTests />} />
                 <Route path="tests/:id" element={<AdminTestDetail />} />
+                <Route path="classes" element={<AdminClasses />} />
+                <Route path="classes/:id" element={<AdminClassDetail />} />
               </Route>
             </Route>
 
@@ -98,6 +104,8 @@ export default function App() {
                 <Route path="results" element={<TeacherResults />} />
                 <Route path="banks" element={<TeacherBanks />} />
                 <Route path="banks/:id" element={<TeacherBankDetail />} />
+                <Route path="classes" element={<TeacherClasses />} />
+                <Route path="classes/:id" element={<TeacherClassDetail />} />
               </Route>
             </Route>
 

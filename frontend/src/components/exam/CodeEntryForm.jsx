@@ -4,6 +4,7 @@ import { FiArrowRight } from 'react-icons/fi';
 import { getTestByCode } from '../../api/studentTests';
 import { parseApiError } from '../../utils/extractApiError';
 import { bodyToCode, validateCodeBody } from '../../utils/testCode';
+import { CLASS_TEST_NOT_FOUND } from '../../utils/classes';
 import Button from '../common/Button';
 import CodeInput from './CodeInput';
 import './Exam.css';
@@ -43,7 +44,7 @@ export default function CodeEntryForm({ compact = false }) {
     } catch (err) {
       if (controller.signal.aborted) return;
       const parsed = parseApiError(err);
-      setError(parsed.status === 404 ? 'Bunday kodli faol test topilmadi. Kodni tekshiring yoki o‘qituvchidan so‘rang.' : parsed.message);
+      setError(parsed.status === 404 ? CLASS_TEST_NOT_FOUND : parsed.message);
       inputRef.current?.focus();
     } finally {
       busyRef.current = false;

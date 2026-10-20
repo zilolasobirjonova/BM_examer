@@ -47,6 +47,11 @@ export const CODE_HINTS = Object.freeze({
   invalid_format: "Boshqa format (masalan, Excel) tanlab ko'ring.",
   invalid_filter: "Filtrni tozalab, qayta urinib ko'ring.",
   invalid_token: "Qaytadan kiring.",
+  // --- Bosqich 8b: sinflar ---
+  class_in_use: "Buni sinf tafsilotidagi \"Tayinlangan testlar\" bo'limidan topib, test sozlamalarida \"Kim yecha oladi\" ni o'zgartiring.",
+  invalid_class: "Filtrni tozalab, qayta urinib ko'ring.",
+  no_assigned_classes: "\"Kim yecha oladi\" bo'limida kamida bitta sinfni tanlang yoki testni kod bilan hammaga ochiq qiling.",
+  test_completed: "Yakunlangan testning kirish sozlamalarini o'zgartirib bo'lmaydi.",
 });
 
 // Login xatosi: backend "Username yoki parol noto'g'ri." deydi; ilovada maydon yorlig'i "Login" — matn BITTA joyda

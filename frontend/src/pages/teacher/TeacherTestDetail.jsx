@@ -3,9 +3,12 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiCheckCircle, FiPlay, FiTrash2 } from 'react-icons/fi';
 import { activateTest, completeTest, deleteTest, getTest } from '../../api/tests';
+import AccessBadge from '../../components/classes/AccessBadge';
+import AccessCard from '../../components/classes/AccessCard';
 import { Badge, Button, ConfirmModal, CopyButton, ErrorState, PageHeader, Skeleton, Tabs } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
+import { classNamesText } from '../../utils/classes';
 import { errorWithHint, parseApiError } from '../../utils/extractApiError';
 import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, STATUS_LABELS, STATUS_VARIANTS, label } from '../../utils/labels';
 import QuestionsTab from './QuestionsTab';
@@ -25,6 +28,9 @@ function TestSummary({ test }) {
       <li>
         <Badge variant={DIFFICULTY_VARIANTS[test.difficulty]}>{label(DIFFICULTY_LABELS, test.difficulty)}</Badge>
       </li>
+      <li>
+        <AccessBadge test={test} />
+      </li>
       <li>{test.subject_name}</li>
       <li>{test.duration_minutes} daqiqa</li>
       <li>{test.questions_count ?? 0} ta savol</li>
@@ -38,7 +44,7 @@ function TestSummary({ test }) {
   );
 }
 
-function CodeCard({ code }) {
+function CodeCard({ code, classesOnly }) {
   return (
     <section className="card card--accent code-card" aria-labelledby="code-card-title">
       <h2 id="code-card-title" className="code-card__label">
@@ -50,7 +56,9 @@ function CodeCard({ code }) {
         </code>
         <CopyButton text={code} label="Nusxalash" successMessage="Test kodi nusxalandi" ariaLabel={`Test kodini nusxalash: ${code}`} />
       </div>
-      <p className="code-card__hint">O&apos;quvchilar testni shu kod bilan topadi.</p>
+      <p className="code-card__hint">
+        {classesOnly ? "Test faqat tanlangan sinflarga ochiq: ularning o'quvchilari uni ro'yxatda ko'radi yoki shu kod bilan topadi." : "O'quvchilar testni shu kod bilan topadi."}
+      </p>
     </section>
   );
 }
@@ -72,7 +80,7 @@ export default function TeacherTestDetail() {
         if (next === 'questions') out.delete('tab');
         else out.set('tab', next);
         // Natijalar filtrlari (search/ordering/page) boshqa tabga o'tganda URL'da qolmasin
-        if (next !== 'results') ['search', 'ordering', 'page', 'page_size'].forEach((k) => out.delete(k));
+        if (next !== 'results') ['search', 'ordering', 'page', 'page_size', 'class'].forEach((k) => out.delete(k));
         return out;
       },
       { replace: true },
@@ -169,7 +177,7 @@ export default function TeacherTestDetail() {
         </p>
       )}
       <TestSummary test={test} />
-      <CodeCard code={test.test_code} />
+      <CodeCard code={test.test_code} classesOnly={test.access === 'classes'} />
 
       <Tabs
         label="Test bo'limlari"
@@ -182,7 +190,12 @@ export default function TeacherTestDetail() {
           {
             id: 'settings',
             label: 'Sozlamalar',
-            content: <TestForm key={`${test.id}:${test.status}:${test.updated_at}`} test={test} onSaved={refresh} />,
+            content: (
+              <div className="settings-stack">
+                <AccessCard key={`${test.id}:${test.status}:${test.access}:${(test.assigned_classes ?? []).join(',')}`} test={test} onSaved={refresh} />
+                <TestForm key={`${test.id}:${test.status}:${test.updated_at}`} test={test} onSaved={refresh} />
+              </div>
+            ),
           },
         ]}
       />
@@ -201,9 +214,14 @@ export default function TeacherTestDetail() {
         </p>
         <p>
           Diqqat: shundan keyin testning fani, davomiyligi, qiyinligi, urinishlar soni va aralashtirish sozlamalari hamda
-          <strong> savollar qulflanadi</strong> — ularni o&apos;zgartirib bo&apos;lmaydi. Faqat nom, tavsif va natijani ko&apos;rsatish usuli
-          o&apos;zgaradi.
+          <strong> savollar qulflanadi</strong> — ularni o&apos;zgartirib bo&apos;lmaydi. Faqat nom, tavsif, natijani ko&apos;rsatish usuli va
+          &quot;Kim yecha oladi&quot; sozlamasi o&apos;zgaradi.
         </p>
+        {test.access === 'classes' && (
+          <p>
+            Test faqat tanlangan sinflarga ochiq: {classNamesText(test, 5) || 'sinflar'} o&apos;quvchilariga bildirishnoma yuboriladi.
+          </p>
+        )}
       </ConfirmModal>
 
       <ConfirmModal

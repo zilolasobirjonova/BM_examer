@@ -3,16 +3,60 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiActivity, FiAlertTriangle, FiAward, FiDownload, FiEyeOff, FiFileText, FiGrid, FiInbox, FiPercent, FiTrendingDown, FiTrendingUp, FiUsers } from 'react-icons/fi';
 import { downloadFile } from '../../api/download';
+import { listClasses } from '../../api/classes';
 import { getTestResults, resultsExportUrl } from '../../api/results';
 import { BarChartCard } from '../../components/charts';
-import { Badge, Button, CopyButton, DataTable, EmptyState, ErrorState, Pagination, PercentBar, SearchInput, StatCard } from '../../components/common';
+import { Badge, Button, CopyButton, DataTable, EmptyState, ErrorState, Pagination, PercentBar, SearchInput, Select, StatCard } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
 import useUrlFilters from '../../hooks/useUrlFilters';
 import { formatDate, formatDuration } from '../../utils/formatDate';
 import { DISTRIBUTION_LIMIT, exportErrorMessage, formatScore, percentOrDash, scoreDistribution } from '../../utils/results';
+import '../../components/classes/Classes.css';
 import './Teacher5b.css';
 
-const DEFAULT_FILTERS = { search: '', ordering: '', page: 1, pageSize: 20 };
+const DEFAULT_FILTERS = { search: '', ordering: '', class: '', page: 1, pageSize: 20 };
+
+// Faqat shu sinflar a'zolari natijalari (backend: ?class=<id>; begona/noto'g'ri sinf — 400 invalid_class).
+function ByClass({ rows }) {
+  const fmt = (v) => `${Math.round(Number(v) * 10) / 10}`;
+  if (rows.length >= 2) {
+    return (
+      <div className="chart-grid chart-grid--wide">
+        <BarChartCard
+          title="Sinflar bo'yicha o'rtacha natija"
+          description="Faqat urinishi bor sinflar (sinf filtriga bog'liq emas)"
+          layout="horizontal-bars"
+          unit="%"
+          max={100}
+          nameLabel="Sinf"
+          valueLabel="O'rtacha, %"
+          color="var(--chart-2)"
+          emptyText="Sinflar bo'yicha natija yo'q"
+          data={rows.map((r) => ({ id: r.class_id, name: r.name, value: Number(fmt(r.avg_percentage)), students: r.students, attempts: r.attempts, max: `${fmt(r.max_percentage)}%` }))}
+          extraColumns={[
+            { key: 'students', header: "O'quvchilar", align: 'right' },
+            { key: 'attempts', header: 'Urinishlar', align: 'right' },
+            { key: 'max', header: 'Eng yuqori', align: 'right' },
+          ]}
+        />
+      </div>
+    );
+  }
+  return (
+    <DataTable
+      caption="Sinf bo'yicha natija"
+      columns={[
+        { key: 'name', header: 'Sinf', className: 'wrap', render: (r) => <span className="cell-title cell-wrap">{r.name}</span> },
+        { key: 'students', header: "O'quvchilar", className: 'is-num' },
+        { key: 'attempts', header: 'Urinishlar', className: 'is-num' },
+        { key: 'avg_percentage', header: "O'rtacha", className: 'is-num', render: (r) => `${fmt(r.avg_percentage)}%` },
+        { key: 'max_percentage', header: 'Eng yuqori', className: 'is-num', render: (r) => `${fmt(r.max_percentage)}%` },
+      ]}
+      rows={rows}
+      getRowKey={(r) => r.class_id}
+    />
+  );
+}
 
 /**
  * "Natijalar" tabi: summary kartalar, ball taqsimoti, PDF/Excel eksport, reyting jadvali.
@@ -23,22 +67,31 @@ export default function ResultsTab({ test }) {
   const [filters, update] = useUrlFilters(DEFAULT_FILTERS);
   const [exporting, setExporting] = useState(null);
 
-  const params = { page: filters.page, page_size: filters.pageSize, search: filters.search, ordering: filters.ordering };
+  const params = { page: filters.page, page_size: filters.pageSize, search: filters.search, ordering: filters.ordering, class: filters.class || undefined };
+
+  const classesState = useAsync((signal) => listClasses({ page_size: 200, ordering: 'name' }, { signal }), 'results-class-options');
+  const classOptions = useMemo(() => {
+    const list = (classesState.data?.results ?? []).map((c) => ({ value: String(c.id), label: c.name }));
+    if (filters.class && !list.some((o) => o.value === filters.class)) list.push({ value: filters.class, label: `Sinf #${filters.class}` });
+    return [{ value: '', label: 'Hamma sinflar' }, ...list];
+  }, [classesState.data, filters.class]);
   const { data, error, loading, reload } = useAsync((signal) => getTestResults(test.id, params, { signal }), JSON.stringify([test.id, params]));
 
   const summary = data?.summary;
   const attemptsTotal = summary?.attempts ?? 0;
   const chartEligible = attemptsTotal > 0 && attemptsTotal <= DISTRIBUTION_LIMIT;
   const dist = useAsync(
-    (signal) => (chartEligible ? getTestResults(test.id, { page_size: DISTRIBUTION_LIMIT }, { signal }) : Promise.resolve(null)),
-    `dist:${test.id}:${chartEligible}:${attemptsTotal}`,
+    (signal) => (chartEligible ? getTestResults(test.id, { page_size: DISTRIBUTION_LIMIT, class: filters.class || undefined }, { signal }) : Promise.resolve(null)),
+    `dist:${test.id}:${chartEligible}:${attemptsTotal}:${filters.class}`,
   );
   const distData = useMemo(() => (dist.data ? scoreDistribution(dist.data.results) : null), [dist.data]);
 
   const rows = data?.results ?? [];
   const count = data?.count ?? 0;
   const hasSearch = Boolean(filters.search);
-  const noAttempts = Boolean(data) && attemptsTotal === 0;
+  const noAttempts = Boolean(data) && attemptsTotal === 0 && !filters.class;
+  const byClass = data?.by_class ?? [];
+  const invalidClass = error?.code === 'invalid_class';
 
   const handleRetry = () => {
     if (error?.status === 404 && filters.page > 1) update({ page: 1 });
@@ -49,7 +102,7 @@ export default function ResultsTab({ test }) {
     if (exporting) return;
     setExporting(format);
     try {
-      const name = await downloadFile(resultsExportUrl(test.id), { params: { format }, fallbackName: `${test.test_code}_results.${format}` });
+      const name = await downloadFile(resultsExportUrl(test.id), { params: { format, class: filters.class || undefined }, fallbackName: `${test.test_code}_results.${format}` });
       toast.success(`Fayl yuklab olindi: ${name}`);
     } catch (err) {
       toast.error(`Eksport bajarilmadi: ${exportErrorMessage(err)}`);
@@ -98,7 +151,11 @@ export default function ResultsTab({ test }) {
   return (
     <section className="admin-section" aria-label="Natijalar" aria-busy={loading}>
       {error ? (
-        <ErrorState message={error.status === 404 && filters.page <= 1 ? 'Natijalar topilmadi.' : error.message} onRetry={handleRetry} />
+        invalidClass ? (
+          <ErrorState title="Sinf filtri yaroqsiz" message={`${error.message} ${error.hint || ''}`.trim()} onRetry={() => update({ class: '' })} retryLabel="Filtrni tozalash" />
+        ) : (
+          <ErrorState message={error.status === 404 && filters.page <= 1 ? 'Natijalar topilmadi.' : error.message} onRetry={handleRetry} />
+        )
       ) : (
         <>
           <div className="kpi-grid results-summary">
@@ -128,6 +185,12 @@ export default function ResultsTab({ test }) {
             </div>
           )}
 
+          {byClass.length > 0 && (
+            <section className="results-by-class" aria-label="Sinflar bo'yicha natijalar">
+              <ByClass rows={byClass} />
+            </section>
+          )}
+
           {noAttempts && !hasSearch ? (
             <div className="card">
               <EmptyState
@@ -150,6 +213,9 @@ export default function ResultsTab({ test }) {
             <>
               <div className="results-toolbar">
                 <div className="toolbar">
+                  {(classOptions.length > 1 || filters.class) && (
+                    <Select label="Sinf bo'yicha" hideLabel value={filters.class} onChange={(cls) => update({ class: cls })} options={classOptions} />
+                  )}
                   <SearchInput label="O'quvchini qidirish" placeholder="Login yoki ism…" value={filters.search} onChange={(search) => update({ search })} />
                 </div>
                 <div className="results-export" role="group" aria-label="Natijalarni eksport qilish">
@@ -188,8 +254,13 @@ export default function ResultsTab({ test }) {
                 label="Natijalar sahifalash"
               />
               <p className="admin-note">
-                <FiDownload aria-hidden="true" /> Eksport butun reytingni (qidiruvdan qat&apos;i nazar) yuklaydi. Reyting: foiz kamayish, so&apos;ng tezroq tugatgan.
+                <FiDownload aria-hidden="true" /> Eksport butun reytingni (qidiruvdan qat&apos;i nazar){filters.class ? ' tanlangan sinf filtri bilan' : ''} yuklaydi. Reyting: foiz kamayish, so&apos;ng tezroq tugatgan.
               </p>
+              {filters.class && (
+                <p className="admin-note" role="note">
+                  O&apos;rin (#) butun reyting bo&apos;yicha hisoblanadi: sinf filtri tanlanganda ham o&apos;zgarmaydi, shuning uchun raqamlar ketma-ket bo&apos;lmasligi mumkin.
+                </p>
+              )}
             </>
           )}
         </>

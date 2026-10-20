@@ -2,12 +2,14 @@ import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { FiLock, FiPlay } from 'react-icons/fi';
 import { getStudentTest, startTest } from '../../api/studentTests';
+import ClassTestBadge from '../../components/classes/ClassTestBadge';
 import { Badge, Button, ErrorState, PageHeader, Skeleton } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { beginSession } from '../../utils/examSession';
 import { exitFullscreen, isFullscreenSupported, requestFullscreen } from '../../utils/fullscreen';
 import { errorWithHint, parseApiError } from '../../utils/extractApiError';
+import { CLASS_TEST_GONE, CLASS_TEST_NOT_FOUND } from '../../utils/classes';
 import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, SHOW_RESULTS_LABELS, label } from '../../utils/labels';
 import { attemptsInfo, formatMinutes, showResultsRule } from '../../utils/studentTests';
 import '../admin/Admin.css';
@@ -42,7 +44,8 @@ export default function StudentTestDetail() {
       navigate(`/student/take/${id}`);
     } catch (err) {
       const parsed = parseApiError(err);
-      setStartError(errorWithHint(err));
+      // Ruxsatsiz (sinfda emas) yoki yopilgan test: backend ataylab farqlamaydi (404) — mijoz ham bitta xabar beradi.
+      setStartError(parsed.status === 404 ? CLASS_TEST_NOT_FOUND : errorWithHint(err));
       if (wantsFullscreen) exitFullscreen(); // test boshlanmadi: to'liq ekranda qolmaymiz
       // Limit tugagan / test yopilgan bo'lsa ma'lumotni yangilaymiz (urinishlar soni, holat).
       if (parsed.code === 'max_attempts_reached' || parsed.code === 'test_not_active') reload();
@@ -58,7 +61,7 @@ export default function StudentTestDetail() {
         <PageHeader title="Test" back={{ to: '/student/tests', label: 'Testlar' }} />
         <ErrorState
           title={gone ? 'Test topilmadi' : "Ma'lumotni yuklab bo'lmadi"}
-          message={gone ? "Bu test mavjud emas yoki hozir faol emas (yakunlangan bo'lishi mumkin)." : error.message}
+          message={gone ? CLASS_TEST_GONE : error.message}
           onRetry={gone ? undefined : reload}
         />
       </div>
@@ -89,6 +92,12 @@ export default function StudentTestDetail() {
           <p>
             <Badge variant={DIFFICULTY_VARIANTS[test.difficulty]}>{label(DIFFICULTY_LABELS, test.difficulty)}</Badge>{' '}
             <Badge variant="neutral">Kod: {test.test_code}</Badge>
+            {test.is_class_test && (
+              <>
+                {' '}
+                <ClassTestBadge />
+              </>
+            )}
             {test.require_fullscreen && (
               <>
                 {' '}

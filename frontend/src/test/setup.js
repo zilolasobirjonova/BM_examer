@@ -17,6 +17,11 @@ client.defaults.adapter = (config) => {
     const data = /unread-count/.test(String(config.url)) ? { count: 0 } : { count: 0, next: null, previous: null, results: [] };
     return Promise.resolve({ data, status: 200, statusText: 'OK', headers: {}, config, request: {} });
   }
+  // Bosqich 8: o'quvchi dashboard/profilidagi "Mening sinflarim" (GET /classes/) va test formasi/natijalar sinf ro'yxati —
+  // API'ni mock qilmagan testlar ham haqiqiy tarmoqqa chiqmasligi uchun bo'sh sahifa qaytariladi.
+  if (/^\/classes\/$/.test(String(config.url)) && (config.method || 'get') === 'get') {
+    return Promise.resolve({ data: { count: 0, next: null, previous: null, results: [] }, status: 200, statusText: 'OK', headers: {}, config, request: {} });
+  }
   return realAdapter(config);
 };
 

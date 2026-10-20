@@ -21,6 +21,9 @@ export const EMPTY_TEST_FORM = Object.freeze({
   shuffleQuestions: false,
   shuffleChoices: false,
   requireFullscreen: false,
+  // Bosqich 8: kimlar yecha oladi. 'code' — kod bilan hammaga; 'classes' — faqat tanlangan sinflar (classIds: matn id'lar).
+  access: 'code',
+  classIds: [],
 });
 
 export function attemptsToMode(maxAttempts) {
@@ -42,6 +45,8 @@ export function testToForm(test) {
     shuffleQuestions: Boolean(test.shuffle_questions),
     shuffleChoices: Boolean(test.shuffle_choices),
     requireFullscreen: Boolean(test.require_fullscreen),
+    access: test.access === 'classes' ? 'classes' : 'code',
+    classIds: (test.assigned_classes ?? []).map(String),
   };
 }
 
@@ -54,8 +59,13 @@ export function attemptsValue(values) {
   return Number(values.attemptsMode);
 }
 
-export function formToPayload(values) {
-  return {
+/**
+ * `includeAccess` — yaratishda true (access + assigned_classes), tahrirlashda false: tayinlash Sozlamalar tabidagi alohida
+ * "Kim yecha oladi" kartasi orqali (`POST /tests/{id}/assign/`) saqlanadi, shuning uchun PUT uni bosib ketmaydi.
+ * access='code' da assigned_classes YUBORILMAYDI.
+ */
+export function formToPayload(values, { includeAccess = true } = {}) {
+  const payload = {
     title: values.title.trim(),
     description: values.description.trim(),
     subject: Number(values.subject),
@@ -67,6 +77,11 @@ export function formToPayload(values) {
     shuffle_choices: values.shuffleChoices,
     require_fullscreen: Boolean(values.requireFullscreen),
   };
+  if (includeAccess) {
+    payload.access = values.access === 'classes' ? 'classes' : 'code';
+    if (payload.access === 'classes') payload.assigned_classes = (values.classIds ?? []).map(Number);
+  }
+  return payload;
 }
 
 /** @returns {Record<string,string>} maydon -> xato (bo'sh obyekt = yaroqli) */
@@ -89,6 +104,7 @@ export function validateTestForm(values) {
       errors.attemptsCustom = `Urinishlar soni ${ATTEMPTS_MIN} dan ${ATTEMPTS_MAX} gacha butun son bo'lishi kerak (cheksiz uchun "Cheksiz"ni tanlang).`;
     }
   }
+  if (values.access === 'classes' && (values.classIds ?? []).length === 0) errors.classIds = 'Kamida bitta sinfni tanlang.';
   return errors;
 }
 
@@ -104,6 +120,7 @@ export const TEST_FIELD_MAP = Object.freeze({
   show_results: 'showResults',
   shuffle_questions: 'shuffleQuestions',
   shuffle_choices: 'shuffleChoices',
+  assigned_classes: 'classIds',
 });
 
 /** Holat bo'yicha o'zgartirib bo'lmaydigan forma maydonlari (backend LOCKED_WHEN_NOT_DRAFT bilan mos). */

@@ -4,6 +4,9 @@ import { safeInternalPath } from './roles';
 export const KIND_APPROVED = 'teacher_request_approved';
 export const KIND_REJECTED = 'teacher_request_rejected';
 export const KIND_ANSWERS = 'answers_revealed';
+// Bosqich 8: sinflar.
+export const KIND_ASSIGNED = 'test_assigned'; // link: /student/tests/<id>
+export const KIND_CLASS_ADDED = 'class_added'; // link: /student
 
 /** Bu turdagi bildirishnoma kelganda profil (rol / teacher_request) qayta yuklanadi. */
 export const PROFILE_KINDS = new Set([KIND_APPROVED, KIND_REJECTED]);
@@ -13,6 +16,8 @@ export function linkLabel(kind) {
   if (kind === KIND_APPROVED) return "Panelga o'tish";
   if (kind === KIND_REJECTED) return "Profilga o'tish";
   if (kind === KIND_ANSWERS) return "Natijani ko'rish";
+  if (kind === KIND_ASSIGNED) return 'Testni ochish';
+  if (kind === KIND_CLASS_ADDED) return 'Bosh sahifa';
   return 'Ochish';
 }
 

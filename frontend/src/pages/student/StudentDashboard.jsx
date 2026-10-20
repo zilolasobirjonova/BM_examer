@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { FiActivity, FiAward, FiClipboard, FiPercent, FiPlayCircle } from 'react-icons/fi';
 import { getMyResults } from '../../api/results';
 import { listStudentTests } from '../../api/studentTests';
+import MyClasses from '../../components/classes/MyClasses';
 import { EmptyState, ErrorState, PageHeader, PercentBar, Skeleton, StatCard } from '../../components/common';
 import CodeEntryForm from '../../components/exam/CodeEntryForm';
 import useAsync from '../../hooks/useAsync';
@@ -172,6 +173,8 @@ export default function StudentDashboard() {
         <p className="code-card__lead">O&apos;qituvchi bergan test kodini kiriting.</p>
         <CodeEntryForm />
       </section>
+
+      <MyClasses className="admin-section" />
 
       <div className="student-split">
         <RecentResults state={results} />

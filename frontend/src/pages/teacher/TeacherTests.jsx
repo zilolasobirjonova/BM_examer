@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { FiClipboard, FiExternalLink, FiPlus, FiTrash2 } from 'react-icons/fi';
 import { listSubjects } from '../../api/subjects';
 import { deleteTest, listTests } from '../../api/tests';
+import AccessBadge from '../../components/classes/AccessBadge';
 import { Badge, Button, ConfirmModal, CopyButton, DataTable, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
@@ -17,7 +18,13 @@ import './Teacher.css';
 const STATUS_FILTER = [{ value: '', label: 'Barcha holatlar' }, ...Object.entries(STATUS_LABELS).map(([value, text]) => ({ value, label: text }))];
 const DIFFICULTY_FILTER = [{ value: '', label: 'Barcha qiyinliklar' }, ...Object.entries(DIFFICULTY_LABELS).map(([value, text]) => ({ value, label: text }))];
 
-const DEFAULT_FILTERS = { search: '', status: '', subject: '', difficulty: '', ordering: '-created_at', page: 1, pageSize: 20 };
+const ACCESS_FILTER = [
+  { value: '', label: 'Barcha kirish turlari' },
+  { value: 'code', label: 'Kod bilan (hamma)' },
+  { value: 'classes', label: 'Faqat sinflar' },
+];
+
+const DEFAULT_FILTERS = { search: '', status: '', subject: '', difficulty: '', access: '', ordering: '-created_at', page: 1, pageSize: 20 };
 
 export default function TeacherTests() {
   useDocumentTitle('Testlarim');
@@ -32,6 +39,7 @@ export default function TeacherTests() {
     status: filters.status,
     subject: filters.subject,
     difficulty: filters.difficulty,
+    access: filters.access,
     ordering: filters.ordering,
   };
   const { data, error, loading, reload } = useAsync((signal) => listTests(params, { signal }), JSON.stringify(params));
@@ -44,7 +52,7 @@ export default function TeacherTests() {
 
   const rows = data?.results ?? [];
   const count = data?.count ?? 0;
-  const hasFilters = Boolean(filters.search || filters.status || filters.subject || filters.difficulty);
+  const hasFilters = Boolean(filters.search || filters.status || filters.subject || filters.difficulty || filters.access);
 
   const handleRetry = () => {
     if (error?.status === 404 && filters.page > 1) update({ page: 1 });
@@ -86,6 +94,7 @@ export default function TeacherTests() {
       ),
     },
     { key: 'subject_name', header: 'Fan', className: 'wrap' },
+    { key: 'access', header: 'Kirish', className: 'wrap', render: (t) => <AccessBadge test={t} /> },
     { key: 'status', header: 'Holati', render: (t) => <Badge variant={STATUS_VARIANTS[t.status]}>{label(STATUS_LABELS, t.status)}</Badge> },
     { key: 'difficulty', header: 'Qiyinlik', render: (t) => <Badge variant={DIFFICULTY_VARIANTS[t.difficulty]}>{label(DIFFICULTY_LABELS, t.difficulty)}</Badge> },
     { key: 'duration_minutes', header: 'Davomiyligi', sortable: true, className: 'is-num', render: (t) => `${t.duration_minutes} daq` },
@@ -149,6 +158,7 @@ export default function TeacherTests() {
         <Select label="Holat bo'yicha" hideLabel value={filters.status} onChange={(status) => update({ status })} options={STATUS_FILTER} />
         <Select label="Fan bo'yicha" hideLabel value={filters.subject} onChange={(subject) => update({ subject })} options={subjectOptions} />
         <Select label="Qiyinlik bo'yicha" hideLabel value={filters.difficulty} onChange={(difficulty) => update({ difficulty })} options={DIFFICULTY_FILTER} />
+        <Select label="Kirish turi bo'yicha" hideLabel value={filters.access} onChange={(access) => update({ access })} options={ACCESS_FILTER} />
       </div>
 
       {error ? (

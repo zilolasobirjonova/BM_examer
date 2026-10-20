@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { FiAward, FiKey, FiSave, FiTrash2, FiUser } from 'react-icons/fi';
 import { changePassword, requestTeacher, updateProfile } from '../api/auth';
+import MyClasses from '../components/classes/MyClasses';
 import { Avatar, Badge, Button, ConfirmModal, Input, PageHeader } from '../components/common';
 import useAuth from '../hooks/useAuth';
 import useDocumentTitle from '../hooks/useDocumentTitle';
@@ -347,6 +348,11 @@ export default function Profile() {
         {/* key={user.id}: boshqa tab akkauntni almashtirsa (storage event) forma eski foydalanuvchi qiymatlarini ushlab qolmasin */}
         <ProfileForm key={user.id} />
         <PasswordForm key={`pw-${user.id}`} />
+        {user.role === 'student' && (
+          <div className="card profile-card profile-card--wide">
+            <MyClasses />
+          </div>
+        )}
         <TeacherRequestCard />
       </div>
     </div>

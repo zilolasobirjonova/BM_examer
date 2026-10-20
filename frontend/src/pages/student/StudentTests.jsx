@@ -13,7 +13,11 @@ import '../admin/Admin.css';
 import './Student.css';
 
 const DIFFICULTY_FILTER = [{ value: '', label: 'Barcha qiyinliklar' }, ...Object.entries(DIFFICULTY_LABELS).map(([value, text]) => ({ value, label: text }))];
-const DEFAULT_FILTERS = { search: '', subject: '', difficulty: '', page: 1, pageSize: 12 };
+const ACCESS_FILTER = [
+  { value: '', label: 'Barcha testlar' },
+  { value: 'classes', label: 'Faqat sinfim testlari' },
+];
+const DEFAULT_FILTERS = { search: '', subject: '', difficulty: '', access: '', page: 1, pageSize: 12 };
 const PAGE_SIZES = [6, 12, 24, 48];
 
 function CardSkeletons() {
@@ -42,6 +46,7 @@ export default function StudentTests() {
     search: filters.search,
     subject: filters.subject,
     difficulty: filters.difficulty,
+    access: filters.access === 'classes' ? 'classes' : '',
   };
   const { data, error, loading, reload } = useAsync((signal) => listStudentTests(params, { signal }), JSON.stringify(params));
   const subjectsState = useAsync((signal) => listSubjects({ page_size: 200, ordering: 'name' }, { signal }), 'student-subject-options');
@@ -52,7 +57,7 @@ export default function StudentTests() {
 
   const rows = data?.results ?? [];
   const count = data?.count ?? 0;
-  const hasFilters = Boolean(filters.search || filters.subject || filters.difficulty);
+  const hasFilters = Boolean(filters.search || filters.subject || filters.difficulty || filters.access);
 
   const handleRetry = () => {
     if (error?.status === 404 && filters.page > 1) update({ page: 1 });
@@ -73,6 +78,7 @@ export default function StudentTests() {
         <SearchInput label="Testni qidirish" placeholder="Nomi yoki kodi (BM-…)" value={filters.search} onChange={(search) => update({ search })} />
         <Select label="Fan bo'yicha" hideLabel value={filters.subject} onChange={(subject) => update({ subject })} options={subjectOptions} />
         <Select label="Qiyinlik bo'yicha" hideLabel value={filters.difficulty} onChange={(difficulty) => update({ difficulty })} options={DIFFICULTY_FILTER} />
+        <Select label="Test turi bo'yicha" hideLabel value={filters.access === 'classes' ? 'classes' : ''} onChange={(access) => update({ access })} options={ACCESS_FILTER} />
       </div>
 
       {error ? (

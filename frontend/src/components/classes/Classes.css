@@ -1,0 +1,321 @@
+/* ===== Sinflar (Bosqich 8b) ===== */
+
+/* Test formasi: kimlar yecha oladi */
+.access-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.access-picker__classes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.access-picker__classes > .class-picker {
+  align-self: stretch;
+}
+
+.class-picker {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.class-picker__legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.class-picker__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.class-picker__bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 8px;
+}
+.class-picker__link {
+  min-height: 24px;
+}
+.class-picker__count {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* Sinf ro'yxati/tafsiloti */
+.class-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+}
+.class-head li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.class-section {
+  margin-bottom: 28px;
+  min-width: 0;
+}
+.class-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.class-section__head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.class-bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid rgb(var(--primary-rgb) / 45%);
+  border-radius: var(--radius-md);
+  background: rgb(var(--primary-rgb) / 12%);
+  color: var(--text);
+}
+.class-bulk-bar p {
+  margin: 0;
+  flex: 1 1 auto;
+}
+.class-tests {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.class-tests__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.class-tests__main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.class-tests__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.class-tests__note {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.cell-wrap {
+  overflow-wrap: anywhere;
+}
+
+/* Natija paneli (o'quvchi qo'shish) */
+.result-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.result-panel:focus-visible {
+  outline: 2px solid var(--primary-text);
+  outline-offset: 2px;
+}
+.result-panel__title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.result-panel__stats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.result-panel__stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.result-panel__stat--success > svg {
+  color: var(--success-text);
+}
+.result-panel__stat--warning > svg {
+  color: var(--warning-text);
+}
+.result-panel__stat--neutral > svg {
+  color: var(--text-muted);
+}
+.result-panel__list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.result-panel__list-head h4 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.result-panel__desc {
+  margin: 4px 0 8px;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+.result-panel__names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  max-height: 180px;
+  overflow-y: auto;
+  list-style: none;
+}
+.result-panel__names code {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.add-students__count {
+  margin: 8px 0 12px;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+.add-students__note {
+  margin: 0;
+}
+
+/* Mening sinflarim */
+.my-classes__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 1.2rem;
+}
+.my-classes__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.my-classes__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  min-width: 0;
+}
+.my-classes__name {
+  overflow-wrap: anywhere;
+}
+.my-classes__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+/* Test tafsiloti: kim yecha oladi kartasi */
+.access-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.access-card__warn {
+  margin: 14px 0 0;
+}
+.access-card__names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Natijalar: sinf filtri va by_class */
+.results-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.results-filter > .field {
+  flex: 0 1 240px;
+}
+
+@media (max-width: 640px) {
+  .results-filter > .field {
+    flex: 1 1 100%;
+  }
+  .class-tests__item .btn {
+    width: 100%;
+  }
+}
+
+.data-table tr.is-selected > td {
+  background: rgb(var(--primary-rgb) / 10%);
+}
+
+.settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 860px;
+}
+
+.ui-badge.access-badge {
+  white-space: normal;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
