@@ -2,6 +2,7 @@ from django.db.models import (
     Avg,
     Count,
     DurationField,
+    Exists,
     ExpressionWrapper,
     F,
     Max,
@@ -27,7 +28,7 @@ from apps.tests_app.views import IgnoreFormatNegotiation, owned_tests
 
 from . import services
 from .export import build_results_pdf, build_results_xlsx
-from .models import TestAttempt
+from .models import Answer, AnswerChoice, TestAttempt
 from .serializers import StudentAttemptListSerializer, TestResultSerializer, duration_seconds
 
 DURATION = ExpressionWrapper(F('finished_at') - F('started_at'), output_field=DurationField())
@@ -169,6 +170,100 @@ class TestResultsView(generics.ListAPIView):
         return resp
 
 
+HARD_ERROR_RATE = 60  # error_rate >= 60 -> 'hard'
+MEDIUM_ERROR_RATE = 30  # 30 <= error_rate < 60 -> 'medium'; < 30 -> 'easy'
+QUESTION_TEXT_LIMIT = 200
+TOP_WRONG_CHOICES = 3
+QUESTION_STATS_ORDERINGS = ('error_rate', '-error_rate', 'order')
+
+
+def difficulty_label(error_rate):
+    if error_rate is None:
+        return None
+    if error_rate >= HARD_ERROR_RATE:
+        return 'hard'
+    return 'medium' if error_rate >= MEDIUM_ERROR_RATE else 'easy'
+
+
+def shorten(text, limit=QUESTION_TEXT_LIMIT):
+    return text if len(text) <= limit else text[:limit - 1] + '…'
+
+
+class QuestionsStatsView(APIView):
+    """GET /api/results/test/{id}/questions-stats/?class=<id>&ordering=error_rate|-error_rate|order
+
+    Savollar bo'yicha tahlil (faqat TUGALLANGAN urinishlar). Teacher — o'z testi; admin — hammasi; student — 403.
+    Hisob: xato+javobsiz = urinishlar - to'g'ri; error_rate = (xato+javobsiz) / urinishlar * 100 (urinish 0 -> null);
+    difficulty_label: >= 60 'hard', 30..60 'medium', < 30 'easy'. wrong_choices — eng ko'p tanlangan NOTO'G'RI
+    variantlar (top 3; multiple'da har variant alohida). So'rovlar soni savollar soniga bog'liq emas (5 ta agregat).
+    """
+
+    permission_classes = [IsAdminOrTeacher]
+
+    def get(self, request, test_id):
+        test = get_object_or_404(owned_tests(request.user), pk=test_id)
+        ordering = request.query_params.get('ordering', '-error_rate')
+        if ordering not in QUESTION_STATS_ORDERINGS:
+            raise ApiError(
+                "ordering error_rate, -error_rate yoki order bo'lishi kerak.", 'invalid_ordering'
+            )
+        school_class = class_filter(request)
+        services.close_expired_attempts(test=test)
+        attempts_qs = attempts_in_class(TestAttempt.objects.filter(test=test, is_completed=True), school_class)
+        agg = attempts_qs.aggregate(attempts=Count('id'), students=Count('student', distinct=True))
+        total = agg['attempts']
+
+        questions = list(Question.objects.filter(test=test).order_by('order', 'id'))
+        per_q = {
+            r['question_id']: r
+            for r in Answer.objects.filter(attempt__in=attempts_qs.values('id'))
+            .annotate(has_choice=Exists(AnswerChoice.objects.filter(answer=OuterRef('pk'))))
+            .values('question_id')
+            .annotate(
+                answered=Count('id', filter=Q(has_choice=True)),
+                correct=Count('id', filter=Q(is_correct=True)),
+                pts=Sum('points_earned'),
+            )
+        }
+        wrong = {}
+        for r in (
+            AnswerChoice.objects.filter(answer__attempt__in=attempts_qs.values('id'), choice__is_correct=False)
+            .values('answer__question_id', 'choice_id', 'choice__text').annotate(n=Count('id'))
+        ):
+            wrong.setdefault(r['answer__question_id'], []).append(
+                {'choice_id': r['choice_id'], 'text': r['choice__text'], 'count': r['n']}
+            )
+
+        items = []
+        for q in questions:
+            row = per_q.get(q.id, {})
+            answered, correct = row.get('answered', 0), row.get('correct', 0)
+            rate = round((total - correct) / total * 100, 2) if total else None
+            top = sorted(wrong.get(q.id, []), key=lambda w: (-w['count'], w['choice_id']))[:TOP_WRONG_CHOICES]
+            items.append({
+                'question_id': q.id, 'order': q.order, 'question_type': q.question_type,
+                'text': shorten(q.text), 'points': q.points,
+                'answered_count': answered, 'skipped_count': total - answered,
+                'correct_count': correct, 'wrong_count': answered - correct,
+                'error_rate': rate,
+                'avg_points': round((row.get('pts') or 0) / total, 2) if total else None,
+                'wrong_choices': top, 'difficulty_label': difficulty_label(rate),
+            })
+        if ordering == 'order':
+            items.sort(key=lambda i: (i['order'], i['question_id']))
+        else:
+            rated = [i for i in items if i['error_rate'] is not None]
+            unrated = [i for i in items if i['error_rate'] is None]
+            sign = 1 if ordering == 'error_rate' else -1
+            rated.sort(key=lambda i: (sign * i['error_rate'], i['order'], i['question_id']))
+            unrated.sort(key=lambda i: (i['order'], i['question_id']))
+            items = rated + unrated
+        return Response({
+            'test': {'id': test.id, 'title': test.title, 'test_code': test.test_code},
+            'attempts': total, 'students': agg['students'], 'questions': items,
+        })
+
+
 class TestResultsExportView(APIView):
     """GET /api/results/test/{id}/export/?format=pdf|xlsx"""
 
@@ -202,6 +297,7 @@ class TestResultsExportView(APIView):
                 'score': a.score, 'max_score': max_score, 'percentage': a.percentage,
                 'correct_answers': a.correct_answers, 'total_questions': a.total_questions,
                 'duration_seconds': duration_seconds(a), 'tab_switches': a.tab_switches,
+                'device_switches': a.device_switches,
                 'finished_at': a.finished_at,
             })
         if fmt == 'pdf':

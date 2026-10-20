@@ -16,13 +16,18 @@ QOIDALAR
 - Student uchun to'g'ri javoblar (show_results = correct_answers/detailed) faqat test completed bo'lganda YOKI student
   urinishlar limiti tugaganda (max_attempts > 0 va tugallangan urinishlari >= max_attempts) ochiladi; aks holda
   faqat score_only darajasi + answers_locked=True (answers_revealed()).
+- Bitta urinish — bitta qurilma: mijoz har brauzer profili uchun doimiy tasodifiy `X-Device-Id` yuboradi.
+  start (resume) boshqa qiymat bilan kelsa urinish yangi qurilmaga "ko'chiriladi" (takeover, device_switches += 1);
+  eski qurilmaning save-answer / tab-switch / submit so'rovlari 409 attempt_taken_over oladi. device_id bo'sh
+  (eski) urinishlar tekshirilmaydi. finalize_attempt / close_expired_attempts qurilmaga bog'liq EMAS.
 """
 import random
+import re
 from collections import defaultdict
 from datetime import timedelta
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Max
+from django.db.models import Count, F, Max
 from django.utils import timezone
 
 from apps.accounts.exceptions import ApiError
@@ -32,6 +37,42 @@ from apps.tests_app.serializers import StudentQuestionSerializer
 from .models import Answer, AnswerChoice, TestAttempt
 
 GRACE_SECONDS = 30
+
+DEVICE_HEADER = 'HTTP_X_DEVICE_ID'  # request.META kaliti (X-Device-Id)
+DEVICE_ID_RE = re.compile(r'^[A-Za-z0-9._:-]{1,64}$')
+NO_DEVICE_CHECK = object()  # servis ichki chaqiruvlarida (cron, complete, lazy yopish) qurilma tekshirilmaydi
+
+
+# ----------------------------------------------------------------- qurilma
+
+def request_device_id(request):
+    """X-Device-Id headeri; berilmagan bo'lsa ''. Yaroqsiz format (uzunlik > 64, g'alati belgilar): 400."""
+    raw = (request.META.get(DEVICE_HEADER) or '').strip()
+    if not raw:
+        return ''
+    if not DEVICE_ID_RE.match(raw):
+        raise ApiError(
+            "X-Device-Id noto'g'ri: 1-64 ta belgi (harf, raqam, . _ : -) bo'lishi kerak.", 'invalid_device_id'
+        )
+    return raw
+
+
+def attempt_taken_over_error():
+    return ApiError(
+        "Bu test boshqa qurilmada ochilgan. Shu qurilmada davom etish uchun testni qayta oching.",
+        'attempt_taken_over', status=409,
+    )
+
+
+def ensure_device(attempt, device_id):
+    """attempt.device_id bo'sh bo'lmasa va `device_id` (header) unga teng bo'lmasa — 409 attempt_taken_over.
+
+    NO_DEVICE_CHECK -> tekshirilmaydi. Chaqiruvchi `attempt`ni (kerak bo'lsa) qulf ostida yangilab uzatadi.
+    """
+    if device_id is NO_DEVICE_CHECK:
+        return
+    if attempt.device_id and attempt.device_id != (device_id or ''):
+        raise attempt_taken_over_error()
 
 
 # ----------------------------------------------------------------- vaqt
@@ -47,12 +88,17 @@ def within_grace(attempt, now=None):
 
 # ----------------------------------------------------------------- scoring
 
-def finalize_attempt(attempt_id, finished_at=None):
-    """Urinishni hisoblab yopadi. Idempotent: yopilgan bo'lsa o'zgartirmaydi."""
+def finalize_attempt(attempt_id, finished_at=None, device_id=NO_DEVICE_CHECK):
+    """Urinishni hisoblab yopadi. Idempotent: yopilgan bo'lsa o'zgartirmaydi.
+
+    `device_id` berilsa (faqat o'quvchi submit'i) qulf ostida qurilma tekshiriladi; cron/complete/lazy yopish
+    berilmaydi -> qurilmaga bog'liq emas.
+    """
     with transaction.atomic():
         attempt = TestAttempt.objects.select_for_update().select_related('test').get(pk=attempt_id)
         if attempt.is_completed:
             return attempt
+        ensure_device(attempt, device_id)
         questions = list(Question.objects.filter(test_id=attempt.test_id).prefetch_related('choices'))
         answers = {a.question_id: a for a in Answer.objects.filter(attempt=attempt)}
         selected = defaultdict(set)
@@ -178,8 +224,14 @@ def close_expired_attempts(test=None, tests=None):
     return closed
 
 
-def start_attempt(test, student):
-    """(attempt, created). Tugallanmagan urinish bo'lsa — o'sha qaytariladi (resume)."""
+def start_attempt(test, student, device_id=''):
+    """(attempt, created). Tugallanmagan urinish bo'lsa — o'sha qaytariladi (resume).
+
+    Qurilma: yangi urinishda device_id yoziladi. Resume'da `device_id` (header) berilgan va urinishning
+    device_id'sidan farq qilsa — takeover: device_id yangilanadi, device_switches += 1,
+    `attempt.device_taken_over = True`. Urinish hali qurilmaga bog'lanmagan (eski) bo'lsa — shunchaki bog'lanadi
+    (takeover emas). Header yo'q ('') -> device_id o'zgarmaydi. Hammasi select_for_update ichida (race yo'q).
+    """
     if test.status != Test.Status.ACTIVE:
         raise ApiError('Test faol emas.', 'test_not_active')
     _close_expired(test, student)
@@ -192,6 +244,17 @@ def start_attempt(test, student):
                     .select_related('test').order_by('-started_at').first()
                 )
                 if open_att:
+                    open_att.device_taken_over = False
+                    if device_id and open_att.device_id != device_id:
+                        if open_att.device_id:
+                            TestAttempt.objects.filter(pk=open_att.pk).update(
+                                device_id=device_id, device_switches=F('device_switches') + 1
+                            )
+                            open_att.device_taken_over = True
+                            open_att.device_switches += 1
+                        else:
+                            TestAttempt.objects.filter(pk=open_att.pk).update(device_id=device_id)
+                        open_att.device_id = device_id
                     return open_att, False
                 used = TestAttempt.objects.filter(test=test, student=student).aggregate(
                     n=Count('id'), last=Max('attempt_number')
@@ -199,8 +262,9 @@ def start_attempt(test, student):
                 if test.max_attempts and used['n'] >= test.max_attempts:
                     raise ApiError('Urinishlar limiti tugagan.', 'max_attempts_reached', status=403)
                 attempt = TestAttempt.objects.create(
-                    test=test, student=student, attempt_number=(used['last'] or 0) + 1
+                    test=test, student=student, attempt_number=(used['last'] or 0) + 1, device_id=device_id
                 )
+                attempt.device_taken_over = False
                 return attempt, True
         except IntegrityError:
             # Parallel start: unique(test, student, attempt_number) ushlab qoldi -> qayta urinib, resume qilamiz
@@ -241,6 +305,8 @@ def attempt_state(attempt, request, created=None):
             'remaining_seconds': max(0, int((deadline - now).total_seconds())),
             'tab_switches': attempt.tab_switches,
             'resumed': created is False,
+            'device_switches': attempt.device_switches,
+            'device_taken_over': bool(getattr(attempt, 'device_taken_over', False)),
         },
         'test': {
             'id': test.id, 'title': test.title, 'test_code': test.test_code,
@@ -270,8 +336,11 @@ def _validate_selection(attempt, question_id, choice_ids):
     return question, ids
 
 
-def save_answer(attempt, question_id, choice_ids, now=None):
-    """Javobni saqlaydi/almashtiradi (idempotent). Bo'sh ro'yxat = javobni o'chirish."""
+def save_answer(attempt, question_id, choice_ids, now=None, device_id=NO_DEVICE_CHECK):
+    """Javobni saqlaydi/almashtiradi (idempotent). Bo'sh ro'yxat = javobni o'chirish.
+
+    `device_id` berilsa qulf ostida (fresh qator) qurilma tekshiriladi: boshqa qurilma -> 409.
+    """
     now = now or timezone.now()
     if attempt.is_completed:
         raise ApiError('Urinish allaqachon topshirilgan.', 'already_submitted')
@@ -282,6 +351,7 @@ def save_answer(attempt, question_id, choice_ids, now=None):
         fresh = TestAttempt.objects.select_for_update().get(pk=attempt.pk)
         if fresh.is_completed:
             raise ApiError('Urinish allaqachon topshirilgan.', 'already_submitted')
+        ensure_device(fresh, device_id)
         ensure_test_active(attempt.test_id)
         if not ids:
             Answer.objects.filter(attempt=attempt, question=question).delete()
@@ -292,7 +362,7 @@ def save_answer(attempt, question_id, choice_ids, now=None):
         return answer
 
 
-def submit_attempt(attempt, answers=None, tab_switches=None, now=None):
+def submit_attempt(attempt, answers=None, tab_switches=None, now=None, device_id=NO_DEVICE_CHECK):
     """
     Topshirish. `answers` (ixtiyoriy) faqat grace ichida qo'llanadi; yaroqsizlari o'tkazib yuboriladi.
     Qaytaradi: (attempt, ignored_question_ids)
@@ -301,16 +371,19 @@ def submit_attempt(attempt, answers=None, tab_switches=None, now=None):
     if attempt.is_completed:
         raise ApiError('Test allaqachon topshirilgan.', 'already_submitted')
     ensure_test_active(attempt.test_id)
+    if device_id is not NO_DEVICE_CHECK:
+        # eski qurilma javoblarini yozishdan OLDIN rad etamiz (yangi qurilmaning javoblari buzilmasin)
+        ensure_device(TestAttempt.objects.only('device_id').get(pk=attempt.pk), device_id)
     ignored = []
     for item in answers or []:
         try:
-            save_answer(attempt, item['question_id'], item['selected_choices'], now=now)
+            save_answer(attempt, item['question_id'], item['selected_choices'], now=now, device_id=device_id)
         except ApiError:
             ignored.append(item['question_id'])
     if tab_switches is not None and tab_switches > attempt.tab_switches:
         TestAttempt.objects.filter(pk=attempt.pk).update(tab_switches=min(tab_switches, 1000))
     # finished_at deadline'dan keyin bo'lmaydi (kech topshirish reyting vaqtini buzmasin)
-    finished = finalize_attempt(attempt.pk, finished_at=min(now, attempt_deadline(attempt)))
+    finished = finalize_attempt(attempt.pk, finished_at=min(now, attempt_deadline(attempt)), device_id=device_id)
     return finished, ignored
 
 
@@ -390,6 +463,7 @@ def build_attempt_result(attempt, level, request=None, staff=False):
             'id': s.id, 'username': s.username, 'full_name': s.get_full_name() or s.username,
         }
         data['tab_switches'] = attempt.tab_switches
+        data['device_switches'] = attempt.device_switches  # faqat teacher/admin (student'ga ko'rsatilmaydi)
     if level == 'score_only':
         return data
 

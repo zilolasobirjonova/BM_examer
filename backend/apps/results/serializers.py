@@ -58,6 +58,7 @@ class TestResultSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'rank', 'student', 'attempt_number', 'started_at', 'finished_at', 'duration_seconds',
             'score', 'max_score', 'percentage', 'correct_answers', 'total_questions', 'tab_switches',
+            'device_switches',
         ]
 
     def get_student(self, obj):

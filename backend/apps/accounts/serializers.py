@@ -6,7 +6,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed, ErrorDetail
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
 
-from .validators import validate_image_file
+from .validators import validate_image_file, validate_username_format
 
 User = get_user_model()
 
@@ -88,10 +88,10 @@ class ProfileSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
         model = User
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name', 'role', 'teacher_request', 'phone', 'avatar',
-            'created_at',
+            'created_at', 'must_change_password',
         ]
         # role / username / teacher_request o'zgarmaydi (teacher_request: '' | 'pending' | 'rejected')
-        read_only_fields = ['id', 'username', 'role', 'teacher_request', 'created_at']
+        read_only_fields = ['id', 'username', 'role', 'teacher_request', 'created_at', 'must_change_password']
 
 
 class ChangePasswordSerializer(serializers.Serializer):
@@ -114,13 +114,20 @@ class ChangePasswordSerializer(serializers.Serializer):
 
 
 class UserAdminSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
+    # Faqat admin ko'radigan endpoint: parolni kim tiklagani (username; foydalanuvchi o'chirilgan bo'lsa null)
+    password_reset_by = serializers.SlugRelatedField(slug_field='username', read_only=True)
+
     class Meta:
         model = User
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name', 'role', 'teacher_request', 'phone', 'avatar',
-            'is_active', 'created_at', 'last_login',
+            'is_active', 'created_at', 'last_login', 'must_change_password', 'password_reset_at',
+            'password_reset_by',
         ]
-        read_only_fields = ['id', 'username', 'avatar', 'teacher_request', 'created_at', 'last_login']
+        read_only_fields = [
+            'id', 'username', 'avatar', 'teacher_request', 'created_at', 'last_login', 'must_change_password',
+            'password_reset_at', 'password_reset_by',
+        ]
 
     def update(self, instance, validated_data):
         # Admin rolni to'g'ridan-to'g'ri o'zgartirsa, o'qituvchi so'rovi (pending/rejected) ma'nosini yo'qotadi
@@ -136,6 +143,34 @@ class UserAdminSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
                 raise serializers.ValidationError({'role': 'O\'z rolingizni o\'zgartira olmaysiz.'})
             if attrs.get('is_active') is False:
                 raise serializers.ValidationError({'is_active': 'O\'zingizni o\'chirib qo\'ya olmaysiz.'})
+        return attrs
+
+
+class UserCreateSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
+    """Admin: foydalanuvchini to'g'ridan-to'g'ri yaratish. Parol berilmasa vaqtinchalik parol generatsiya
+    qilinadi; HAR IKKI holatda must_change_password=True. `temporary_password` ni view qaytaradi."""
+
+    role = serializers.ChoiceField(choices=User.Role.choices)
+    password = serializers.CharField(
+        write_only=True, required=False, allow_blank=False, trim_whitespace=False, style={'input_type': 'password'}
+    )
+
+    class Meta:
+        model = User
+        fields = ['id', 'username', 'first_name', 'last_name', 'email', 'phone', 'role', 'password']
+        read_only_fields = ['id']
+        extra_kwargs = {'username': {'validators': [validate_username_format]}}
+
+    def validate(self, attrs):
+        if 'password' in attrs:
+            candidate = User(
+                username=attrs.get('username', ''), email=attrs.get('email', ''),
+                first_name=attrs.get('first_name', ''), last_name=attrs.get('last_name', ''),
+            )
+            try:
+                run_password_validators(attrs['password'], user=candidate)
+            except serializers.ValidationError as exc:
+                raise serializers.ValidationError({'password': exc.detail}) from None
         return attrs
 
 

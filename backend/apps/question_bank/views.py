@@ -8,10 +8,11 @@ from rest_framework.response import Response
 from apps.accounts.exceptions import ApiError
 from apps.accounts.pagination import QuestionPagination
 from apps.accounts.permissions import IsAdminOrTeacher, is_admin
+from apps.tests_app import duplication
 from apps.tests_app.models import Question
 from apps.tests_app.serializers import QuestionSerializer
 from apps.tests_app.utils import clone_question_to_test
-from apps.tests_app.views import ensure_draft, owned_tests
+from apps.tests_app.views import ReorderSerializer, ensure_draft, owned_tests
 
 from .models import QuestionBank
 from .serializers import AddToTestSerializer, QuestionBankSerializer
@@ -60,6 +61,17 @@ class QuestionBankViewSet(viewsets.ModelViewSet):
         return paginator.get_paginated_response(
             QuestionSerializer(page, many=True, context={'request': request}).data
         )
+
+    @action(detail=True, methods=['post'], url_path='questions/reorder')
+    def reorder(self, request, pk=None):
+        """POST {"order": [question_id, ...]} — bank savollari tartibi (draft cheklovi yo'q)."""
+        self.get_object()  # egalik: teacher faqat o'z banki (begona -> 404), admin hammasi
+        ser = ReorderSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        with transaction.atomic():
+            bank = QuestionBank.objects.select_for_update().get(pk=pk)
+            order = duplication.reorder_questions({'bank': bank}, ser.validated_data['order'])
+        return Response({'order': order})
 
     @action(detail=True, methods=['post'], url_path='add-to-test')
     def add_to_test(self, request, pk=None):

@@ -24,9 +24,11 @@ class ApiError(APIException):
 
     status_code = 400
 
-    def __init__(self, detail, code='error', status=400):
+    def __init__(self, detail, code='error', status=400, extra=None):
         self.status_code = status
         super().__init__(detail={'detail': str(detail), 'code': code})
+        if extra:  # xom (int/list/dict) qiymatlar: APIException ularni ErrorDetail satrlariga aylantirib yubormasin
+            self.detail = {**self.detail, **extra}
 
 
 # (code, inglizcha xabar regex'i, o'zbekcha shablon; {0}, {1} — regex guruhlari)

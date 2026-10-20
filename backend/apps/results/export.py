@@ -1,7 +1,7 @@
 """
 Natijalar eksporti. `rows` — dict ro'yxati:
 rank, student, username, classes, attempt_number, score, max_score, percentage, correct_answers,
-total_questions, duration_seconds, tab_switches, finished_at
+total_questions, duration_seconds, tab_switches, device_switches, finished_at
 """
 import io
 import logging
@@ -19,7 +19,8 @@ COLUMNS = [
     ('attempt_number', 'Urinish'),
     ('score', 'Ball'), ('max_score', 'Maks. ball'), ('percentage', 'Foiz (%)'),
     ('correct_answers', 'To\'g\'ri'), ('total_questions', 'Savollar'),
-    ('duration_seconds', 'Vaqt (s)'), ('tab_switches', 'Tab almashtirish'), ('finished_at', 'Tugatilgan'),
+    ('duration_seconds', 'Vaqt (s)'), ('tab_switches', 'Tab almashtirish'),
+    ('device_switches', 'Qurilma almashtirish'), ('finished_at', 'Tugatilgan'),
 ]
 
 

@@ -19,6 +19,7 @@ import warnings
 from datetime import timedelta
 from pathlib import Path
 
+from corsheaders.defaults import default_headers
 from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -206,7 +207,7 @@ AUTH_USER_MODEL = 'accounts.User'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'apps.accounts.authentication.MustChangePasswordJWTAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
@@ -233,6 +234,11 @@ REST_FRAMEWORK = {
         'import': os.environ.get('DJANGO_THROTTLE_IMPORT', '10/min'),
         # O'qituvchi roli so'rovi (foydalanuvchi bo'yicha)
         'teacher_request': os.environ.get('DJANGO_THROTTLE_TEACHER_REQUEST', '5/min'),
+        # Parolni tiklash (admin/o'qituvchi, har biri ~1 s PBKDF2) va ommaviy o'quvchi yaratish (actor bo'yicha)
+        'password_reset': os.environ.get('DJANGO_THROTTLE_PASSWORD_RESET', '30/min'),
+        'bulk_users': os.environ.get('DJANGO_THROTTLE_BULK_USERS', '10/min'),
+        # Test/savol nusxalash (DB yozuvi ko'p): foydalanuvchi bo'yicha
+        'duplicate': os.environ.get('DJANGO_THROTTLE_DUPLICATE', '30/min'),
     },
 }
 
@@ -249,7 +255,10 @@ SIMPLE_JWT = {
 
 # Dev: Vite dev server
 # Brauzer cross-origin so'rovda Retry-After (429) ni o'qiy olishi uchun
-CORS_EXPOSE_HEADERS = ['Retry-After', 'Content-Disposition']  # 2-si: fayl yuklashda server fayl nomini o'qish uchun
+# Content-Disposition: fayl yuklashda server fayl nomini o'qish uchun; X-Created-Count: ommaviy yaratish (xlsx javob)
+CORS_EXPOSE_HEADERS = ['Retry-After', 'Content-Disposition', 'X-Created-Count']
+# Brauzer cross-origin so'rovda X-Device-Id (bitta urinish — bitta qurilma) headerini yubora olishi uchun
+CORS_ALLOW_HEADERS = (*default_headers, 'x-device-id')
 
 # Prodda: DJANGO_CORS_ALLOWED_ORIGINS=https://exam.example.com (vergul bilan, sxema bilan)
 CORS_ALLOWED_ORIGINS = [

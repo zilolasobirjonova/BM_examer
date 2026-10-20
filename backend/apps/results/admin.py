@@ -10,6 +10,9 @@ class AnswerInline(admin.TabularInline):
 
 @admin.register(TestAttempt)
 class TestAttemptAdmin(admin.ModelAdmin):
-    list_display = ('student', 'test', 'attempt_number', 'percentage', 'is_completed', 'tab_switches')
+    list_display = (
+        'student', 'test', 'attempt_number', 'percentage', 'is_completed', 'tab_switches', 'device_switches',
+    )
     list_filter = ('is_completed', 'test')
+    readonly_fields = ('device_id', 'device_switches')
     inlines = [AnswerInline]

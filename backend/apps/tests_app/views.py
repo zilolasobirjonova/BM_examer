@@ -21,7 +21,7 @@ from apps.classes.services import notify_test_assigned
 from apps.results import services
 from apps.results.models import TestAttempt
 
-from . import assignment
+from . import assignment, duplication
 from .models import Question, Test
 from .serializers import QuestionImageSerializer, QuestionSerializer, TestSerializer
 from .utils import (
@@ -82,6 +82,17 @@ class AssignSerializer(drf_serializers.Serializer):
     )
 
 
+class ReorderSerializer(drf_serializers.Serializer):
+    order = drf_serializers.ListField(
+        child=drf_serializers.IntegerField(min_value=1, max_value=10**18), allow_empty=True,
+        max_length=duplication.MAX_REORDER,
+    )
+
+
+class DuplicateTestSerializer(drf_serializers.Serializer):
+    title = drf_serializers.CharField(max_length=200, required=False)
+
+
 class SubmitSerializer(drf_serializers.Serializer):
     answers = SaveAnswerSerializer(many=True, required=False)
     tab_switches = drf_serializers.IntegerField(min_value=0, required=False)
@@ -96,8 +107,12 @@ class TestViewSet(viewsets.ModelViewSet):
     ordering_fields = ['created_at', 'updated_at', 'title', 'duration_minutes']
     ordering = ['-created_at']
 
+    throttle_scope = None  # action'lar (duplicate) o'zi belgilaydi; ScopedRateThrottle scope=None bo'lsa o'tkazadi
+
     STUDENT_ACTIONS = ('start', 'submit', 'save_answer', 'tab_switch')
-    TEACHER_ACTIONS = ('create', 'update', 'partial_update', 'destroy', 'activate', 'complete', 'assign')
+    TEACHER_ACTIONS = (
+        'create', 'update', 'partial_update', 'destroy', 'activate', 'complete', 'assign', 'duplicate',
+    )
 
     def get_permissions(self):
         if self.action in self.STUDENT_ACTIONS:
@@ -210,6 +225,21 @@ class TestViewSet(viewsets.ModelViewSet):
         test = self.get_queryset().get(pk=test.pk)
         return Response(self.get_serializer(test).data)
 
+    @action(
+        detail=True, methods=['post'], throttle_classes=[ScopedRateThrottle], throttle_scope='duplicate',
+    )
+    def duplicate(self, request, pk=None):
+        """POST {"title"?: str} — testni yangi DRAFT testga nusxalaydi (faqat teacher; admin -> 403)."""
+        if is_admin(request.user):
+            raise ApiError("Admin test nusxalay olmaydi (nusxa o'qituvchi nomiga yaratiladi).", 'forbidden', status=403)
+        source = self.get_object()  # teacher: faqat o'zining testi (begona -> 404)
+        ser = DuplicateTestSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        title = (ser.validated_data.get('title') or '').strip() or None
+        new_test = duplication.duplicate_test(source, request.user, title)
+        new_test = self.get_queryset().get(pk=new_test.pk)
+        return Response(self.get_serializer(new_test).data, status=status.HTTP_201_CREATED)
+
     @action(detail=False, methods=['get'], url_path=r'by-code/(?P<code>[^/.]+)')
     def by_code(self, request, code=None):
         test = get_object_or_404(self.get_queryset(), test_code__iexact=code)
@@ -225,12 +255,12 @@ class TestViewSet(viewsets.ModelViewSet):
             open_att = TestAttempt.objects.filter(test=test, student=request.user, is_completed=False).first()
             if open_att is None or not services.within_grace(open_att):
                 raise Http404
-        attempt, created = services.start_attempt(test, request.user)
+        attempt, created = services.start_attempt(test, request.user, services.request_device_id(request))
         attempt.test = test
         data = services.attempt_state(attempt, request, created=created)
         return Response(data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
-    def _open_attempt(self, request, pk):
+    def _open_attempt(self, request, pk, check_device=True):
         if not str(pk).isdecimal() or len(str(pk)) > 18:  # lookup_value_regex bilan ikki qavatli himoya
             raise Http404
         attempt = (
@@ -246,6 +276,9 @@ class TestViewSet(viewsets.ModelViewSet):
             raise ApiError('Test allaqachon topshirilgan.', 'already_submitted')
         if attempt.test.status != Test.Status.ACTIVE:
             raise services.test_not_active_error()
+        if check_device:
+            # X-Device-Id: urinish boshqa qurilmaga ko'chirilgan bo'lsa (yoki header yo'q) — 409 attempt_taken_over
+            services.ensure_device(attempt, services.request_device_id(request))
         return attempt
 
     @action(detail=True, methods=['post'], url_path='save-answer')
@@ -253,7 +286,10 @@ class TestViewSet(viewsets.ModelViewSet):
         attempt = self._open_attempt(request, pk)
         ser = SaveAnswerSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
-        services.save_answer(attempt, ser.validated_data['question_id'], ser.validated_data['selected_choices'])
+        services.save_answer(
+            attempt, ser.validated_data['question_id'], ser.validated_data['selected_choices'],
+            device_id=services.request_device_id(request),
+        )
         return Response({
             'detail': 'Saqlandi.',
             'question_id': ser.validated_data['question_id'],
@@ -264,9 +300,13 @@ class TestViewSet(viewsets.ModelViewSet):
     def tab_switch(self, request, pk=None):
         """Tab almashtirishni 1 ga oshiradi (frontend har blur/visibilitychange da chaqiradi)."""
         attempt = self._open_attempt(request, pk)
-        TestAttempt.objects.filter(pk=attempt.pk, tab_switches__lt=1000).update(
-            tab_switches=F('tab_switches') + 1
-        )
+        device_id = services.request_device_id(request)
+        with transaction.atomic():
+            fresh = TestAttempt.objects.select_for_update().get(pk=attempt.pk)
+            services.ensure_device(fresh, device_id)  # qulf ostida: takeover bilan poyga yo'q
+            TestAttempt.objects.filter(pk=attempt.pk, tab_switches__lt=1000).update(
+                tab_switches=F('tab_switches') + 1
+            )
         attempt.refresh_from_db(fields=['tab_switches'])
         return Response({'tab_switches': attempt.tab_switches})
 
@@ -276,7 +316,8 @@ class TestViewSet(viewsets.ModelViewSet):
         ser = SubmitSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         finished, ignored = services.submit_attempt(
-            attempt, ser.validated_data.get('answers'), ser.validated_data.get('tab_switches')
+            attempt, ser.validated_data.get('answers'), ser.validated_data.get('tab_switches'),
+            device_id=services.request_device_id(request),
         )
         finished = TestAttempt.objects.select_related('test', 'student').get(pk=finished.pk)
         data = services.build_attempt_result(finished, finished.test.show_results, request)
@@ -307,6 +348,48 @@ class TestQuestionListCreateView(generics.ListCreateAPIView):
             test = Test.objects.select_for_update().get(pk=self.get_test().pk)
             ensure_draft(test)
             serializer.save(test=test)
+
+
+class TestQuestionReorderView(APIView):
+    """POST {"order": [question_id, ...]} — faqat DRAFT testda; ro'yxat testning BARCHA savollari permutatsiyasi."""
+
+    permission_classes = [IsAdminOrTeacher]
+
+    def post(self, request, test_pk):
+        test = get_object_or_404(owned_tests(request.user), pk=test_pk)
+        ser = ReorderSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        with transaction.atomic():
+            test = Test.objects.select_for_update().get(pk=test.pk)
+            ensure_draft(test)
+            order = duplication.reorder_questions({'test': test}, ser.validated_data['order'])
+        return Response({'order': order})
+
+
+class QuestionDuplicateView(APIView):
+    """POST /api/questions/{id}/duplicate/ — savolni (variantlar bilan) shu test (draft)/bank oxiriga nusxalaydi."""
+
+    permission_classes = [IsAdminOrTeacher]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'duplicate'
+
+    def post(self, request, pk):
+        qs = Question.objects.select_related('test', 'bank').prefetch_related('choices')
+        if not is_admin(request.user):  # QuestionDetailView bilan bir xil egalik qoidasi
+            qs = qs.filter(Q(test__created_by=request.user) | Q(bank__created_by=request.user))
+        source = get_object_or_404(qs, pk=pk)
+        with transaction.atomic():
+            if source.test_id:
+                test = Test.objects.select_for_update().get(pk=source.test_id)
+                ensure_draft(test)
+                new_q = duplication.clone_question(source, duplication.next_order(test=test), test=test)
+            else:
+                from apps.question_bank.models import QuestionBank
+
+                bank = QuestionBank.objects.select_for_update().get(pk=source.bank_id)
+                new_q = duplication.clone_question(source, duplication.next_order(bank=bank), bank=bank)
+        new_q = Question.objects.prefetch_related('choices').get(pk=new_q.pk)
+        return Response(QuestionSerializer(new_q, context={'request': request}).data, status=status.HTTP_201_CREATED)
 
 
 class QuestionDetailView(generics.RetrieveUpdateDestroyAPIView):

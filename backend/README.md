@@ -43,6 +43,8 @@ patch qilib o'rnatadi: DRF tezliklarni import vaqtida o'qiydi, shuning uchun `ov
 | `DJANGO_THROTTLE_LOGOUT` | `30/min` | IP bo'yicha |
 | `DJANGO_THROTTLE_IMPORT` | `10/min` | foydalanuvchi bo'yicha (Excel import) |
 | `DJANGO_THROTTLE_TEACHER_REQUEST` | `5/min` | foydalanuvchi bo'yicha (`/auth/request-teacher/`) |
+| `DJANGO_THROTTLE_PASSWORD_RESET` | `30/min` | actor bo'yicha (`POST /users/{id}/reset-password/`) |
+| `DJANGO_THROTTLE_BULK_USERS` | `10/min` | actor bo'yicha (`POST /users/bulk-students/`) |
 
 > **OGOHLANTIRISH (proxy ortida):** `DJANGO_BEHIND_PROXY=1` bo'lsa-yu `DJANGO_NUM_PROXIES=0` qilib qo'yilsa
 > (va `DEBUG=0`), `REMOTE_ADDR` doim nginx'ning IP si bo'ladi: BARCHA foydalanuvchilar bitta throttle chelagini
@@ -66,6 +68,9 @@ DRF `ScopedRateThrottle` (scope, default va hisoblash kaliti):
 | `logout` | `POST /api/auth/logout/` | `30/min` | IP |
 | `import` | `POST /api/questions/import/` | `10/min` | foydalanuvchi |
 | `teacher_request` | `POST /api/auth/request-teacher/` | `5/min` | foydalanuvchi |
+| `password_reset` | `POST /api/users/{id}/reset-password/` | `30/min` | foydalanuvchi (actor) |
+| `bulk_users` | `POST /api/users/bulk-students/` | `10/min` | foydalanuvchi (actor) |
+| `duplicate` | `POST /api/tests/{id}/duplicate/`, `POST /api/questions/{id}/duplicate/` | `30/min` | foydalanuvchi |
 
 Javob:
 
@@ -123,6 +128,73 @@ yaratiladi. O'quvchi keyinroq ham `POST /api/auth/request-teacher/` yuborishi mu
 `POST /api/users/{id}/approve-teacher/` (role=teacher, so'rov tozalanadi), `POST /api/users/{id}/reject-teacher/`
 (`rejected`); pending bo'lmasa `409 no_pending_request`. `GET /api/users/stats/` da `pending_teacher_requests`.
 Admin PUT/PATCH bilan rolni o'zgartirsa `teacher_request` `''` ga tozalanadi.
+
+## Parolni tiklash va ommaviy yaratish
+
+Email/SMTP YO'Q (qaror): parolni tiklash admin/o'qituvchi tomonidan **vaqtinchalik parol** berish orqali.
+
+**Oqimlar.**
+1. Admin (istalgan, o'zidan boshqa) yoki o'qituvchi (faqat o'z sinfi o'quvchisi) `POST /api/users/{id}/reset-password/`
+   (bodysiz) -> `200 {username, full_name, temporary_password, must_change_password: true}`. Parol bir marta ko'rsatiladi.
+2. Foydalanuvchi vaqtinchalik parol bilan kiradi (`login` javobida `user.must_change_password=true`) va faqat
+   `POST /api/auth/change-password/` (`old_password` = vaqtinchalik) bilan yangisini qo'yadi (yangi parol vaqtinchalikdan
+   farq qilsin); javobda yangi `access`+`refresh`, bayroq `false` bo'ladi.
+3. Admin ommaviy ro'yxat/yagona akkaunt yaratganda ham xuddi shunday: `must_change_password=true` + vaqtinchalik parol.
+
+**Majburlash — autentifikatsiya qatlamida** (`apps/accounts/authentication.py`, `DEFAULT_AUTHENTICATION_CLASSES`):
+`must_change_password=true` foydalanuvchi BARCHA endpointlarda `403 {"detail": "Davom etishdan oldin parolni almashtiring.",
+"code": "password_change_required"}` oladi, faqat `POST /auth/change-password/`, `GET /auth/profile/`, `POST /auth/logout/`
+dan tashqari (refresh/login/register autentifikatsiyasiz — tegilmaydi). Tekshiruv yo'l matni bo'yicha emas, `url_name` +
+HTTP metodi bo'yicha (trailing slash/query/prefiks bilan aylanib o'tib bo'lmaydi; `PUT /auth/profile/` ham bloklanadi).
+Test marshrutlarning HAMMASINI 5 ta metod bilan yurgizadi, shuning uchun yangi endpoint qo'shilsa ham himoyalangan.
+
+**Tiklash tafsilotlari.** Parol: `secrets` bilan 10 belgi, kamida 1 katta/kichik harf va raqam, chalkash belgilarsiz
+(`0 O 1 l I` yo'q), Django validatorlaridan o'tadi. Tiklashda foydalanuvchining BARCHA refresh tokenlari blacklist, va
+tiklashdan oldin berilgan ACCESS tokenlar ham yaroqsiz (`iat < password_reset_at` -> 401). Izi: `password_reset_at`,
+`password_reset_by` (Django admin'da faqat o'qish; `GET /api/users/` da `password_reset_at` va `password_reset_by`
+(username) — endpoint faqat admin uchun). Xatolar: admin o'zini tiklasa `400 cannot_reset_self`; nofaol foydalanuvchi
+`400 user_inactive`; o'qituvchi uchun begona/mavjud bo'lmagan/student bo'lmagan maqsad `404` (mavjudligi oshkor
+bo'lmaydi); student `403`. Foydalanuvchiga bildirishnoma YUBORILMAYDI (parol uzatiladigan kanal emas).
+Throttle: `password_reset` (`30/min`, actor bo'yicha).
+
+**Xavfsizlik qarorlari.** Ochiq parol faqat javob tanasida: log, DB (faqat hash), admin, bildirishnoma, xato
+xabarlarida yo'q. Parolli barcha javoblarda `Cache-Control: no-store`. Hash tranzaksiyadan TASHQARIDA hisoblanadi
+(SQLite yozish qulfi ~1 s ushlanmasin).
+
+**Yagona yaratish** — `POST /api/users/` (faqat admin): `{username, first_name?, last_name?, email?, phone?, role:
+admin|teacher|student, password?}` -> `201` foydalanuvchi + `temporary_password` (FAQAT parol berilmaganda; berilgan parol
+qaytarilmaydi). Har ikki holatda `must_change_password=true`. Username: 3-30 belgi, lotin harf/raqam/`.`/`_`/`-`
+(katta-kichik harfsiz unikal; email ham). `is_staff/is_superuser` tanadan olinmaydi; `teacher_request` bo'sh.
+
+**Ommaviy o'quvchi yaratish** — `POST /api/users/bulk-students/` (admin va teacher; multipart):
+- `file` (.xlsx yoki .csv, <= 2 MB). 1-qator sarlavha, ustunlar tartibsiz va katta-kichik harfsiz: `full_name`
+  (majburiy), `username` (ixtiyoriy). CSV: UTF-8 (BOM ixtiyoriy), ajratgich `,` yoki `;` avtomatik. XLSX: openpyxl,
+  `check_xlsx_safety` (zip-bomb himoyasi) bilan. Bo'sh qatorlar o'tkaziladi; xato xabarlaridagi `row` — fayldagi qator raqami.
+- `class_id` (ixtiyoriy): hammasi shu sinfga qo'shiladi (`apps/classes/services.add_students`, bulk; `class_added`
+  bildirishnomalari mavjud mantiq bilan). Teacher faqat o'z sinfi, aks holda `400 invalid_class`; admin istalgan.
+- `name_order`: `last_first` (default, "Karimov Azizbek") | `first_last`. Bitta so'z bo'lsa `first_name`.
+- `response`: `json` (default) | `xlsx`.
+- Natija **atomik**: bitta qator xato bo'lsa hech narsa yaratilmaydi, `400 {detail, code: "import_errors", errors:
+  [{row, errors: [..]}]}`. Formula-injection: `=`, `+`, `-`, `@` bilan boshlanuvchi `full_name`/`username` (va Excel
+  formula katagi) qator xatosi. Berilgan username band/takror/noto'g'ri formatda bo'lsa qator xatosi (jimgina o'zgartirilmaydi).
+- Username avto-generatsiya (bo'sh bo'lsa): ism ASCII ga translit qilinadi (`oʻ`/`gʻ` va barcha apostroflar -> `o`/`g`;
+  kirill: `ў->o қ->q ғ->g ҳ->h ш->sh ч->ch ё->yo ю->yu я->ya ы->i э->e ж->j х->x ц->ts`, `ъ ь` tushadi), kichik harf,
+  `familiya.ism` (masalan "Oʻrinova Dilnoza" -> `orinova.dilnoza`), <= 30 belgi, band bo'lsa (DB'da katta-kichik harfsiz
+  yoki fayl ichida) `.2`, `.3`... qo'shimcha. Berilgan username'lar avval band qilinadi, keyin avtomatiklar.
+- Muvaffaqiyat `201`: json -> `{created, class_added, accounts: [{row, full_name, username, temporary_password}]}`;
+  xlsx -> fayl (`Content-Disposition: attachment; filename="oquvchilar_<sana>.xlsx"`, `X-Created-Count`; varaq
+  "Akkauntlar": izoh qatori, keyin `№, F.I.Sh., Login, Vaqtinchalik parol, Sinf`; hujayralar `safe_cell` bilan).
+  Ikkalasida `Cache-Control: no-store`; parollar serverda saqlanmaydi. Throttle: `bulk_users` (`10/min`).
+- Shablon: `GET /api/users/bulk-students/template/` (xlsx; `full_name`, `username` + 2 namuna).
+- Yaratilgan o'quvchi: `role=student`, `must_change_password=true`, email bo'sh.
+
+**Amaliy limit: <= 100 qator/so'rov (`bulk.MAX_ROWS`), ko'prog `400 too_many_rows`.** Sababi: parol hash'i standart
+PBKDF2 (Django 5.2: 1 000 000 iteratsiya) — bu mashinada o'lchandi: 1 ta hash ~1.4 s; `ThreadPoolExecutor` (2 yadro,
+hashlib GIL'ni bo'shatadi) bilan samarali ~0.85 s/hash. Ya'ni 100 qator ~1.5-2.5 daqiqa, 500 qator 7-12 daqiqa
+bo'lar edi (HTTP timeout). Hash'ni sust (kam iteratsiyali) qilish — xavfsizlik uchun tanlanmadi. Prodda
+`gunicorn --timeout 300` va nginx `proxy_read_timeout 300` qo'ying (100 qator uchun); aks holda so'rov 30 s da
+uzilishi mumkin. Katta sinfni 50-100 talik fayllarga bo'ling. Tezroq hash kerak bo'lsa (kelajak): vaqtinchalik parol
+uchun alohida arzonroq hasher + login'da avtomatik yangilash (Django `must_update`) — hozir qilinmadi.
 
 ## Foydalanuvchi o'chirish va oxirgi admin
 
@@ -264,3 +336,51 @@ Requirements: `requirements.txt` — aniq pin qilingan runtime paketlar; `requir
 bo'lgach o'zgartirib bo'lmaydi (boshqa qulflangan maydonlar bilan bir xil `400`). Student `start` javobida
 `test.require_fullscreen` bor; test ro'yxati/detailida ham ko'rinadi. To'liq ekrandan chiqishni frontend mavjud
 `POST /api/tests/{id}/tab-switch/` orqali yuboradi (alohida endpoint yo'q; hisob `tab_switches` ga qo'shiladi).
+
+## Qurilma nazorati (bitta urinish — bitta qurilma)
+
+Mijoz har brauzer profili uchun DOIMIY tasodifiy `X-Device-Id` yuboradi (1-64 belgi: harf, raqam, `. _ : -`;
+yaroqsiz format `400 invalid_device_id`). CORS'da `x-device-id` ruxsat etilgan (`CORS_ALLOW_HEADERS`).
+`TestAttempt.device_id` (bo'sh = eski/bog'lanmagan urinish) va `device_switches` (ko'chirishlar soni).
+
+- `POST /api/tests/{id}/start/`: yangi urinishda `device_id` yoziladi. Resume (200) da header boshqa qiymat bo'lsa —
+  **ko'chirish (takeover)**: `device_id` yangilanadi, `device_switches += 1`, javobda `attempt.device_taken_over: true`
+  (select_for_update ichida). Bir xil qiymat (boshqa tab) — o'zgarmaydi. Header yo'q — o'zgarmaydi (orqaga moslik).
+  Hali qurilmaga bog'lanmagan eski urinishga header bilan resume qilinsa — shunchaki bog'lanadi (takeover emas).
+- `save-answer`, `tab-switch`, `submit`: urinishning `device_id` bo'sh bo'lmasa va header yo'q YOKI boshqa bo'lsa —
+  `409 {"code": "attempt_taken_over"}` (submit ham). Tekshiruv qulf ostida (takeover bilan poyga yo'q).
+  Vaqt tugagach avto-submit eski qurilmadan ham 409 olishi mumkin — yangi qurilma topshiradi.
+- `finalize_attempt` / `close_expired_attempts` / test `complete` / lazy yopish qurilmaga bog'liq EMAS.
+- Teacher/admin: natijalar ro'yxati (`device_switches`), `GET /api/results/attempt/{id}/` (staff), Excel/PDF ustuni
+  "Qurilma almashtirish". O'quvchiga `device_id`/`device_switches` natijalarda ko'rsatilmaydi (start javobida
+  faqat o'z urinishi uchun `attempt.device_switches` / `device_taken_over` bor). Django admin'da `device_id` read-only.
+- Cheklov: bu to'liq himoya emas (header mijoz tomonidan beriladi; localStorage tozalansa yangi qurilma deb olinadi) —
+  maqsad tasodifiy ikkilanishni to'sish va teacherga signal berish.
+
+## Savollar tahlili
+
+`GET /api/results/test/{id}/questions-stats/?class=<id>&ordering=error_rate|-error_rate|order` (teacher — o'z testi,
+admin — hammasi, boshqasi 404, student 403; `class` — `results/test` dagi bilan bir xil, noto'g'ri bo'lsa `400 invalid_class`;
+noto'g'ri `ordering` — `400 invalid_ordering`; default `-error_rate`, `error_rate` null bo'lganlar oxirida).
+Faqat TUGALLANGAN urinishlar (vaqti o'tgan ochiqlari avval lazy yopiladi). Javob: `test`, `attempts`, `students`,
+`questions[]`: `question_id, order, question_type, text` (<= 200 belgi, qisqartirilsa `…`), `points`, `answered_count`,
+`skipped_count`, `correct_count`, `wrong_count`, `error_rate` (0-100: (xato + javobsiz) / urinishlar; urinish 0 bo'lsa
+`null`), `avg_points`, `wrong_choices` (eng ko'p tanlangan NOTO'G'RI variantlar, top 3: `choice_id, text, count`; multiple'da
+har variant alohida), `difficulty_label` (`error_rate >= 60` -> `hard`, `30..60` -> `medium`, `< 30` -> `easy`, `null`).
+So'rovlar soni savollar soniga bog'liq emas (test bilan tekshirilgan).
+
+## Tartib va nusxalash
+
+- `POST /api/tests/{id}/questions/reorder/` `{"order": [question_id, ...]}` — faqat draft test (`409 test_not_draft`);
+  ro'yxat testning BARCHA savollarining permutatsiyasi bo'lishi shart: takror / begona / yetishmaydigan id —
+  `400 invalid_order` (xabarda aniq id'lar). Atomik (qulf ostida), `order` 1..n ga qayta yoziladi; javob `{"order": [...]}`.
+  Bank uchun: `POST /api/question-banks/{id}/questions/reorder/` (draft cheklovi yo'q).
+- `POST /api/questions/{id}/duplicate/` — savol (variantlari bilan) o'sha test (faqat draft, aks holda `409`) yoki bank
+  OXIRIGA nusxalanadi, `201` + `QuestionSerializer`. Matn o'zgarmaydi. Rasm FAYLI nusxalanmaydi — yangi savol o'sha
+  faylga havola qiladi (fayl hozir hech qachon o'chirilmaydi, shuning uchun xavfsiz). Egalik: `QuestionDetailView` bilan bir xil.
+- `POST /api/tests/{id}/duplicate/` `{"title"?: str}` — faqat teacher (admin `403`; begona test `404`). Yangi DRAFT test,
+  yangi avtomatik kod; sarlavha default `"<nom> (nusxa)"` (<= 200); fan/davomiylik/qiyinlik/aralashtirish/urinishlar/
+  `show_results`/`require_fullscreen`/tavsif nusxalanadi. `access='code'`, sinflar TAYINLANMAYDI (xavfsiz default: nusxa
+  tasodifan sinfga ko'rinmasin / bildirishnoma ketmasin). Savollar va variantlar `bulk_create` bilan (so'rovlar soni savollar
+  soniga chiziqli emas). Har qanday holatdagi (draft/active/completed) testni nusxalash mumkin. `201` + `TestSerializer`.
+- Throttle: ikkala duplicate uchun `duplicate` scope (`DJANGO_THROTTLE_DUPLICATE`, default `30/min`, foydalanuvchi bo'yicha).

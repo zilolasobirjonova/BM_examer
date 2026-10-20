@@ -16,6 +16,10 @@ class TestAttempt(models.Model):
     percentage = models.FloatField(default=0)
     is_completed = models.BooleanField(default=False)
     tab_switches = models.PositiveIntegerField(default=0)
+    # Bitta urinish — bitta qurilma: mijoz yuboradigan X-Device-Id (bo'sh = eski/bog'lanmagan urinish)
+    device_id = models.CharField(max_length=64, blank=True, default='')
+    # urinish boshqa qurilmaga "ko'chirilgan" (takeover) marta soni (teacher/admin uchun signal)
+    device_switches = models.PositiveIntegerField(default=0)
 
     class Meta:
         ordering = ['-started_at']

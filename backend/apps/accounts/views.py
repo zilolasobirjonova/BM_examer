@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
@@ -12,7 +13,6 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.exceptions import TokenError
-from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
@@ -20,7 +20,8 @@ from apps.notifications import services as notif
 from apps.notifications.models import Notification
 
 from .exceptions import ApiError
-from .permissions import IsAdmin, IsStudent
+from .passwords import generate_temp_password, reset_user_password, revoke_user_tokens
+from .permissions import IsAdmin, IsAdminOrTeacher, IsStudent, is_admin
 from .serializers import (
     ChangePasswordSerializer,
     LoginSerializer,
@@ -28,6 +29,7 @@ from .serializers import (
     RegisterSerializer,
     SafeTokenRefreshSerializer,
     UserAdminSerializer,
+    UserCreateSerializer,
 )
 from .throttles import LoginUserThrottle
 
@@ -105,11 +107,11 @@ class ChangePasswordView(generics.GenericAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         request.user.set_password(serializer.validated_data['new_password'])
-        request.user.save(update_fields=['password'])
+        request.user.must_change_password = False  # vaqtinchalik parol almashtirildi: to'siq olinadi
+        request.user.save(update_fields=['password', 'must_change_password'])
         # Eski refreshlarning hammasi bekor; joriy sessiya uzilmasligi uchun yangi juftlik qaytariladi.
         # (Eski ACCESS tokenlar muddati tugaguncha ishlaydi — stateless JWT; max 60 daqiqa.)
-        for token in OutstandingToken.objects.filter(user=request.user):
-            BlacklistedToken.objects.get_or_create(token=token)
+        revoke_user_tokens(request.user)
         refresh = RefreshToken.for_user(request.user)
         return Response({
             'detail': 'Parol o\'zgartirildi.',
@@ -163,7 +165,15 @@ def _notify_teacher_approved(user):
     )
 
 
+def _no_store(response):
+    # Parol (vaqtinchalik) bor javoblar hech qayerda (brauzer, proxy) keshlanmasin
+    response['Cache-Control'] = 'no-store'
+    response['Pragma'] = 'no-cache'
+    return response
+
+
 class UserViewSet(
+    mixins.CreateModelMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     mixins.UpdateModelMixin,
@@ -174,11 +184,61 @@ class UserViewSet(
 
     serializer_class = UserAdminSerializer
     permission_classes = [IsAdmin]
-    queryset = User.objects.all().order_by('-created_at', '-id')
+    queryset = User.objects.select_related('password_reset_by').order_by('-created_at', '-id')
     filterset_fields = ['role', 'is_active', 'teacher_request']
     lookup_value_regex = r'\d{1,18}'
     search_fields = ['username', 'email', 'first_name', 'last_name']
     ordering_fields = ['username', 'created_at', 'role', 'last_login']
+
+    def create(self, request, *args, **kwargs):
+        """POST /api/users/ (faqat admin). Parol berilmasa vaqtinchalik parol generatsiya qilinadi va javobda BIR
+        marta `temporary_password` qaytadi; berilgan parol qaytarilmaydi. Har ikki holatda must_change_password=True."""
+        serializer = UserCreateSerializer(data=request.data, context=self.get_serializer_context())
+        serializer.is_valid(raise_exception=True)
+        data = dict(serializer.validated_data)
+        password = data.pop('password', None)
+        generated = password is None
+        if generated:
+            password = generate_temp_password(User(username=data['username']))
+        try:
+            # Atomic EMAS: PBKDF2 hash (~1 s) yozish qulfini ushlab turmasin
+            user = User.objects.create_user(password=password, must_change_password=True, **data)
+        except IntegrityError:  # parallel so'rov: katta-kichik harfsiz unikal constraint
+            raise ValidationError({'username': ['Bu username yoki email allaqachon band.']}) from None
+        body = UserAdminSerializer(user, context=self.get_serializer_context()).data
+        if generated:
+            body['temporary_password'] = password
+        return _no_store(Response(body, status=status.HTTP_201_CREATED))
+
+    def get_throttles(self):
+        if self.action == 'reset_password':
+            self.throttle_scope = 'password_reset'  # actor (foydalanuvchi) bo'yicha ScopedRateThrottle
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
+
+    @action(detail=True, methods=['post'], url_path='reset-password', permission_classes=[IsAdminOrTeacher])
+    def reset_password(self, request, pk=None):
+        """Vaqtinchalik parol berish. Admin: o'zidan boshqa hamma; teacher: faqat o'z sinflaridagi o'quvchi
+        (aks holda 404 — mavjudligi oshkor bo'lmasin)."""
+        if is_admin(request.user):
+            user = self.get_object()
+            if user.pk == request.user.pk:
+                raise ApiError("O'z parolingizni tiklab bo'lmaydi: Profil > Parolni o'zgartirish.", 'cannot_reset_self')
+        else:
+            user = get_object_or_404(
+                User.objects.filter(
+                    role=User.Role.STUDENT, is_superuser=False,
+                    class_memberships__school_class__owner=request.user,
+                ).distinct(),
+                pk=pk,
+            )
+        if not user.is_active:
+            raise ApiError('Foydalanuvchi faol emas: avval uni faollashtiring.', 'user_inactive')
+        temp = reset_user_password(user, request.user)
+        return _no_store(Response({
+            'username': user.username, 'full_name': user.get_full_name(),
+            'temporary_password': temp, 'must_change_password': True,
+        }))
 
     def update(self, request, *args, **kwargs):
         # Atomic: ikki admin bir vaqtda bir-birini tushirib, adminsiz qolish poygasi (SQLite IMMEDIATE ketma-ketlaydi)
