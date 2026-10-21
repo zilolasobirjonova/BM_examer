@@ -26,3 +26,7 @@ coverage/
 
 # Lokal demo akkauntlar
 DEMO_LOGINS.txt
+
+# Zaxira nusxalar (manage.py backup_db) — SIRLI ma'lumot, repozitoriyga tushmasin
+backups/
+backend/backups/

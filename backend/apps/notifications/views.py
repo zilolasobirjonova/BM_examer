@@ -28,6 +28,13 @@ class NotificationViewSet(mixins.ListModelMixin, mixins.DestroyModelMixin, views
             queryset = queryset.filter(is_read=(value == 'true'))
         return queryset
 
+    def list(self, request, *args, **kwargs):
+        """Sahifalangan ro'yxat + `unread_count`: foydalanuvchining O'QILMAGAN JAMI (sahifa/?is_read filtridan mustaqil;
+        navbar belgisi uchun alohida so'rov kerak bo'lmasin). Qo'shimcha so'rov: bitta COUNT."""
+        response = super().list(request, *args, **kwargs)
+        response.data['unread_count'] = Notification.objects.filter(user=request.user, is_read=False).count()
+        return response
+
     @action(detail=False, methods=['get'], url_path='unread-count')
     def unread_count(self, request):
         return Response({'count': self.get_queryset().filter(is_read=False).count()})

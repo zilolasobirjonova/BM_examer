@@ -63,6 +63,23 @@ class ApiTests(TestCase):
         self.ca.post(f'{URL}{items[0].pk}/read/')
         self.assertEqual(self.ca.get(URL + 'unread-count/').data, {'count': 2})
 
+    def test_list_has_unread_count_independent_of_page_and_filter(self):
+        items = mk(self.a, 5)
+        mk(self.b, 3)
+        Notification.objects.filter(pk__in=[items[0].pk, items[1].pk]).update(is_read=True)
+        for query in ('', '?is_read=true', '?is_read=false', '?page_size=1&page=2'):
+            r = self.ca.get(URL + query)
+            self.assertEqual(r.status_code, 200, query)
+            self.assertEqual(r.data['unread_count'], 3, query)
+        self.assertEqual(self.ca.get(URL + '?is_read=true').data['count'], 2)
+        self.ca.post(f'{URL}read-all/')
+        self.assertEqual(self.ca.get(URL).data['unread_count'], 0)
+
+    def test_list_unread_count_extra_query_is_one(self):
+        mk(self.a, 3)
+        with self.assertNumQueries(3):  # count + sahifa + unread_count
+            self.ca.get(URL)
+
     def test_unread_count_single_query(self):
         mk(self.a, 3)
         with self.assertNumQueries(1):
@@ -104,7 +121,7 @@ class ApiTests(TestCase):
 
     def test_list_query_count_constant(self):
         mk(self.a, 5)
-        with self.assertNumQueries(2):  # COUNT + SELECT (force_authenticate: user so'rovi yo'q)
+        with self.assertNumQueries(3):  # COUNT + SELECT + unread_count COUNT (force_authenticate: user so'rovi yo'q)
             self.ca.get(URL)
 
 

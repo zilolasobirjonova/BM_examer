@@ -2,3 +2,8 @@
 # WSGI server (Linux uchun; Windows'da gunicorn ishlamaydi — u yerda waitress yoki IIS/WSGI ishlating).
 # Ishga tushirish: gunicorn config.wsgi:application --workers 3 --bind 127.0.0.1:8000
 gunicorn==23.0.0
+
+# PostgreSQL drayveri (DATABASE_URL=postgres://... berilganda kerak). binary = libpq ichida, tizim paketsiz o'rnatiladi.
+psycopg[binary]==3.3.6
+# Ixtiyoriy xatolarni kuzatish (SENTRY_DSN berilganda ishlaydi; berilmasa o'rnatish shart emas).
+sentry-sdk==2.35.0

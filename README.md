@@ -177,6 +177,15 @@ Backend `.env` faylini **o'zi o'qimaydi** (python-dotenv ishlatilmaydi): qiymatl
 | `DJANGO_THROTTLE_LOGOUT` | `30/min` | IP bo'yicha logout |
 | `DJANGO_THROTTLE_IMPORT` | `10/min` | Excel import (foydalanuvchi bo'yicha) |
 | `DJANGO_THROTTLE_TEACHER_REQUEST` | `5/min` | O'qituvchilik so'rovi (foydalanuvchi bo'yicha) |
+| `DJANGO_THROTTLE_PASSWORD_RESET` / `_BULK_USERS` / `_DUPLICATE` | `30/min` / `10/min` / `30/min` | Parol tiklash, ommaviy yaratish, nusxalash |
+| `DATABASE_URL` | bo'sh (SQLite) | `postgres://user:pass@host:5432/db?sslmode=require` (`conn_max_age`, `conn_health_checks`). Drayver: `requirements-prod.txt` |
+| `SENTRY_DSN` | bo'sh (o'chiq) | Ixtiyoriy Sentry (PII va parol/token tozalanadi); `SENTRY_TRACES_SAMPLE_RATE` (0), `SENTRY_ENVIRONMENT` |
+
+### Bosqich 11a: yangi buyruqlar
+
+- `manage.py backup_db [--output-dir backups] [--keep 14]` — SQLite (onlayn) va PostgreSQL (`pg_dump`) zaxirasi.
+- `manage.py cleanup_media [--dry-run] [--min-age-hours 24]` — yetim media fayllar (avval `--dry-run`).
+- Deploy namunalari: [`deploy/`](deploy/README.md) (docker-compose, nginx, Dockerfile) — **sinalmagan**.
 
 ### Frontend
 
@@ -251,7 +260,7 @@ Qisqacha:
    17 3 * * *   cd /srv/bm/backend && ./venv/bin/python manage.py flushexpiredtokens       # muddati o'tgan JWT yozuvlarini tozalaydi
    ```
    Windowsda — Task Scheduler (`manage.py ...` ni venv python bilan).
-4. Zaxira: baza va `backend/media/`.
+4. Zaxira: `manage.py backup_db` (cron) va `backend/media/`. Docker/PostgreSQL/nginx namunalari: [`deploy/README.md`](deploy/README.md).
 
 ## Xavfsizlik eslatmalari
 
@@ -268,8 +277,9 @@ Qisqacha:
 - **To'liq ekran:** haqiqiy `requestFullscreen` kirish/chiqish oqimi avtomatlashtirilgan brauzerda hal bo'lmadi; hodisalar emulyatsiya bilan sinalgan. Haqiqiy brauzerlarda qo'lda tekshirish kerak.
 - **SQLite:** bir vaqtda ko'p yozuvchi (ko'plab o'quvchi bir vaqtda topshirsa) `database is locked` xavfini tug'diradi; WAL/IMMEDIATE yumshatadi, yo'qotmaydi. Prod: PostgreSQL.
 - **Throttle hisoblagichi** `LocMemCache`: bir nechta worker/server bo'lsa limit ko'payadi — Redis/Memcached sozlang.
-- **Orphan fayllar:** avatar almashtirilganda eski fayl diskdan o'chirilmaydi (backend README); boshqa media fayllar (savol rasmlari) uchun ham alohida tozalash cron'i yo'q — `backend/media/` vaqt o'tishi bilan o'sadi.
-- Eksport (xlsx/docx) savol rasmlarini o'z ichiga olmaydi; `Content-Disposition` CORS'da ochilmagan (fayl nomi frontend zaxirasidan olinadi).
+- **Orphan fayllar:** avatar/savol rasmi almashtirilganda eski fayl darhol o'chirilmaydi; `manage.py cleanup_media` (avval `--dry-run`) davriy tozalaydi.
+- Word eksport savol rasmlarini o'z ichiga oladi (<= 12 cm, ko'pi bilan 50 ta); Excel eksport rasmsiz (import formatiga mos qolishi uchun).
+- PostgreSQL, Docker, nginx, Sentry namunalari real muhitda **sinalmagan** (`deploy/README.md`).
 - PDF shrifti tizim shriftlariga bog'liq (Linuxda `fonts-dejavu-core`).
 - Backend `.env` o'qimaydi; frontend `VITE_API_URL` build vaqtida qotadi.
 - Qo'shimcha ma'lum backend kamchiliklari bosqich bo'limlarida (`frontend/README.md`, "Backend kamchiliklari").

@@ -43,6 +43,11 @@ _POINTS_RE = re.compile(r'[0-9]+(\.0+)?')  # faqat ASCII raqamlar (\d Unicode ra
 OPTION_LETTERS = 'ABCDEF'
 QUESTION_TYPES = ('single', 'multiple', 'true_false')
 DIFFICULTIES = ('easy', 'medium', 'hard')
+# Word eksportidagi savol rasmlari: tezlik/hajm cheklovlari
+DOCX_MAX_IMAGES = 50  # bitta hujjatga ko'pi bilan N ta rasm (qolganlari jimgina o'tkaziladi)
+DOCX_MAX_IMAGE_BYTES = 5 * 1024 * 1024  # bitta rasm fayli
+DOCX_MAX_IMAGE_PIXELS = 25_000_000  # bomba himoyasi
+DOCX_MAX_IMAGE_WIDTH_CM = 12
 EXPORT_HEADERS = ['type', 'text'] + [f'option_{c.lower()}' for c in OPTION_LETTERS] + [
     'correct', 'points', 'difficulty', 'has_formula',
 ]
@@ -308,15 +313,54 @@ def export_questions_xlsx(questions):
     return buf.getvalue()
 
 
+def _load_question_image(question):
+    """Savol rasmini (BytesIO, docx qabul qiladigan format) qaytaradi; fayl yo'q/buzuq/katta bo'lsa None."""
+    if not getattr(question, 'image', None):
+        return None
+    try:
+        from PIL import Image
+
+        with question.image.open('rb') as f:
+            raw = f.read(DOCX_MAX_IMAGE_BYTES + 1)
+        if len(raw) > DOCX_MAX_IMAGE_BYTES:
+            return None
+        with Image.open(io.BytesIO(raw)) as im:
+            if im.width * im.height > DOCX_MAX_IMAGE_PIXELS:
+                return None
+            fmt = (im.format or '').upper()
+            if fmt in ('PNG', 'JPEG', 'GIF', 'BMP'):
+                return io.BytesIO(raw)
+            out = io.BytesIO()  # WEBP va boshqalar -> PNG (python-docx ularni o'qiy olmaydi)
+            im.convert('RGBA' if 'A' in im.getbands() else 'RGB').save(out, format='PNG')
+            out.seek(0)
+            return out
+    except Exception:  # fayl yo'q, buzuq rasm, ruxsat — eksport yiqilmasin
+        return None
+
+
 def export_questions_docx(test, questions):
     from docx import Document
+    from docx.shared import Cm
 
     doc = Document()
     doc.add_heading(clean_text(test.title), level=1)
     doc.add_paragraph(f'Kod: {test.test_code}  |  Davomiyligi: {test.duration_minutes} daqiqa')
     key = []
+    images_left = DOCX_MAX_IMAGES
     for n, q in enumerate(questions, start=1):
         doc.add_paragraph(clean_text(f'{n}. {q.text} ({q.points} ball)'))
+        if images_left > 0:
+            image = _load_question_image(q)
+            if image is not None:
+                try:
+                    shape = doc.add_picture(image)
+                    max_width = Cm(DOCX_MAX_IMAGE_WIDTH_CM)
+                    if shape.width > max_width:  # proporsiyani saqlab kichraytiramiz (kichik rasm kattalashtirilmaydi)
+                        shape.height = int(shape.height * max_width / shape.width)
+                        shape.width = max_width
+                    images_left -= 1
+                except Exception:
+                    pass
         choices = list(q.choices.all())
         for letter, c in zip(OPTION_LETTERS, choices):
             doc.add_paragraph(clean_text(f'{letter}) {c.text}'), style='List Bullet')

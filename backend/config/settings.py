@@ -22,6 +22,9 @@ from pathlib import Path
 from corsheaders.defaults import default_headers
 from django.core.exceptions import ImproperlyConfigured
 
+from config.dburl import build_databases
+from config.sentry import init_sentry
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -146,20 +149,9 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-        'OPTIONS': {
-            # Parallel so'rovlarda (start/submit, select_for_update) SQLite "database is locked" (500) bermasligi uchun:
-            # IMMEDIATE — tranzaksiya boshida yozish qulfi olinadi va timeout davomida KUTILADI (o'qishdan yozishga
-            # "ko'tarilish" deadlock'i yo'q); WAL — o'quvchilar o'qishi yozuvni bloklamaydi.
-            'transaction_mode': 'IMMEDIATE',
-            'timeout': 20,
-            'init_command': 'PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;',
-        },
-    }
-}
+# DATABASE_URL (postgres://user:pass@host:5432/db?sslmode=require) berilsa PostgreSQL, bo'lmasa SQLite
+# (IMMEDIATE + WAL sozlamasi config/dburl.py da). Parser: config/dburl.py (stdlib, qo'shimcha paketsiz).
+DATABASES = build_databases(os.environ, BASE_DIR)
 
 
 # Password validation
@@ -287,6 +279,9 @@ LOGGING = {
         'django.server': {'handlers': ['console'], 'level': LOG_LEVEL, 'propagate': False},
     },
 }
+
+# Ixtiyoriy Sentry: faqat SENTRY_DSN va sentry-sdk bo'lsa (maxfiy maydonlar before_send da tozalanadi)
+init_sentry(os.environ)
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

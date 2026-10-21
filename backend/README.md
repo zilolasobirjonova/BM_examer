@@ -45,6 +45,11 @@ patch qilib o'rnatadi: DRF tezliklarni import vaqtida o'qiydi, shuning uchun `ov
 | `DJANGO_THROTTLE_TEACHER_REQUEST` | `5/min` | foydalanuvchi bo'yicha (`/auth/request-teacher/`) |
 | `DJANGO_THROTTLE_PASSWORD_RESET` | `30/min` | actor bo'yicha (`POST /users/{id}/reset-password/`) |
 | `DJANGO_THROTTLE_BULK_USERS` | `10/min` | actor bo'yicha (`POST /users/bulk-students/`) |
+| `DJANGO_THROTTLE_DUPLICATE` | `30/min` | foydalanuvchi bo'yicha (test/savol nusxalash) |
+| `DATABASE_URL` | bo'sh (SQLite) | `postgres://user:pass@host:5432/db?sslmode=require`; qo'shimcha: `conn_max_age=600`, `conn_health_checks=1`. Maxsus belgilar parolda foizli kodlanadi (`@` -> `%40`). Bo'sh bo'lsa SQLite (IMMEDIATE+WAL) |
+| `SENTRY_DSN` | bo'sh (o'chiq) | Berilsa va `sentry-sdk` o'rnatilgan bo'lsa Sentry yoqiladi (`send_default_pii=False`, parol/token/Authorization `before_send` da tozalanadi) |
+| `SENTRY_TRACES_SAMPLE_RATE` | `0` | 0..1 |
+| `SENTRY_ENVIRONMENT` | `production` | Sentry environment nomi |
 
 > **OGOHLANTIRISH (proxy ortida):** `DJANGO_BEHIND_PROXY=1` bo'lsa-yu `DJANGO_NUM_PROXIES=0` qilib qo'yilsa
 > (va `DEBUG=0`), `REMOTE_ADDR` doim nginx'ning IP si bo'ladi: BARCHA foydalanuvchilar bitta throttle chelagini
@@ -219,7 +224,8 @@ yoki rolini tushirish `409 last_admin`. Admin o'zini o'chira olmaydi (`cannot_de
   ichki yo'l, `http://...`, `//...` rad etiladi), `is_read`, `created_at`. Tartib: yangisi birinchi.
   Indeks `(user, is_read, -created_at)` — `unread-count` bitta indeksli COUNT.
 - API (faqat autentifikatsiyalangan, faqat O'Z bildirishnomalari; boshqasiniki 404): `GET /api/notifications/`
-  (sahifalangan, `?is_read=true|false`), `GET /api/notifications/unread-count/` -> `{"count": N}`,
+  (sahifalangan, `?is_read=true|false`; javobga `unread_count` qo'shilgan: foydalanuvchining O'QILMAGAN JAMI, sahifa va
+  `?is_read` filtridan mustaqil, +1 COUNT so'rov), `GET /api/notifications/unread-count/` -> `{"count": N}`,
   `POST /api/notifications/{id}/read/` (idempotent, bildirishnomani qaytaradi), `POST /api/notifications/read-all/`
   -> `{"updated": n}`, `DELETE /api/notifications/{id}/` (204).
 - Triggerlar: admin `approve-teacher` (yoki pending bo'lgan studentga admin PUT/PATCH bilan `role=teacher`) ->
@@ -283,7 +289,7 @@ uchun, <=10); `class_added` "Siz «<sinf>» sinfiga qo'shildingiz" (body "O'qitu
 ## Avatar va media
 
 Avatar `PUT/PATCH /api/auth/profile/` (multipart, maydon `avatar`): JPEG/PNG/GIF/WEBP, <= 5 MB, Pillow tekshiruvi.
-Eski avatar fayli almashtirilganda diskdan o'chirilmaydi (tozalash kerak bo'lsa — alohida cron). `manage.py test`
+Eski avatar fayli almashtirilganda diskdan o'chirilmaydi; yetim fayllarni `manage.py cleanup_media` tozalaydi (pastdagi "Bosqich 11a"). `manage.py test`
 `MEDIA_ROOT` ni vaqtinchalik papkaga yo'naltiradi va jarayon tugaganda o'chiradi (real `media/` ga yozilmaydi).
 
 ## Prod tekshiruvi
@@ -328,7 +334,9 @@ Requirements: `requirements.txt` — aniq pin qilingan runtime paketlar; `requir
   (zaxira sifatida natija ko'rinishlari ham buni lazy bajaradi, lekin cron natijalarni o'z vaqtida beradi)
 - [ ] `/admin/` URL ni almashtiring yoki nginx'da IP bilan cheklang (`config/urls.py`)
 - [ ] PDF shrifti: Linuxda `apt install fonts-dejavu-core`
-- [ ] Zaxira nusxa: baza va `media/`
+- [ ] Zaxira nusxa: `manage.py backup_db` (cron) + `media/` papkasi (Bosqich 11a bo'limi)
+- [ ] `DATABASE_URL` (PostgreSQL) va `requirements-prod.txt` (psycopg, sentry-sdk, gunicorn)
+- [ ] Namunalar: ildizdagi [`deploy/`](../deploy/README.md) (docker-compose, nginx, Dockerfile) — SINALMAGAN
 
 ## Test sozlamalari: to'liq ekran
 
@@ -384,3 +392,64 @@ So'rovlar soni savollar soniga bog'liq emas (test bilan tekshirilgan).
   tasodifan sinfga ko'rinmasin / bildirishnoma ketmasin). Savollar va variantlar `bulk_create` bilan (so'rovlar soni savollar
   soniga chiziqli emas). Har qanday holatdagi (draft/active/completed) testni nusxalash mumkin. `201` + `TestSerializer`.
 - Throttle: ikkala duplicate uchun `duplicate` scope (`DJANGO_THROTTLE_DUPLICATE`, default `30/min`, foydalanuvchi bo'yicha).
+
+## Bosqich 11a: prodga tayyorlik
+
+### PostgreSQL (`DATABASE_URL`)
+
+`DATABASE_URL=postgres://user:pass@host:5432/db?sslmode=require` berilsa PostgreSQL, bo'lmasa SQLite (IMMEDIATE + WAL
+sozlamasi o'zgarmagan). Parser — `config/dburl.py` (stdlib `urllib.parse`; `dj-database-url` ATAYIN qo'shilmadi: bog'liqlik
+kamroq, bizga faqat postgres kerak). Parolda maxsus belgilar foizli kodlanadi (`@` -> `%40`) va unquote qilinadi.
+`conn_max_age` (default 600) va `conn_health_checks` (default 1) URL query'sida; qolgan query parametrlari (`sslmode`, ...)
+`OPTIONS` ga tushadi. SQLite'ga xos sozlamalar (`transaction_mode`, `PRAGMA`) faqat SQLite tarmog'ida.
+Drayver: `pip install -r requirements-prod.txt` (`psycopg[binary]`).
+
+**Halol holat: real PostgreSQL'da SINALMAGAN** (mashinada Postgres/Docker yo'q). Parser va shartli sozlamalar unit testlar
+bilan tasdiqlangan (`config/tests.py`). Migratsiyalar tekshirildi: `RunSQL` yo'q; `RunPython` (dublikatni tozalash) ORM orqali;
+`Lower()` unique constraint va `CheckConstraint` PostgreSQL'da qo'llab-quvvatlanadi; `JSONField` ishlatilmagan.
+`select_for_update()` `nowait`/`of` siz va outer join'siz — PostgreSQL'da to'g'ri. Tekshirish buyruqlari:
+
+```bash
+export DATABASE_URL=postgres://user:pass@localhost:5432/bm_test   # bu foydalanuvchi test bazasini yarata olishi kerak
+python manage.py migrate
+python manage.py test
+```
+
+### Zaxira: `manage.py backup_db [--output-dir backups] [--keep 14]`
+
+- SQLite: `sqlite3.Connection.backup()` (onlayn, WAL-xavfsiz) -> `db-YYYYmmdd-HHMMSS.sqlite3`.
+- PostgreSQL: `pg_dump -Fc` -> `db-YYYYmmdd-HHMMSS.pgdump`; parol `PGPASSWORD` env orqali (buyruq satrida YO'Q);
+  `pg_dump` topilmasa aniq xato.
+- `--keep N`: shu nom naqshidagi eng yangi N ta qoladi (boshqa fayllarga tegilmaydi). `backups/` git-ignored.
+- `media/` papkasini alohida nusxalang (`rsync -a media/ /backup/media/`).
+
+Cron (Linux), har kuni 03:30:
+```
+30 3 * * *  cd /srv/bm/backend && ./venv/bin/python manage.py backup_db --keep 14
+```
+Windows Task Scheduler (har kuni):
+```
+schtasks /Create /SC DAILY /ST 03:30 /TN "BM backup" /TR "C:\bm\backend\venv\Scripts\python.exe C:\bm\backend\manage.py backup_db"
+```
+Tiklash: SQLite — ilovani to'xtating, `db.sqlite3-wal`/`-shm` ni o'chirib, zaxira faylini `db.sqlite3` ga nusxalang.
+PostgreSQL — `pg_restore --clean --if-exists --no-owner -d bm_examer db-....pgdump`.
+
+### Yetim fayllar: `manage.py cleanup_media [--dry-run] [--min-age-hours 24]`
+
+MEDIA_ROOT da hech bir `FileField/ImageField` havola qilmaydigan fayllarni topadi va o'chiradi. Symlink'larga tegmaydi,
+MEDIA_ROOT dan chiqmaydi, `--min-age-hours` dan yosh fayllarga tegmaydi; oxirida son va hajm hisoboti.
+**Avval `--dry-run` bilan boshlang**, ro'yxatni ko'ring, keyin haqiqiy ishga tushiring. Cron: haftada bir.
+
+### Sentry (ixtiyoriy)
+
+`SENTRY_DSN` berilsa va `sentry-sdk` o'rnatilgan bo'lsa yoqiladi (`config/sentry.py`); paket yo'q bo'lsa WARNING chiqadi,
+ilova yiqilmaydi. `send_default_pii=False`; `before_send` request body/headers/extra/breadcrumbs'dagi `password`, `token`,
+`access`, `refresh`, `temporary_password`, `Authorization`, cookie, `X-Device-Id` kabi kalitlarni `[Filtered]` qiladi.
+Sanitizatsiya funksiyasi unit testlangan; **real Sentry'ga yuborish SINALMAGAN**.
+
+### Word eksportida savol rasmlari
+
+`GET /api/questions/export/{test_id}/?format=docx` — rasmli savollar uchun rasm savol matnidan keyin joylanadi (eni <= 12 cm,
+proporsiya saqlanadi, kichik rasm kattalashtirilmaydi; WEBP -> PNG). Fayl yo'q/buzuq/5 MB dan katta bo'lsa jimgina
+o'tkaziladi; hujjatga ko'pi bilan 50 ta rasm. **Excel eksportiga rasm QO'SHILMADI** (qaror: Excel savollar jadvali importga
+mos qolishi kerak; rasm ustuni formatni murakkablashtiradi va import bilan aylanmaydi).
