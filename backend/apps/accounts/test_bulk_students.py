@@ -357,7 +357,7 @@ class BulkTemplateTests(BulkBase):
             self.assertEqual(r.status_code, 200)
             self.assertIn('attachment', r['Content-Disposition'])
             ws = load_workbook(io.BytesIO(r.content)).active
-            self.assertEqual([c.value for c in ws[1]], ['full_name', 'username'])
+            self.assertEqual([c.value for c in ws[1]], ['full_name', 'username', 'grade'])
             self.assertEqual(ws.max_row, 3)
         self.assertEqual(client_for(actor).get(URL + 'template/?format=json').status_code, 200)  # format e'tiborsiz
 

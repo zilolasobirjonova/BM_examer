@@ -19,6 +19,7 @@ from django.db.models.functions import Lower
 from apps.tests_app.utils import ImportFileError, check_xlsx_safety, clean_text
 
 from .exceptions import ApiError
+from .models import GRADE_MAX, GRADE_MIN
 from .passwords import generate_temp_password
 from .validators import USERNAME_RE
 
@@ -142,7 +143,8 @@ def _read_xlsx_rows(upload):
 
 
 def read_student_rows(upload):
-    """Faylni o'qiydi -> [{'row': N, 'full_name': str, 'username': str}] (bo'sh qatorlar o'tkaziladi).
+    """Faylni o'qiydi -> [{'row': N, 'full_name': str, 'username': str, 'grade': str}] (bo'sh qatorlar o'tkaziladi;
+    `grade` — ixtiyoriy ustun, xom matn: validate_rows tekshiradi).
     Fayl darajasidagi muammo — ApiError (400); qator xatolari validate_rows'da."""
     if upload.size > MAX_FILE_BYTES:
         raise _fail('Fayl hajmi 2 MB dan oshmasligi kerak.', 'file_too_large')
@@ -173,7 +175,9 @@ def read_student_rows(upload):
             i = header.get(col)
             return cells[i] if i is not None and i < len(cells) else ''
 
-        items.append({'row': number, 'full_name': cell('full_name'), 'username': cell('username')})
+        items.append({
+            'row': number, 'full_name': cell('full_name'), 'username': cell('username'), 'grade': cell('grade'),
+        })
     if header is None:
         raise _fail("Fayl bo'sh.", 'empty_file')
     if not items:
@@ -207,6 +211,13 @@ def validate_rows(items, name_order):
             item['first_name'], item['last_name'] = split_name(full, name_order)
         if item['username'].startswith(FORMULA_START):
             err(item, "username '=', '+', '-' yoki '@' bilan boshlanmasligi kerak.")
+        # ixtiyoriy `grade` ustuni: bo'sh = form-maydondagi default; aks holda 1-11 butun son
+        raw_grade = (item.get('grade') or '').strip()
+        if raw_grade:
+            if raw_grade.isascii() and raw_grade.isdigit() and GRADE_MIN <= int(raw_grade) <= GRADE_MAX:
+                item['grade_level'] = int(raw_grade)
+            else:
+                err(item, f"grade {GRADE_MIN} dan {GRADE_MAX} gacha butun son bo'lishi kerak.")
 
     # 2) berilgan username'lar: format, fayl ichida takror, DB'da band
     explicit = [i for i in items if i['username'] and not i['username'].startswith(FORMULA_START)]
@@ -252,13 +263,13 @@ def _hash_all(passwords):
 
 
 @transaction.atomic
-def _create(items, hashes, school_class):
+def _create(items, hashes, school_class, default_grade=None):
     from apps.classes import services
 
     users = [
         User(
             username=i['username'], first_name=i['first_name'], last_name=i['last_name'], role=User.Role.STUDENT,
-            must_change_password=True, password=h,
+            must_change_password=True, password=h, grade_level=i.get('grade_level') or default_grade,
         )
         for i, h in zip(items, hashes, strict=True)
     ]
@@ -273,8 +284,9 @@ def _create(items, hashes, school_class):
     return users, added
 
 
-def create_students(items, school_class=None):
+def create_students(items, school_class=None, default_grade=None):
     """Tekshirilgan qatorlardan o'quvchilarni ATOMIK yaratadi (+ ixtiyoriy sinfga qo'shadi).
+    Sinf darajasi: qatordagi `grade` ustuni (item['grade_level']) ustun, bo'sh bo'lsa `default_grade`.
     Qaytaradi: (accounts, class_added); accounts = [{'row','full_name','username','temporary_password'}]."""
     passwords = [
         generate_temp_password(User(username=i['username'], first_name=i['first_name'], last_name=i['last_name']))
@@ -282,7 +294,7 @@ def create_students(items, school_class=None):
     ]
     hashes = _hash_all(passwords)  # tranzaksiyadan TASHQARIDA: yozish qulfi hash vaqtida ushlanmaydi
     try:
-        _users, added = _create(items, hashes, school_class)
+        _users, added = _create(items, hashes, school_class, default_grade)
     except IntegrityError:  # parallel so'rov username'ni band qilib qo'ydi
         raise ApiError("Username to'qnashuvi: parallel amal. Qayta urinib ko'ring.", 'conflict', status=409) from None
     accounts = [

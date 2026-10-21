@@ -247,12 +247,12 @@ class SaveAnswerTests(Base):
         self.assertEqual(list(mine.selected_choices.values_list('id', flat=True)), [choice_ids(self.q_single)[0]])
 
     def test_tab_switch_endpoint_and_submit_body(self):
-        for _ in range(3):
-            r = self.c1.post(f'/api/tests/{self.test.id}/tab-switch/')
-        self.assertEqual(r.data['tab_switches'], 3)
+        url = f'/api/tests/{self.test.id}/tab-switch/'
+        r = self.c1.post(url)  # 1-chiqish: ogohlantirish (limit 2)
+        self.assertEqual((r.data['tab_switches'], r.data['remaining'], r.data['auto_submitted']), (1, 1, False))
         self.submit(body={'tab_switches': 7})
         self.assertEqual(TestAttempt.objects.get().tab_switches, 7)
-        self.assertEqual(self.c1.post(f'/api/tests/{self.test.id}/tab-switch/').status_code, 400)  # yopilgan
+        self.assertEqual(self.c1.post(url).status_code, 400)  # yopilgan
 
 
 class ScoringTests(Base):

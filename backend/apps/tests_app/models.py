@@ -1,5 +1,8 @@
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+
+from apps.accounts.models import GRADE_MAX, GRADE_MIN
 
 from .utils import generate_test_code
 
@@ -59,8 +62,31 @@ class Test(models.Model):
             self.test_code = generate_test_code()
         super().save(*args, **kwargs)
 
+    def grade_level_list(self):
+        """Belgilangan sinf darajalari (saralangan). `grade_rows` prefetch qilingan bo'lsa qo'shimcha so'rov yo'q."""
+        return sorted(r.level for r in self.grade_rows.all())
+
     def __str__(self):
         return f'{self.title} [{self.test_code}]'
+
+
+class TestGradeLevel(models.Model):
+    """Testga belgilangan sinf darajasi (1-11). Testda qatorlar BO'SH bo'lsa — darajaga cheklanmagan."""
+
+    test = models.ForeignKey(Test, on_delete=models.CASCADE, related_name='grade_rows')
+    level = models.PositiveSmallIntegerField(validators=[MinValueValidator(GRADE_MIN), MaxValueValidator(GRADE_MAX)])
+
+    class Meta:
+        ordering = ['level']
+        constraints = [
+            models.UniqueConstraint(fields=['test', 'level'], name='unique_test_grade_level'),
+            models.CheckConstraint(
+                condition=models.Q(level__gte=GRADE_MIN, level__lte=GRADE_MAX), name='test_grade_level_1_11'
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.test_id}: {self.level}-sinf'
 
 
 class Question(models.Model):

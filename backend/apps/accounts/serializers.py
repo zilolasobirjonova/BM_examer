@@ -6,6 +6,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed, ErrorDetail
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
 
+from .models import GRADE_MAX, GRADE_MIN
 from .validators import validate_image_file, validate_username_format
 
 User = get_user_model()
@@ -17,6 +18,14 @@ def run_password_validators(password, user=None):
     except DjangoValidationError as exc:
         # Django validatorlarining `code`i (password_too_short, ...) saqlansin: exception handler o'zbekchalaydi
         raise serializers.ValidationError([ErrorDetail(e.messages[0], code=e.code) for e in exc.error_list]) from None
+
+
+def grade_level_field():
+    """Sinf darajasi (1-11, ixtiyoriy; null = tozalash)."""
+    return serializers.IntegerField(min_value=GRADE_MIN, max_value=GRADE_MAX, required=False, allow_null=True)
+
+
+NOT_STUDENT_GRADE = "Sinf darajasi faqat o'quvchi uchun belgilanadi."
 
 
 class UniqueIdentityMixin:
@@ -51,11 +60,14 @@ class RegisterSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
     # (admin tasdiqlaydi).
     role = serializers.ChoiceField(choices=[('student', 'Student'), ('teacher', 'Teacher')], default='student')
     password = serializers.CharField(write_only=True, style={'input_type': 'password'})
+    # Ixtiyoriy: ro'yxatdan o'tgan akkaunt har doim STUDENT bo'ladi, shuning uchun 'teacher' so'ralganda ham saqlanadi
+    grade_level = grade_level_field()
 
     class Meta:
         model = User
         fields = [
             'id', 'username', 'email', 'password', 'first_name', 'last_name', 'role', 'phone', 'teacher_request',
+            'grade_level',
         ]
         read_only_fields = ['id', 'teacher_request']
         # UniqueValidator (katta-kichik harfga sezgir, inglizcha xabar) o'rniga UniqueIdentityMixin.validate_username
@@ -83,15 +95,22 @@ class RegisterSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
 
 class ProfileSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
     avatar = serializers.ImageField(required=False, allow_null=True, validators=[validate_image_file])
+    # O'quvchi o'zi tanlaydi/o'zgartiradi (null — tozalash); admin/teacher uchun null dan boshqa qiymat 400
+    grade_level = grade_level_field()
 
     class Meta:
         model = User
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name', 'role', 'teacher_request', 'phone', 'avatar',
-            'created_at', 'must_change_password',
+            'grade_level', 'created_at', 'must_change_password',
         ]
         # role / username / teacher_request o'zgarmaydi (teacher_request: '' | 'pending' | 'rejected')
         read_only_fields = ['id', 'username', 'role', 'teacher_request', 'created_at', 'must_change_password']
+
+    def validate_grade_level(self, value):
+        if value is not None and self.instance is not None and self.instance.role != User.Role.STUDENT:
+            raise serializers.ValidationError(NOT_STUDENT_GRADE, code='not_student')
+        return value
 
 
 class ChangePasswordSerializer(serializers.Serializer):
@@ -116,12 +135,13 @@ class ChangePasswordSerializer(serializers.Serializer):
 class UserAdminSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
     # Faqat admin ko'radigan endpoint: parolni kim tiklagani (username; foydalanuvchi o'chirilgan bo'lsa null)
     password_reset_by = serializers.SlugRelatedField(slug_field='username', read_only=True)
+    grade_level = grade_level_field()
 
     class Meta:
         model = User
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name', 'role', 'teacher_request', 'phone', 'avatar',
-            'is_active', 'created_at', 'last_login', 'must_change_password', 'password_reset_at',
+            'grade_level', 'is_active', 'created_at', 'last_login', 'must_change_password', 'password_reset_at',
             'password_reset_by',
         ]
         read_only_fields = [
@@ -133,6 +153,8 @@ class UserAdminSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
         # Admin rolni to'g'ridan-to'g'ri o'zgartirsa, o'qituvchi so'rovi (pending/rejected) ma'nosini yo'qotadi
         if 'role' in validated_data and validated_data['role'] != instance.role:
             validated_data['teacher_request'] = User.TeacherRequest.NONE
+            if validated_data['role'] != User.Role.STUDENT:  # daraja faqat o'quvchiga tegishli
+                validated_data['grade_level'] = None
         return super().update(instance, validated_data)
 
     def validate(self, attrs):
@@ -143,6 +165,9 @@ class UserAdminSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
                 raise serializers.ValidationError({'role': 'O\'z rolingizni o\'zgartira olmaysiz.'})
             if attrs.get('is_active') is False:
                 raise serializers.ValidationError({'is_active': 'O\'zingizni o\'chirib qo\'ya olmaysiz.'})
+        if inst is not None and attrs.get('grade_level') is not None:
+            if attrs.get('role', inst.role) != User.Role.STUDENT:
+                raise serializers.ValidationError({'grade_level': NOT_STUDENT_GRADE})
         return attrs
 
 
@@ -154,14 +179,17 @@ class UserCreateSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
     password = serializers.CharField(
         write_only=True, required=False, allow_blank=False, trim_whitespace=False, style={'input_type': 'password'}
     )
+    grade_level = grade_level_field()
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'first_name', 'last_name', 'email', 'phone', 'role', 'password']
+        fields = ['id', 'username', 'first_name', 'last_name', 'email', 'phone', 'role', 'grade_level', 'password']
         read_only_fields = ['id']
         extra_kwargs = {'username': {'validators': [validate_username_format]}}
 
     def validate(self, attrs):
+        if attrs.get('grade_level') is not None and attrs.get('role') != User.Role.STUDENT:
+            raise serializers.ValidationError({'grade_level': NOT_STUDENT_GRADE})
         if 'password' in attrs:
             candidate = User(
                 username=attrs.get('username', ''), email=attrs.get('email', ''),

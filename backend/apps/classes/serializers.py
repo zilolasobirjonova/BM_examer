@@ -68,10 +68,11 @@ class MemberSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source='student.username', read_only=True)
     full_name = serializers.SerializerMethodField()
     last_login = serializers.DateTimeField(source='student.last_login', read_only=True)
+    grade_level = serializers.IntegerField(source='student.grade_level', read_only=True)
 
     class Meta:
         model = ClassMembership
-        fields = ['id', 'username', 'full_name', 'joined_at', 'last_login']
+        fields = ['id', 'username', 'full_name', 'grade_level', 'joined_at', 'last_login']
 
     def get_full_name(self, obj):
         return obj.student.get_full_name() or obj.student.username

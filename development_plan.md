@@ -561,3 +561,9 @@ BM_Exam_project/
 > - `main` — barqaror versiya
 > - `develop` — ishlab chiqish
 > - `feature/*` — yangi xususiyatlar
+
+### 📌 Bosqich 12: Sinf darajasi (1-11), imtihon himoyasini kuchaytirish, namunaviy testlar
+- [ ] Backend: `User.grade_level` (1-11, ixtiyoriy; o'quvchi o'zi tanlaydi: ro'yxatdan o'tish + profil; ommaviy importda ixtiyoriy `grade` ustuni), `Test.grade_levels` (bir yoki bir nechta daraja, bo'sh = darajaga cheklanmaydi); o'quvchi ko'rinish qoidasi darajani ham hisobga oladi (ro'yxat, kod bilan kirish, start); mavjud sinflar (9-A) mexanizmi saqlanadi
+- [ ] Backend: imtihon oynasidan chiqish (blur/tab/fullscreen chiqish) — 1-chiqishda ogohlantirish, 2-chiqishda server tomonida avtomatik yakunlash (javoblar saqlanadi, natija hisoblanadi, `auto_submitted` belgisi, o'qituvchi natijasida sabab ko'rinadi)
+- [ ] Backend: `manage.py seed_sample_tests` — turli fan va darajalar uchun ko'p namunaviy testlar (idempotent)
+- [ ] Frontend: profil/ro'yxatdan o'tishda daraja tanlash; test formasida daraja tanlash; o'quvchi ro'yxatida daraja belgisi/filtr; imtihonda chiqish ogohlantirishi va avto-yakunlash oynasi; natijada "avto-yakunlandi" belgisi

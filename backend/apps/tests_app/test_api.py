@@ -182,7 +182,7 @@ class TestLifecycleTests(Base):
             t = make_test(self.t1, self.subject, 'active', title=f'x{i}')
             add_question(t)
         c = client_for(self.student)
-        with self.assertNumQueries(2):  # count + list (hamma join/annotate bitta so'rovda)
+        with self.assertNumQueries(3):  # count + list + grade_rows prefetch (testlar soniga bog'liq emas)
             c.get('/api/tests/')
 
 

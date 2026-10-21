@@ -28,7 +28,7 @@ from apps.tests_app.views import IgnoreFormatNegotiation, owned_tests
 
 from . import services
 from .export import build_results_pdf, build_results_xlsx
-from .models import Answer, AnswerChoice, TestAttempt
+from .models import Answer, AnswerChoice, SubmitReason, TestAttempt
 from .serializers import StudentAttemptListSerializer, TestResultSerializer, duration_seconds
 
 DURATION = ExpressionWrapper(F('finished_at') - F('started_at'), output_field=DurationField())
@@ -291,6 +291,8 @@ class TestResultsExportView(APIView):
             rows.append({
                 'rank': ranks[a.id],
                 'classes': ', '.join(names.get(a.student_id, [])),
+                'grade_level': a.student.grade_level,
+                'submit_reason': a.submit_reason,
                 'student': a.student.get_full_name() or a.student.username,
                 'username': a.student.username,
                 'attempt_number': a.attempt_number,
@@ -329,7 +331,9 @@ class AttemptDetailView(APIView):
         attempt = get_object_or_404(qs, pk=pk)
         if not attempt.is_completed and not services.within_grace(attempt):
             # Vaqti o'tgan, lekin hali yopilmagan urinish: hisoblab yop (o'quvchi qaytib kirganda natijasini ko'radi)
-            services.finalize_attempt(attempt.pk, finished_at=services.attempt_deadline(attempt))
+            services.finalize_attempt(
+                attempt.pk, finished_at=services.attempt_deadline(attempt), reason=SubmitReason.TIMEOUT
+            )
             attempt = get_object_or_404(qs, pk=pk)
         if not staff and not attempt.is_completed:
             raise ApiError('Urinish hali tugallanmagan.', 'attempt_not_completed', status=403)

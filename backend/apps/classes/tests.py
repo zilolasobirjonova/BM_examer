@@ -227,7 +227,9 @@ class MembersTests(Base):
         self.member(self.c1, self.s1, self.s2)
         r = client_for(self.t1).get(self.url())
         self.assertEqual(r.data['count'], 2)
-        self.assertEqual(set(r.data['results'][0]), {'id', 'username', 'full_name', 'joined_at', 'last_login'})
+        self.assertEqual(
+            set(r.data['results'][0]), {'id', 'username', 'full_name', 'grade_level', 'joined_at', 'last_login'}
+        )
         self.assertEqual(client_for(self.t1).get(self.url() + '?search=karim').data['count'], 1)
         r = client_for(self.t1).get(self.url() + '?ordering=-username')
         self.assertEqual(r.data['results'][0]['username'], 's2')

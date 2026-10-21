@@ -234,6 +234,26 @@ REST_FRAMEWORK = {
     },
 }
 
+# Imtihon oynasidan (tab/blur/to'liq ekran) chiqishlar limiti: shuncha chiqishda urinish SERVER tomonida avtomatik
+# yakunlanadi (1-chiqishda ogohlantirish, 2-chiqishda yakunlash). Global; env: EXAM_LEAVE_LIMIT (1..10).
+EXAM_LEAVE_LIMIT_MIN, EXAM_LEAVE_LIMIT_MAX = 1, 10
+
+
+def _resolve_leave_limit(raw):
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        value = None
+    if value is None or not EXAM_LEAVE_LIMIT_MIN <= value <= EXAM_LEAVE_LIMIT_MAX:
+        raise ImproperlyConfigured(
+            f"EXAM_LEAVE_LIMIT {EXAM_LEAVE_LIMIT_MIN} dan {EXAM_LEAVE_LIMIT_MAX} gacha butun son bo'lishi kerak "
+            f'(berilgan: {raw!r}).'
+        )
+    return value
+
+
+EXAM_LEAVE_LIMIT = _resolve_leave_limit(os.environ.get('EXAM_LEAVE_LIMIT', '2'))
+
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),

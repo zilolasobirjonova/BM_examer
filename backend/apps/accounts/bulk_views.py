@@ -14,6 +14,7 @@ from apps.tests_app.views import IgnoreFormatNegotiation
 
 from . import bulk
 from .exceptions import ApiError
+from .models import GRADE_MAX, GRADE_MIN
 from .permissions import IsAdminOrTeacher
 
 XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -44,6 +45,16 @@ def _resolve_class(request):
     return school_class
 
 
+def _default_grade(request):
+    """Form-maydon `grade_level` (ixtiyoriy, 1-11): ustunda `grade` bo'lmagan qatorlarga default."""
+    raw = str(request.data.get('grade_level') or '').strip()
+    if not raw:
+        return None
+    if raw.isascii() and raw.isdigit() and GRADE_MIN <= int(raw) <= GRADE_MAX:
+        return int(raw)
+    raise ApiError(f"grade_level {GRADE_MIN} dan {GRADE_MAX} gacha butun son bo'lishi kerak.", 'invalid_grade_level')
+
+
 def build_accounts_xlsx(accounts, class_name):
     from openpyxl import Workbook
 
@@ -62,7 +73,8 @@ def build_accounts_xlsx(accounts, class_name):
 
 
 class BulkStudentsView(APIView):
-    """POST multipart: file (.xlsx/.csv, <= 2 MB), class_id?, name_order?, response? (json|xlsx).
+    """POST multipart: file (.xlsx/.csv, <= 2 MB), class_id?, name_order?, grade_level? (1-11, default), response?.
+    Faylda ixtiyoriy `grade` ustuni (1-11) bo'lishi mumkin: u form-maydondagi `grade_level` dan ustun.
 
     Atomik: bitta qator xato bo'lsa hech narsa yaratilmaydi (400 import_errors). Ochiq parollar faqat javobda.
     """
@@ -80,6 +92,7 @@ class BulkStudentsView(APIView):
         if fmt not in ('json', 'xlsx'):
             raise ApiError("response 'json' yoki 'xlsx' bo'lishi kerak.", 'invalid_response')
         school_class = _resolve_class(request)
+        default_grade = _default_grade(request)
         upload = request.FILES.get('file')
         if upload is None:
             raise ApiError('Fayl yuborilmadi (maydon nomi: file).', 'file_required')
@@ -91,7 +104,7 @@ class BulkStudentsView(APIView):
                 "Import bekor qilindi: xato qatorlar bor, hech kim yaratilmadi.", 'import_errors',
                 extra={'errors': errors},
             )
-        accounts, class_added = bulk.create_students(items, school_class)
+        accounts, class_added = bulk.create_students(items, school_class, default_grade)
 
         if fmt == 'xlsx':
             resp = HttpResponse(
@@ -117,11 +130,12 @@ class BulkStudentsTemplateView(APIView):
         wb = Workbook()
         ws = wb.active
         ws.title = "O'quvchilar"
-        ws.append(['full_name', 'username'])
-        ws.append(['Karimov Azizbek', ''])  # username bo'sh -> avtomatik (karimov.azizbek)
-        ws.append(['Oʻrinova Dilnoza', 'dilnoza.orinova'])
+        ws.append(['full_name', 'username', 'grade'])
+        ws.append(['Karimov Azizbek', '', 7])  # username bo'sh -> avtomatik (karimov.azizbek); grade ixtiyoriy (1-11)
+        ws.append(['Oʻrinova Dilnoza', 'dilnoza.orinova', ''])
         ws.column_dimensions['A'].width = 30
         ws.column_dimensions['B'].width = 26
+        ws.column_dimensions['C'].width = 10
         buf = io.BytesIO()
         wb.save(buf)
         resp = HttpResponse(buf.getvalue(), content_type=XLSX_TYPE)

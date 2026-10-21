@@ -2,6 +2,15 @@ from django.conf import settings
 from django.db import models
 
 
+class SubmitReason(models.TextChoices):
+    """Urinish qanday yakunlangani (shaffoflik: o'quvchi ham, o'qituvchi ham ko'radi). '' = eski/noma'lum."""
+
+    MANUAL = 'manual', "Qo'lda topshirildi"
+    TIMEOUT = 'timeout', 'Vaqt tugadi'
+    LEAVE_LIMIT = 'leave_limit', 'Oynadan chiqdi (avto)'
+    TEST_CLOSED = 'test_closed', "Test yakunlandi (o'qituvchi)"
+
+
 class TestAttempt(models.Model):
     test = models.ForeignKey('tests_app.Test', on_delete=models.CASCADE, related_name='attempts')
     student = models.ForeignKey(
@@ -20,6 +29,8 @@ class TestAttempt(models.Model):
     device_id = models.CharField(max_length=64, blank=True, default='')
     # urinish boshqa qurilmaga "ko'chirilgan" (takeover) marta soni (teacher/admin uchun signal)
     device_switches = models.PositiveIntegerField(default=0)
+    # Yakunlanish sababi: '' (eski urinishlar / hali ochiq) | manual | timeout | leave_limit | test_closed
+    submit_reason = models.CharField(max_length=12, choices=SubmitReason.choices, blank=True, default='')
 
     class Meta:
         ordering = ['-started_at']

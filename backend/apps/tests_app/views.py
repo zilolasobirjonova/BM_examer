@@ -1,5 +1,6 @@
+from django.conf import settings
 from django.db import transaction
-from django.db.models import Count, Exists, F, OuterRef, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -14,6 +15,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.exceptions import ApiError
+from apps.accounts.models import GRADE_MAX, GRADE_MIN
 from apps.accounts.pagination import QuestionPagination
 from apps.accounts.permissions import IsAdminOrTeacher, IsStudent, is_admin, is_teacher
 from apps.classes.models import ClassMembership
@@ -22,7 +24,7 @@ from apps.results import services
 from apps.results.models import TestAttempt
 
 from . import assignment, duplication
-from .models import Question, Test
+from .models import Question, Test, TestGradeLevel
 from .serializers import QuestionImageSerializer, QuestionSerializer, TestSerializer
 from .utils import (
     ImportFileError,
@@ -53,9 +55,28 @@ def owned_tests(user):
 
 
 def student_visible_q(user):
-    """O'quvchi uchun ko'rinish sharti: access='code' YOKI o'quvchi tayinlangan sinflardan birining a'zosi."""
+    """O'quvchi uchun ko'rinish sharti (status alohida tekshiriladi):
+    (access='code' YOKI o'quvchi tayinlangan sinflardan birining a'zosi) VA sinf darajasi mos.
+
+    Daraja: testda daraja belgilanmagan bo'lsa — hammaga; belgilangan bo'lsa — faqat o'quvchining `grade_level`i
+    ro'yxatda bo'lsa. O'quvchining darajasi yo'q (None) bo'lsa darajali testlar ko'rinmaydi.
+    """
     member = ClassMembership.objects.filter(student=user, school_class__tests=OuterRef('pk'))
-    return Q(access=Test.Access.CODE) | Q(Exists(member))
+    levels = TestGradeLevel.objects.filter(test=OuterRef('pk'))
+    grade_ok = ~Exists(levels)  # daraja belgilanmagan
+    if user.grade_level is not None:
+        grade_ok = grade_ok | Exists(levels.filter(level=user.grade_level))
+    return (Q(access=Test.Access.CODE) | Q(Exists(member))) & Q(grade_ok)
+
+
+def parse_grade_param(request):
+    """`?grade=<1..11>` -> int | None; noto'g'ri qiymat: 400 invalid_grade."""
+    raw = request.query_params.get('grade')
+    if raw in (None, ''):
+        return None
+    if raw.isascii() and raw.isdigit() and GRADE_MIN <= int(raw) <= GRADE_MAX:
+        return int(raw)
+    raise ApiError(f"grade {GRADE_MIN} dan {GRADE_MAX} gacha butun son bo'lishi kerak.", 'invalid_grade')
 
 
 def ensure_draft(test):
@@ -131,9 +152,9 @@ class TestViewSet(viewsets.ModelViewSet):
             attempts_count=Count('attempts', filter=Q(attempts__is_completed=True), distinct=True)
         )
         if is_admin(user):
-            return staff_qs.prefetch_related('assigned_classes')
+            return staff_qs.prefetch_related('assigned_classes', 'grade_rows')
         if is_teacher(user):
-            return staff_qs.filter(created_by=user).prefetch_related('assigned_classes')
+            return staff_qs.filter(created_by=user).prefetch_related('assigned_classes', 'grade_rows')
         # student: faqat faol VA ko'rinadigan (kod bilan ochiq yoki o'z sinfiga tayinlangan) testlar
         visible = Q(status=Test.Status.ACTIVE) & student_visible_q(user)
         if self.action == 'start':
@@ -146,11 +167,17 @@ class TestViewSet(viewsets.ModelViewSet):
             my_attempts_count=Count(
                 'attempts', filter=Q(attempts__student=user, attempts__is_completed=True), distinct=True
             )
-        )
+        ).prefetch_related('grade_rows')
 
     def filter_queryset(self, queryset):
         # Detail action'larda (start, activate, ...) query-param filtrlari obyektni topishga ta'sir qilmasin
-        return queryset if self.detail else super().filter_queryset(queryset)
+        if self.detail:
+            return queryset
+        queryset = super().filter_queryset(queryset)
+        grade = parse_grade_param(self.request)  # ?grade=<1..11>: shu darajani o'z ichiga olgan testlar
+        if grade is not None:
+            queryset = queryset.filter(Exists(TestGradeLevel.objects.filter(test=OuterRef('pk'), level=grade)))
+        return queryset
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
@@ -242,7 +269,13 @@ class TestViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['get'], url_path=r'by-code/(?P<code>[^/.]+)')
     def by_code(self, request, code=None):
-        test = get_object_or_404(self.get_queryset(), test_code__iexact=code)
+        test = self.get_queryset().filter(test_code__iexact=code).first()
+        if test is None:
+            # Mavjud emas / faol emas / begona sinf / mos kelmagan daraja: BIR XIL 404 (mavjudligi oshkor bo'lmaydi)
+            raise ApiError(
+                "Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz uchun emas.",
+                'not_found', status=404,
+            )
         return Response(self.get_serializer(test).data)
 
     # ---- o'quvchi
@@ -298,17 +331,23 @@ class TestViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post'], url_path='tab-switch')
     def tab_switch(self, request, pk=None):
-        """Tab almashtirishni 1 ga oshiradi (frontend har blur/visibilitychange da chaqiradi)."""
+        """Imtihon oynasidan chiqish hodisasi (blur/visibilitychange/to'liq ekrandan chiqish): hisobni 1 ga oshiradi.
+
+        Hisob settings.EXAM_LEAVE_LIMIT (default 2) ga yetsa urinish SERVER tomonida avtomatik yakunlanadi
+        (javoblar saqlangan holda baholanadi, submit_reason='leave_limit').
+        """
         attempt = self._open_attempt(request, pk)
-        device_id = services.request_device_id(request)
-        with transaction.atomic():
-            fresh = TestAttempt.objects.select_for_update().get(pk=attempt.pk)
-            services.ensure_device(fresh, device_id)  # qulf ostida: takeover bilan poyga yo'q
-            TestAttempt.objects.filter(pk=attempt.pk, tab_switches__lt=1000).update(
-                tab_switches=F('tab_switches') + 1
-            )
-        attempt.refresh_from_db(fields=['tab_switches'])
-        return Response({'tab_switches': attempt.tab_switches})
+        attempt, auto_submitted = services.register_leave(attempt.pk, services.request_device_id(request))
+        limit = settings.EXAM_LEAVE_LIMIT
+        data = {
+            'tab_switches': attempt.tab_switches, 'limit': limit,
+            'remaining': max(0, limit - attempt.tab_switches), 'auto_submitted': auto_submitted,
+        }
+        if auto_submitted:
+            finished = TestAttempt.objects.select_related('test', 'student').get(pk=attempt.pk)
+            data['detail'] = "Imtihon oynasidan ko'p marta chiqdingiz: urinish avtomatik yakunlandi."
+            data['result'] = services.build_attempt_result(finished, finished.test.show_results, request)
+        return Response(data)
 
     @action(detail=True, methods=['post'])
     def submit(self, request, pk=None):

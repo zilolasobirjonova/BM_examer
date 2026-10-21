@@ -20,12 +20,19 @@ QOIDALAR
   start (resume) boshqa qiymat bilan kelsa urinish yangi qurilmaga "ko'chiriladi" (takeover, device_switches += 1);
   eski qurilmaning save-answer / tab-switch / submit so'rovlari 409 attempt_taken_over oladi. device_id bo'sh
   (eski) urinishlar tekshirilmaydi. finalize_attempt / close_expired_attempts qurilmaga bog'liq EMAS.
+- Oynadan chiqish (tab/blur/to'liq ekran; mijoz POST /tests/{id}/tab-switch/ yuboradi): har chaqiruv tab_switches += 1;
+  tab_switches >= settings.EXAM_LEAVE_LIMIT (default 2) bo'lsa urinish SERVER tomonida avtomatik yakunlanadi
+  (register_leave; submit_reason='leave_limit'). Hammasi bitta select_for_update ichida: parallel chaqiruvlar urinishni
+  ikki marta yakunlamaydi.
+- submit_reason: manual (o'quvchi topshirdi) | timeout (vaqt tugagach: cron/lazy yopish yoki deadline'dan keyingi
+  submit) | leave_limit | test_closed (o'qituvchi testni complete qildi, vaqt hali tugamagan). Eski urinishlar ''.
 """
 import random
 import re
 from collections import defaultdict
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Max
 from django.utils import timezone
@@ -34,9 +41,10 @@ from apps.accounts.exceptions import ApiError
 from apps.tests_app.models import Question, Test
 from apps.tests_app.serializers import StudentQuestionSerializer
 
-from .models import Answer, AnswerChoice, TestAttempt
+from .models import Answer, AnswerChoice, SubmitReason, TestAttempt
 
 GRACE_SECONDS = 30
+MAX_TAB_SWITCHES = 1000  # hisob yuqori chegarasi (suiiste'molga qarshi)
 
 DEVICE_HEADER = 'HTTP_X_DEVICE_ID'  # request.META kaliti (X-Device-Id)
 DEVICE_ID_RE = re.compile(r'^[A-Za-z0-9._:-]{1,64}$')
@@ -88,11 +96,11 @@ def within_grace(attempt, now=None):
 
 # ----------------------------------------------------------------- scoring
 
-def finalize_attempt(attempt_id, finished_at=None, device_id=NO_DEVICE_CHECK):
+def finalize_attempt(attempt_id, finished_at=None, device_id=NO_DEVICE_CHECK, reason=''):
     """Urinishni hisoblab yopadi. Idempotent: yopilgan bo'lsa o'zgartirmaydi.
 
     `device_id` berilsa (faqat o'quvchi submit'i) qulf ostida qurilma tekshiriladi; cron/complete/lazy yopish
-    berilmaydi -> qurilmaga bog'liq emas.
+    berilmaydi -> qurilmaga bog'liq emas. `reason` -> TestAttempt.submit_reason (SubmitReason qiymati yoki '').
     """
     with transaction.atomic():
         attempt = TestAttempt.objects.select_for_update().select_related('test').get(pk=attempt_id)
@@ -137,8 +145,10 @@ def finalize_attempt(attempt_id, finished_at=None, device_id=NO_DEVICE_CHECK):
         attempt.percentage = round(score / total_points * 100, 2) if total_points else 0.0
         attempt.finished_at = finished_at or timezone.now()
         attempt.is_completed = True
+        attempt.submit_reason = reason
         attempt.save(update_fields=[
             'score', 'total_questions', 'correct_answers', 'percentage', 'finished_at', 'is_completed',
+            'submit_reason',
         ])
         return attempt
 
@@ -166,7 +176,9 @@ def close_open_attempts(test, now=None):
     now = now or timezone.now()
     attempts = list(TestAttempt.objects.filter(test=test, is_completed=False).select_related('test'))
     for att in attempts:
-        finalize_attempt(att.pk, finished_at=min(now, attempt_deadline(att)))
+        deadline = attempt_deadline(att)
+        reason = SubmitReason.TIMEOUT if now > deadline else SubmitReason.TEST_CLOSED
+        finalize_attempt(att.pk, finished_at=min(now, deadline), reason=reason)
     return len(attempts)
 
 
@@ -201,7 +213,7 @@ def _close_expired(test, student):
     """Vaqti (grace bilan) o'tib ketgan tugallanmagan urinishlarni avtomatik yopadi."""
     for att in TestAttempt.objects.filter(test=test, student=student, is_completed=False).select_related('test'):
         if not within_grace(att):
-            finalize_attempt(att.pk, finished_at=attempt_deadline(att))
+            finalize_attempt(att.pk, finished_at=attempt_deadline(att), reason=SubmitReason.TIMEOUT)
 
 
 def close_expired_attempts(test=None, tests=None):
@@ -219,7 +231,7 @@ def close_expired_attempts(test=None, tests=None):
     closed = 0
     for att in qs:
         if not within_grace(att):
-            finalize_attempt(att.pk, finished_at=attempt_deadline(att))
+            finalize_attempt(att.pk, finished_at=attempt_deadline(att), reason=SubmitReason.TIMEOUT)
             closed += 1
     return closed
 
@@ -304,6 +316,7 @@ def attempt_state(attempt, request, created=None):
             'server_time': now,
             'remaining_seconds': max(0, int((deadline - now).total_seconds())),
             'tab_switches': attempt.tab_switches,
+            'leave_limit': settings.EXAM_LEAVE_LIMIT,  # shuncha chiqishda urinish avtomatik yakunlanadi
             'resumed': created is False,
             'device_switches': attempt.device_switches,
             'device_taken_over': bool(getattr(attempt, 'device_taken_over', False)),
@@ -383,8 +396,37 @@ def submit_attempt(attempt, answers=None, tab_switches=None, now=None, device_id
     if tab_switches is not None and tab_switches > attempt.tab_switches:
         TestAttempt.objects.filter(pk=attempt.pk).update(tab_switches=min(tab_switches, 1000))
     # finished_at deadline'dan keyin bo'lmaydi (kech topshirish reyting vaqtini buzmasin)
-    finished = finalize_attempt(attempt.pk, finished_at=min(now, attempt_deadline(attempt)), device_id=device_id)
+    deadline = attempt_deadline(attempt)
+    reason = SubmitReason.TIMEOUT if now > deadline else SubmitReason.MANUAL  # mijoz taymeri tugagach avto-submit
+    finished = finalize_attempt(attempt.pk, finished_at=min(now, deadline), device_id=device_id, reason=reason)
     return finished, ignored
+
+
+def register_leave(attempt_id, device_id=NO_DEVICE_CHECK, now=None):
+    """Oynadan chiqish hodisasi: tab_switches += 1; limitga yetsa urinishni avtomatik yakunlaydi.
+
+    Qaytaradi: (attempt, auto_submitted). Hammasi bitta tranzaksiya + select_for_update (parallel chaqiruvlar
+    ketma-ketlashadi: urinish aynan bir marta yakunlanadi). Yopilgan urinish -> ApiError already_submitted (400);
+    test faol emas -> 409 test_not_active; boshqa qurilma -> 409 attempt_taken_over.
+    Vaqti o'tib ketgan urinishda sabab 'timeout' bo'ladi (chiqish emas, vaqt tugagani aniqroq).
+    """
+    now = now or timezone.now()
+    with transaction.atomic():
+        attempt = TestAttempt.objects.select_for_update().select_related('test').get(pk=attempt_id)
+        if attempt.is_completed:
+            raise ApiError('Test allaqachon topshirilgan.', 'already_submitted')
+        ensure_device(attempt, device_id)
+        if attempt.test.status != Test.Status.ACTIVE:
+            raise test_not_active_error()
+        attempt.tab_switches = min(attempt.tab_switches + 1, MAX_TAB_SWITCHES)
+        attempt.save(update_fields=['tab_switches'])
+        if attempt.tab_switches < settings.EXAM_LEAVE_LIMIT:
+            return attempt, False
+        deadline = attempt_deadline(attempt)
+        reason = SubmitReason.TIMEOUT if now > deadline else SubmitReason.LEAVE_LIMIT
+        # qurilma allaqachon qulf ostida tekshirilgan -> finalize'da qayta tekshirilmaydi
+        finished = finalize_attempt(attempt.pk, finished_at=min(now, deadline), reason=reason)
+        return finished, True
 
 
 # ----------------------------------------------------------------- natija ko'rinishi
@@ -454,6 +496,7 @@ def build_attempt_result(attempt, level, request=None, staff=False):
         'show_results': level,
         'configured_show_results': configured,
         'answers_locked': locked,
+        'submit_reason': attempt.submit_reason,  # '' | manual | timeout | leave_limit | test_closed (o'quvchiga ham)
     }
     if locked:
         data['reveal_condition'] = REVEAL_CONDITION
@@ -461,6 +504,7 @@ def build_attempt_result(attempt, level, request=None, staff=False):
         s = attempt.student
         data['student'] = {
             'id': s.id, 'username': s.username, 'full_name': s.get_full_name() or s.username,
+            'grade_level': s.grade_level,
         }
         data['tab_switches'] = attempt.tab_switches
         data['device_switches'] = attempt.device_switches  # faqat teacher/admin (student'ga ko'rsatilmaydi)

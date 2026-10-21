@@ -7,6 +7,7 @@ QOIDALAR
   Fayl diskdan faqat hech kim ishlatmaganda o'chirilishi kerak (hozir hech qachon o'chirilmaydi — QuestionImageView).
 - Test nusxasi: har doim DRAFT, access='code', sinf tayinlanmaydi (xavfsiz default: nusxa tasodifan sinfga
   ko'rinib/bildirishnoma yubormasin), yangi avtomatik kod. Urinishlar/natijalar nusxalanmaydi.
+- Sinf darajalari (grade_levels) NUSXALANADI (test xuddi shu sinf darajasidagi o'quvchilar uchun mo'ljallangan).
 - Savollar bulk_create bilan yoziladi: so'rovlar soni savollar soniga bog'liq emas.
 """
 from django.db import transaction
@@ -14,7 +15,7 @@ from django.db.models import Max
 
 from apps.accounts.exceptions import ApiError
 
-from .models import Choice, Question, Test
+from .models import Choice, Question, Test, TestGradeLevel
 
 MAX_REORDER = 2000
 COPY_SUFFIX = ' (nusxa)'
@@ -86,6 +87,9 @@ def duplicate_test(source, owner, title=None):
         require_fullscreen=source.require_fullscreen,
         access=Test.Access.CODE,
     )
+    TestGradeLevel.objects.bulk_create([
+        TestGradeLevel(test=new_test, level=lv) for lv in source.grade_level_list()
+    ])
     questions = list(Question.objects.filter(test=source).prefetch_related('choices'))
     if questions:
         new_questions = Question.objects.bulk_create([

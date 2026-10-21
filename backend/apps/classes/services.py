@@ -39,12 +39,14 @@ def notify_test_assigned(test, classes):
     if not classes:
         return 0
     link = test_link(test.pk)
+    levels = test.grade_level_list()  # darajali testni mos kelmagan o'quvchi ko'rmaydi: unga bildirishnoma yo'q
     already = Notification.objects.filter(kind=Notification.Kind.TEST_ASSIGNED, link=link).values('user_id')
-    student_ids = list(
-        User.objects.filter(
-            role=User.Role.STUDENT, class_memberships__school_class__in=[c.pk for c in classes]
-        ).exclude(pk__in=already).values_list('pk', flat=True).distinct()
-    )
+    recipients = User.objects.filter(
+        role=User.Role.STUDENT, class_memberships__school_class__in=[c.pk for c in classes]
+    ).exclude(pk__in=already)
+    if levels:
+        recipients = recipients.filter(grade_level__in=levels)
+    student_ids = list(recipients.values_list('pk', flat=True).distinct())
     if not student_ids:
         return 0
     names = ', '.join(sorted(c.name for c in classes))
@@ -68,11 +70,12 @@ def _notify_joined(school_class, new_student_ids):
     tests = list(
         Test.objects.filter(
             status=Test.Status.ACTIVE, access=Test.Access.CLASSES, assigned_classes=school_class
-        ).order_by('-updated_at', '-id')[:MAX_TESTS_ON_JOIN]
+        ).order_by('-updated_at', '-id').prefetch_related('grade_rows')[:MAX_TESTS_ON_JOIN]
     )
     if not tests:
         return
     links = {test_link(t.pk): t for t in tests}
+    grades = dict(User.objects.filter(pk__in=new_student_ids).values_list('pk', 'grade_level'))
     have = set(
         Notification.objects.filter(
             kind=Notification.Kind.TEST_ASSIGNED, link__in=list(links), user_id__in=new_student_ids
@@ -84,7 +87,11 @@ def _notify_joined(school_class, new_student_ids):
             'title': f'Yangi test: «{t.title}»', 'link': link,
             'body': f'Sinf: {school_class.name}. Davomiyligi: {t.duration_minutes} daqiqa.',
         }
-        pairs.extend((sid, fields) for sid in new_student_ids if (sid, link) not in have)
+        levels = set(t.grade_level_list())  # darajali test faqat mos darajadagi o'quvchiga ko'rinadi
+        pairs.extend(
+            (sid, fields) for sid in new_student_ids
+            if (sid, link) not in have and (not levels or grades.get(sid) in levels)
+        )
     if pairs:
         safe_notify_many(pairs, kind=Notification.Kind.TEST_ASSIGNED)
 

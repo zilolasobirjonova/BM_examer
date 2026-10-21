@@ -46,6 +46,8 @@ patch qilib o'rnatadi: DRF tezliklarni import vaqtida o'qiydi, shuning uchun `ov
 | `DJANGO_THROTTLE_PASSWORD_RESET` | `30/min` | actor bo'yicha (`POST /users/{id}/reset-password/`) |
 | `DJANGO_THROTTLE_BULK_USERS` | `10/min` | actor bo'yicha (`POST /users/bulk-students/`) |
 | `DJANGO_THROTTLE_DUPLICATE` | `30/min` | foydalanuvchi bo'yicha (test/savol nusxalash) |
+| `EXAM_LEAVE_LIMIT` | `2` | 1..10: imtihon oynasidan shuncha marta chiqilganda urinish avtomatik yakunlanadi (yaroqsiz qiymat -> ishga tushmaydi) |
+| `EXAM_LEAVE_LIMIT` | `2` | 1..10: imtihon oynasidan shuncha marta chiqilganda urinish avtomatik yakunlanadi (yaroqsiz qiymat -> ishga tushmaydi) |
 | `DATABASE_URL` | bo'sh (SQLite) | `postgres://user:pass@host:5432/db?sslmode=require`; qo'shimcha: `conn_max_age=600`, `conn_health_checks=1`. Maxsus belgilar parolda foizli kodlanadi (`@` -> `%40`). Bo'sh bo'lsa SQLite (IMMEDIATE+WAL) |
 | `SENTRY_DSN` | bo'sh (o'chiq) | Berilsa va `sentry-sdk` o'rnatilgan bo'lsa Sentry yoqiladi (`send_default_pii=False`, parol/token/Authorization `before_send` da tozalanadi) |
 | `SENTRY_TRACES_SAMPLE_RATE` | `0` | 0..1 |
@@ -453,3 +455,85 @@ Sanitizatsiya funksiyasi unit testlangan; **real Sentry'ga yuborish SINALMAGAN**
 proporsiya saqlanadi, kichik rasm kattalashtirilmaydi; WEBP -> PNG). Fayl yo'q/buzuq/5 MB dan katta bo'lsa jimgina
 o'tkaziladi; hujjatga ko'pi bilan 50 ta rasm. **Excel eksportiga rasm QO'SHILMADI** (qaror: Excel savollar jadvali importga
 mos qolishi kerak; rasm ustuni formatni murakkablashtiradi va import bilan aylanmaydi).
+
+
+## Bosqich 4.2: backend audit tuzatishlariga moslash
+
+**Backend kontrakti (frontend tomoni):**
+- `POST /auth/register/` — `role='teacher'` yuborilsa akkaunt `student` bo'ladi va `teacher_request='pending'` (javobda bor). Profil, login `user` va `/users/` javoblarida o'qish uchun `teacher_request` (`''` | `'pending'` | `'rejected'`). `POST /auth/request-teacher/` (faqat student; 409 `already_requested`). Admin: `GET /users/?teacher_request=pending`, `POST /users/{id}/approve-teacher/` va `/reject-teacher/` (409 `no_pending_request`), `/users/stats/` da `pending_teacher_requests`. API: `src/api/{auth,users}.js`.
+- `DELETE /users/{id}/`: 409 `user_has_data` (testi/banki/urinishi bor — "nofaol qiling"), 409 `last_admin` (oxirgi faol admin: o'chirish, nofaol qilish, rolini tushirish), 400 `cannot_delete_self`. Endi CASCADE yo'q.
+- Student natija javoblari (`answers_locked`, `reveal_condition`, `configured_show_results`), reyting maskalash (`is_me` to'liq), fan ruxsatlari (POST admin+teacher; PUT/PATCH/DELETE faqat admin), tugagan testda 409 `test_not_active` — kontrakt `src/api/results.js` / `subjects.js` izohlarida; UI Bosqich 5-6 da (hozir yo'q).
+- Xato xabarlari backend'dan o'zbekcha keladi; `extractApiError` ularni O'ZGARTIRMAYDI. Istisno (bitta joyda): login `no_active_account` -> "Login yoki parol noto'g'ri." (UI yorlig'i "Login"), matndagi texnik "(is_active=false)" olib tashlanadi. Kod bo'yicha qo'shimcha yo'l-yo'riq `parseApiError().hint` da (`CODE_HINTS`).
+
+**UI qarorlari:**
+- **Register:** rol "O'quvchi" yoki "O'qituvchi bo'lish uchun so'rov yuborish"; tanlansa tushuntirish ("Dastlab o'quvchi sifatida kirasiz; admin tasdiqlagach o'qituvchi bo'lasiz"). Avto-loginдан keyin `/student` va so'rov yuborilgani haqida 8 s toast.
+- **Profil:** student uchun "O'qituvchi bo'lish" bloki (`''` -> so'rash tugmasi + ConfirmModal; `pending` -> "Kutilmoqda" badge, tugma yo'q; `rejected` -> "Qayta so'rash"). 409 `already_requested` xato emas: profil serverdan yangilanadi va muloyim xabar chiqadi. Teacher/admin ko'rmaydi. Forma `key={user.id}`: boshqa tab akkaunt almashtirsa eski qiymatlar qolmaydi (brauzerda topilgan xato).
+- **AdminUsers:** filtr "So'rov: kutilmoqda/rad etilgan", Rol ustunida so'rov badge'i, pending qatorda "Tasdiqlash"/"Rad etish" (ConfirmModal; 409 `no_pending_request` dialogda + ro'yxat yangilanadi), tahrirlash modalida so'rov holati (faqat ko'rish), `last_admin` banner'da. O'chirish oynasi: CASCADE ogohlantirishi o'rniga "nofaol qiling"; 409 `user_has_data` dialogda va "Nofaol qilish" tugmasi (`PUT {is_active:false}`).
+- **Dashboard:** `pending_teacher_requests > 0` bo'lsa e'tiborli (`stat-card--attention`) havola-karta -> `/admin/users?teacher_request=pending`.
+- **Filtrlar URL query'da** (`hooks/useUrlFilters.js`, AdminUsers/AdminTests/AdminSubjects): `?search=&role=&active=&teacher_request=&ordering=&page=&page_size=`; standart qiymatlar URL'ga yozilmaydi, yaroqsiz `page`/`page_size` standartga tushadi; orqaga/oldinga/yangilash filtrlarni tiklaydi (`SearchInput` `value` prop bilan URL'ga moslashadi). Har filtr o'zgarishi tarix yozuvi qo'shadi (minus: qidiruvda ko'p yozuv; plyus: "orqaga" ishlaydi).
+- **Amal ustuni:** sticky faqat <=640px (kengroq ekranda u o'rta ustunlarni, masalan rol/so'rov badge'ini yopib qo'yardi); `.row-actions` 4 tugmada 2x2 bo'lib joylashadi.
+- Ilova ishga tushishida tarmoq xatosi: Windows'da "connection refused" har urinishda ~2 s oladi, shuning uchun "Serverga ulanib bo'lmadi" holati ~10 s dan keyin chiqadi (3 urinish + 0.5/1.5 s pauza).
+
+
+## Bosqich 12a: sinf darajasi, oynadan chiqishda avto-yakunlash, namunaviy testlar
+
+### Sinf darajasi (1-11)
+
+- `User.grade_level` (1-11, `null` mumkin): faqat `role='student'` uchun ma'noli. `User.save()` boshqa rolda uni `null`
+  qiladi; admin rolni o'zgartirsa (yoki o'qituvchi so'rovi tasdiqlansa) tozalanadi; admin/o'qituvchiga `null` dan
+  boshqa qiymat yuborilsa `400`. DB cheklovi: `user_grade_level_1_11`.
+- O'quvchi darajani O'ZI tanlaydi: `POST /api/auth/register/` (ixtiyoriy `grade_level`) va `PATCH /api/auth/profile/`
+  (`grade_level`: 1-11 yoki `null` — tozalash; multipart'da bo'sh qator ham tozalaydi). Login/profil javobida `grade_level`.
+- Admin: `/api/users/` (yaratish va tahrirlash) da `grade_level`. O'qituvchi sinf a'zolari ro'yxatida
+  (`GET /api/classes/{id}/students/`) har a'zoda `grade_level`.
+- Ommaviy import: ixtiyoriy `grade` ustuni (1-11 butun son; xato qator `import_errors` ga tushadi) va form-maydon
+  `grade_level` (1-11; hamma yaratilganlarga default; ustundagi qiymat ustun; yaroqsiz -> `400 invalid_grade_level`).
+  Shablon (`/users/bulk-students/template/`) da `grade` ustuni bor.
+- `Test.grade_levels`: alohida `TestGradeLevel(test, level)` modeli (unique `test+level`). Bo'sh = darajaga
+  cheklanmagan. `grade_levels` — `[5, 6]` ko'rinishidagi ro'yxat (1..11, takrorsiz, <= 11 ta; o'qishda saralangan).
+  Draft VA active testda o'zgartirsa bo'ladi (completed — `400`). Test nusxalanganda daraja ham nusxalanadi.
+- KO'RINISH QOIDASI (`student_visible_q`): `status=active` VA (`access='code'` YOKI tayinlangan sinf a'zosi) VA
+  (testda daraja yo'q YOKI o'quvchi darajasi ro'yxatda). O'quvchida daraja yo'q (`null`) bo'lsa darajali testlar
+  ko'rinmaydi. Ro'yxat, `by-code`, retrieve va `start` uchun bir xil; ruxsatsiz -> `404` (mavjudligi oshkor bo'lmaydi).
+  `by-code` 404 matni: "Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz uchun emas."
+  Ochiq urinishi bor o'quvchi daraja o'zgartirsa ham urinishni davom ettira oladi (resume); yangi urinish ko'rinmaydi.
+- Filtr: `GET /api/tests/?grade=<1..11>` (shu darajani o'z ichiga olgan testlar); yaroqsiz -> `400 invalid_grade`.
+- Darajali test faollashtirilganda/sinfga tayinlanganda faqat mos darajadagi o'quvchilarga bildirishnoma boradi.
+- Natijalar: `student.grade_level` (natijalar ro'yxati, staff urinish tafsiloti) va Excel/PDF "Sinf darajasi" ustuni.
+
+### Oynadan chiqishda avto-yakunlash
+
+`POST /api/tests/{id}/tab-switch/` (frontend har blur/visibilitychange/to'liq ekrandan chiqishda yuboradi;
+`require_fullscreen=false` testlarda ham hisoblanadi). Har chaqiruv `tab_switches += 1`.
+Limit: `EXAM_LEAVE_LIMIT` (env, 1..10, default 2; global — testga alohida sozlama yo'q).
+
+- Limitga yetmagan: `{"tab_switches": 1, "limit": 2, "remaining": 1, "auto_submitted": false}`.
+- Limitga yetgan: urinish SERVER tomonida yakunlanadi (saqlangan javoblar baholanadi, `is_completed`, `finished_at`)
+  va javob: `{"detail", "tab_switches", "limit", "remaining": 0, "auto_submitted": true, "result": <submit javobi>}`.
+- Yopilgan urinishda keyingi chaqiruv: `400 already_submitted` (mavjud kod). Qurilma tekshiruvi (`X-Device-Id`,
+  `409 attempt_taken_over`) avvalgidek. Hammasi `select_for_update` ichida: ikki parallel chaqiruv urinishni ikki
+  marta yakunlamaydi.
+- `start` javobidagi `attempt.leave_limit` — mijoz qoldiq (`leave_limit - tab_switches`) ni ko'rsata oladi.
+- `TestAttempt.submit_reason`: `manual` (qo'lda), `timeout` (vaqt tugadi: cron/lazy yopish yoki deadline'dan keyingi
+  submit/chiqish), `leave_limit` (oynadan chiqdi), `test_closed` (o'qituvchi testni yakunladi), `''` (eski urinishlar).
+  Student ham o'z natijasida, teacher/admin natijalar ro'yxati, urinish tafsiloti va Excel/PDF eksportida ko'radi.
+- Eski ochiq urinishda `tab_switches` allaqachon limitdan oshgan bo'lsa, keyingi chiqishda darhol yakunlanadi.
+
+**Halol cheklov:** brauzer faqat SHU qurilmadagi oyna/tab/to'liq ekrandan chiqishni aniqlay oladi. Boshqa qurilma
+(telefon) yoki AI vositalaridan foydalanishni aniqlab bo'lmaydi. Yolg'on ijobiy holatlar ham bor: tizim
+bildirishnomasi yoki pop-up oynalari fokusni olishi mumkin. Mijoz kodini o'zgartirgan foydalanuvchi hodisani umuman
+yubormasligi ham mumkin — bu qo'shimcha to'siq, to'liq himoya emas.
+
+### Namunaviy testlar: `manage.py seed_sample_tests [--teacher oqituvchi] [--activate]`
+
+8 fan (Matematika, Ona tili, Ingliz tili, Fizika, Kimyo, Biologiya, Tarix, Informatika) bo'yicha sinf
+darajalariga mos 24 ta test, har birida 10 ta savol (single/multiple/true_false), o'zbek tilida. Ma'lumot
+`apps/tests_app/sample_data.py` da (buyruq faqat o'qib yaratadi). O'qituvchi nomidan yaratiladi (berilmasa — birinchi
+faol o'qituvchi; topilmasa aniq xato). Testlar `draft` holatda; `--activate` bilan yangi yaratilganlari faollashadi.
+IDEMPOTENT: (`title`, o'qituvchi) bo'yicha mavjud test o'tkazib yuboriladi. Fanlar `get_or_create` (nom katta-kichik
+harfsiz). Savollar mazmunini ishlatishdan oldin o'qituvchi ko'zdan kechirgani ma'qul.
+
+```powershell
+cd backend
+.\venv\Scripts\python.exe manage.py seed_sample_tests --teacher oqituvchi --activate
+```

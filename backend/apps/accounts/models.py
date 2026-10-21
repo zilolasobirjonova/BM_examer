@@ -1,8 +1,12 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
+
+GRADE_MIN, GRADE_MAX = 1, 11  # maktab sinf darajalari (1-11)
+GRADE_ERROR = "Sinf darajasi 1 dan 11 gacha butun son bo'lishi kerak."
 
 
 class User(AbstractUser):
@@ -32,6 +36,12 @@ class User(AbstractUser):
     password_reset_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+'
     )
+    # Sinf darajasi (1-11): faqat role='student' uchun ma'noli (save() boshqa rolda None qiladi);
+    # o'quvchi o'zi tanlaydi. Darajali testlar (Test.grade_levels) faqat mos darajadagi o'quvchiga ko'rinadi;
+    # None -> darajali testlar ko'rinmaydi.
+    grade_level = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MinValueValidator(GRADE_MIN), MaxValueValidator(GRADE_MAX)],
+    )
 
     class Meta(AbstractUser.Meta):
         constraints = [
@@ -40,7 +50,20 @@ class User(AbstractUser):
             models.UniqueConstraint(
                 Lower('email'), condition=~Q(email=''), name='user_email_ci_unique'
             ),
+            models.CheckConstraint(
+                condition=Q(grade_level__isnull=True) | Q(grade_level__gte=GRADE_MIN, grade_level__lte=GRADE_MAX),
+                name='user_grade_level_1_11',
+            ),
         ]
+
+    def save(self, *args, **kwargs):
+        # Daraja faqat o'quvchiga tegishli: admin/o'qituvchi (yoki rol o'zgarganda) None bo'ladi
+        if self.role != self.Role.STUDENT and self.grade_level is not None:
+            self.grade_level = None
+            fields = kwargs.get('update_fields')
+            if fields is not None and 'grade_level' not in fields:
+                kwargs['update_fields'] = [*fields, 'grade_level']
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f'{self.username} ({self.role})'

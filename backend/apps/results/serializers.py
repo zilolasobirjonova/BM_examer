@@ -24,7 +24,7 @@ class StudentAttemptListSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'test', 'test_title', 'test_code', 'subject_name', 'attempt_number', 'started_at',
             'finished_at', 'duration_seconds', 'score', 'max_score', 'percentage', 'total_questions',
-            'correct_answers',
+            'correct_answers', 'submit_reason',
         ]
 
     def get_duration_seconds(self, obj):
@@ -58,12 +58,15 @@ class TestResultSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'rank', 'student', 'attempt_number', 'started_at', 'finished_at', 'duration_seconds',
             'score', 'max_score', 'percentage', 'correct_answers', 'total_questions', 'tab_switches',
-            'device_switches',
+            'device_switches', 'submit_reason',
         ]
 
     def get_student(self, obj):
         s = obj.student
-        return {'id': s.id, 'username': s.username, 'full_name': s.get_full_name() or s.username}
+        return {
+            'id': s.id, 'username': s.username, 'full_name': s.get_full_name() or s.username,
+            'grade_level': s.grade_level,
+        }
 
     def get_rank(self, obj):
         return self.context.get('ranks', {}).get(obj.id)

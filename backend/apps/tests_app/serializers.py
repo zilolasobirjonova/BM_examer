@@ -2,11 +2,12 @@ from django.db import transaction
 from django.db.models import Max
 from rest_framework import serializers
 
+from apps.accounts.models import GRADE_MAX, GRADE_MIN
 from apps.accounts.permissions import is_admin, is_teacher
 from apps.accounts.validators import validate_image_file
 
 from . import assignment
-from .models import Choice, Question, Test
+from .models import Choice, Question, Test, TestGradeLevel
 
 MAX_CHOICES = 6
 MIN_CHOICES = 2
@@ -27,6 +28,19 @@ class ClassIdsField(serializers.ListField):
         return [c.pk for c in instance.assigned_classes.all()]
 
 
+class GradeLevelsField(serializers.ListField):
+    """Yoziladigan sinf darajalari (1-11, takrorsiz); o'qishda prefetch qilingan `grade_rows` dan saralangan ro'yxat."""
+
+    def get_attribute(self, instance):
+        return instance.grade_level_list()
+
+    def to_internal_value(self, data):
+        levels = super().to_internal_value(data)
+        if len(set(levels)) != len(levels):
+            raise serializers.ValidationError("Sinf darajalari takrorlanmasligi kerak.", code='duplicate')
+        return sorted(levels)
+
+
 class TestSerializer(serializers.ModelSerializer):
     subject_name = serializers.CharField(source='subject.name', read_only=True)
     created_by_name = serializers.CharField(source='created_by.username', read_only=True)
@@ -43,6 +57,12 @@ class TestSerializer(serializers.ModelSerializer):
     )
     assigned_classes_info = serializers.SerializerMethodField()
     is_class_test = serializers.SerializerMethodField()
+    # Sinf darajalari (1-11): bo'sh = darajaga cheklanmagan. Draft va active testda o'zgartirsa bo'ladi.
+    # O'quvchiga ochiq.
+    grade_levels = GradeLevelsField(
+        child=serializers.IntegerField(min_value=GRADE_MIN, max_value=GRADE_MAX), required=False,
+        max_length=GRADE_MAX - GRADE_MIN + 1,
+    )
 
     class Meta:
         model = Test
@@ -52,7 +72,7 @@ class TestSerializer(serializers.ModelSerializer):
             'shuffle_choices', 'max_attempts', 'show_results', 'require_fullscreen', 'questions_count',
             'my_attempts_count',
             'attempts_count', 'access', 'assigned_classes', 'assigned_classes_info', 'is_class_test',
-            'created_at', 'updated_at',
+            'grade_levels', 'created_at', 'updated_at',
         ]
         # status faqat activate/complete orqali o'zgaradi
         read_only_fields = ['id', 'test_code', 'status', 'created_by', 'created_at', 'updated_at']
@@ -74,6 +94,9 @@ class TestSerializer(serializers.ModelSerializer):
             if changed:
                 raise serializers.ValidationError(changed)
         # access/assigned_classes (draft va active testda o'zgartirish mumkin) — yagona validatsiya
+        levels = attrs.pop('grade_levels', None)
+        if levels is not None:
+            attrs['_grade_levels'] = levels
         class_ids = attrs.pop('assigned_classes', None)
         if inst is None or 'access' in attrs or class_ids is not None:
             owner = inst.created_by if inst is not None else self.context['request'].user
@@ -105,18 +128,32 @@ class TestSerializer(serializers.ModelSerializer):
             data.pop('assigned_classes_info', None)
         return data
 
+    @staticmethod
+    def _sync_grade_levels(test, levels):
+        current = set(test.grade_rows.values_list('level', flat=True))
+        wanted = set(levels)
+        if current - wanted:
+            test.grade_rows.filter(level__in=current - wanted).delete()
+        TestGradeLevel.objects.bulk_create([TestGradeLevel(test=test, level=lv) for lv in sorted(wanted - current)])
+
     @transaction.atomic
     def create(self, validated_data):
         classes = validated_data.pop('_classes', [])
+        levels = validated_data.pop('_grade_levels', [])
         test = super().create(validated_data)
         if classes:
             test.assigned_classes.set(classes)
+        if levels:
+            self._sync_grade_levels(test, levels)
         return test
 
     @transaction.atomic
     def update(self, instance, validated_data):
         classes = validated_data.pop('_classes', None)
+        levels = validated_data.pop('_grade_levels', None)
         test = super().update(instance, validated_data)
+        if levels is not None:  # allaqachon boshlagan o'quvchilarning ochiq urinishi davom etadi (start: resume)
+            self._sync_grade_levels(test, levels)
         if classes is not None:
             assignment.notify_if_active(test, assignment.sync_classes(test, classes))
         return test

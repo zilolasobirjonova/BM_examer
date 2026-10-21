@@ -1,7 +1,7 @@
 """
 Natijalar eksporti. `rows` — dict ro'yxati:
-rank, student, username, classes, attempt_number, score, max_score, percentage, correct_answers,
-total_questions, duration_seconds, tab_switches, device_switches, finished_at
+rank, student, username, classes, grade_level, attempt_number, score, max_score, percentage, correct_answers,
+total_questions, duration_seconds, tab_switches, device_switches, submit_reason (xom kod), finished_at
 """
 import io
 import logging
@@ -16,17 +16,27 @@ logger = logging.getLogger(__name__)
 
 COLUMNS = [
     ('rank', '#'), ('student', 'O\'quvchi'), ('username', 'Username'), ('classes', 'Sinf'),
+    ('grade_level', 'Sinf darajasi'),
     ('attempt_number', 'Urinish'),
     ('score', 'Ball'), ('max_score', 'Maks. ball'), ('percentage', 'Foiz (%)'),
     ('correct_answers', 'To\'g\'ri'), ('total_questions', 'Savollar'),
     ('duration_seconds', 'Vaqt (s)'), ('tab_switches', 'Tab almashtirish'),
-    ('device_switches', 'Qurilma almashtirish'), ('finished_at', 'Tugatilgan'),
+    ('device_switches', 'Qurilma almashtirish'), ('submit_reason', 'Yakunlanish sababi'),
+    ('finished_at', 'Tugatilgan'),
 ]
+
+# Xom `submit_reason` kodi -> hisobot matni (modeldagi SubmitReason bilan bir xil qiymatlar)
+SUBMIT_REASON_LABELS = {
+    'manual': "Qo'lda", 'timeout': 'Vaqt tugadi', 'leave_limit': 'Oynadan chiqdi (avto)',
+    'test_closed': 'Test yakunlandi',
+}
 
 
 def _fmt(key, value):
     if value is None:
         return ''
+    if key == 'submit_reason':
+        return SUBMIT_REASON_LABELS.get(value, '')
     if key == 'finished_at':
         # DB'da UTC saqlanadi; hisobotda foydalanuvchi mahalliy vaqti (settings.TIME_ZONE = Asia/Tashkent)
         if timezone.is_aware(value):
