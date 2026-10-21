@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import brand from './vite-plugins/brand.js';
 
 // API manzili: VITE_API_URL orqali (src/api/client.js). Proxy ishlatilmaydi —
 // backend'da CORS 5173 port uchun sozlangan, shuning uchun brauzer to'g'ridan-to'g'ri
@@ -42,7 +43,7 @@ export default defineConfig(({ command, mode }) => {
     }
   }
   return {
-    plugins: [react(), katexWoff2Only, preloadInterLatin],
+    plugins: [brand(), react(), katexWoff2Only, preloadInterLatin],
     build: {
       // Hujjat: README "Brauzer qo'llab-quvvatlashi". color-mix(), dvh, navigator.locks fallback bilan ishlatiladi.
       target: ['chrome111', 'edge111', 'firefox114', 'safari16.4'],

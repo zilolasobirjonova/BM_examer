@@ -9,6 +9,7 @@ import useAsync from '../hooks/useAsync';
 import useAuth from '../hooks/useAuth';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import useNotifications from '../hooks/useNotifications';
+import useUnreadSync from '../hooks/useUnreadSync';
 import useUrlFilters from '../hooks/useUrlFilters';
 import { extractApiError } from '../utils/extractApiError';
 import { formatDate } from '../utils/formatDate';
@@ -34,6 +35,7 @@ export default function Notifications() {
     (signal) => listNotifications({ page, page_size: pageSize, is_read: filter === 'unread' ? 'false' : '' }, { signal }),
     `notifications-${filter}-${page}-${pageSize}-${version}`,
   );
+  useUnreadSync(data); // ro'yxat bilan kelgan unread_count -> nishon (reload'dan keyin alohida sanoq so'rovi shart emas)
   const [busy, setBusy] = useState(() => new Set());
   const [busyAll, setBusyAll] = useState(false);
   const wrapRef = useRef(null);
@@ -69,7 +71,6 @@ export default function Notifications() {
       await markNotificationRead(n.id);
       adjust(-1);
       reload();
-      refresh();
     });
 
   const remove = (n) =>
@@ -81,7 +82,6 @@ export default function Notifications() {
       // Oxirgi sahifadagi yagona yozuv o'chirilsa oldingi sahifaga o'tamiz.
       if (items.length === 1 && page > 1) update({ page: page - 1 });
       else reload();
-      refresh();
     });
 
   const markAll = async () => {
@@ -91,7 +91,6 @@ export default function Notifications() {
       await markAllNotificationsRead();
       adjust(-Infinity);
       reload();
-      refresh();
       toast.success("Hammasi o'qilgan deb belgilandi");
     } catch (err) {
       toast.error(extractApiError(err));

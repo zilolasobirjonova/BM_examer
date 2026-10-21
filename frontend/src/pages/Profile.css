@@ -82,3 +82,9 @@
   gap: 10px;
   color: var(--text);
 }
+
+.profile-hint {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}

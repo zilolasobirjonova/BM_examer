@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -8,7 +8,6 @@ import { makeUser } from '../../test/renderApp';
 import { deferred } from '../../test/renderPage';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
-import ThemeToggle from './ThemeToggle';
 import AppLayout from './AppLayout';
 
 function withAuth(ui, { user = makeUser('admin', { username: 'adm' }), logout = vi.fn().mockResolvedValue() } = {}) {
@@ -170,71 +169,6 @@ describe('Sidebar: mobil drawer', () => {
     expect(document.getElementById('app-sidebar')).toHaveClass('is-open');
     await user.keyboard('{Escape}');
     expect(burger).toHaveAttribute('aria-expanded', 'false');
-  });
-});
-
-describe('ThemeContext / ThemeToggle', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    document.documentElement.removeAttribute('data-theme');
-  });
-
-  it('default dark; almashtirganda data-theme va localStorage yangilanadi; qayta bosilsa dark', async () => {
-    const user = userEvent.setup();
-    render(
-      <ThemeProvider>
-        <ThemeToggle />
-      </ThemeProvider>,
-    );
-    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
-    await user.click(screen.getByRole('button', { name: "Yorug' rejimga o'tish" }));
-    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
-    expect(localStorage.getItem('bm_theme')).toBe('light');
-    await user.click(screen.getByRole('button', { name: "Qorong'i rejimga o'tish" }));
-    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
-    expect(localStorage.getItem('bm_theme')).toBe('dark');
-  });
-
-  it('saqlangan "light" tanlovi tiklanadi', () => {
-    localStorage.setItem('bm_theme', 'light');
-    render(
-      <ThemeProvider>
-        <ThemeToggle />
-      </ThemeProvider>,
-    );
-    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
-    expect(screen.getByRole('button', { name: "Qorong'i rejimga o'tish" })).toBeInTheDocument();
-  });
-
-  it('noto‘g‘ri saqlangan qiymat -> dark; tizim prefers-color-scheme ga bog‘lanmagan', () => {
-    localStorage.setItem('bm_theme', 'rainbow');
-    window.matchMedia = (query) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
-    render(
-      <ThemeProvider>
-        <ThemeToggle />
-      </ThemeProvider>,
-    );
-    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
-  });
-
-  it('localStorage ishlamasa ham ilova yiqilmaydi', async () => {
-    const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-    const setSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-    const user = userEvent.setup();
-    render(
-      <ThemeProvider>
-        <ThemeToggle />
-      </ThemeProvider>,
-    );
-    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
-    await user.click(screen.getByRole('button', { name: "Yorug' rejimga o'tish" }));
-    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
-    spy.mockRestore();
-    setSpy.mockRestore();
   });
 });
 

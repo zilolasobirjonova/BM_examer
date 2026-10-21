@@ -21,6 +21,9 @@ import { EVENT_MIN_GAP_MS, NotificationsContext, POLL_INTERVAL_MS, backoffDelay 
  *  - sanoq OLDINGISIDAN oshsa: kichik toast va `version` oshadi (ochiq panel ro'yxatni yangilaydi). Birinchi yuklash
  *    toast bermaydi (foydalanuvchi hozirgina kirdi — nishon yetarli).
  *
+ * `unread_count`: ro'yxat so'rovi (panel / sahifa) javobida o'qilmaganlar jami ham keladi — `sync()` uni nishonga qo'yadi
+ * (alohida unread-count so'rovi shart emas; polling esa faqat arzon unread-count endpointini chaqiradi).
+ *
  * Rol yangilanishi: sanoq oshganda o'qilmagan bildirishnomalar ichida `teacher_request_*` bo'lsa profil qayta yuklanadi
  * (`refreshUser`); rol o'zgarsa (student -> teacher) foydalanuvchi eski rolning sahifasida bo'lsa yangi bosh sahifaga
  * yo'naltiriladi, aks holda (/profile, /notifications) joyida qoladi — ikkala holatda ham toast.
@@ -174,6 +177,18 @@ export function NotificationsProvider({ children }) {
     [userId],
   );
 
+  // Ro'yxat javobi (`GET /notifications/` -> `unread_count`) ko'rsatgan serverdagi haqiqiy sonni nishonga qo'yadi.
+  // Polling'dan farqi: toast ham, `version` ham yo'q (foydalanuvchi ro'yxatni allaqachon ko'rib turibdi); keyingi polling
+  // "oshdi" deb bu sonni yangi bildirishnoma sanamasligi uchun `prevCount` ham yangilanadi.
+  const sync = useCallback(
+    (serverCount) => {
+      const next = Math.max(0, Number(serverCount) || 0);
+      if (prevCount.current !== null) prevCount.current = next;
+      setState((s) => (s.userId === userId && s.value === next ? s : { userId, value: next }));
+    },
+    [userId],
+  );
+
   // ---- rol o'zgarishi (student -> teacher va h.k.)
   const roleRef = useRef(null);
   useEffect(() => {
@@ -196,6 +211,6 @@ export function NotificationsProvider({ children }) {
     }
   }, [user]);
 
-  const value = useMemo(() => ({ count, version, enabled, refresh, adjust }), [count, version, enabled, refresh, adjust]);
+  const value = useMemo(() => ({ count, version, enabled, refresh, adjust, sync }), [count, version, enabled, refresh, adjust, sync]);
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
 }

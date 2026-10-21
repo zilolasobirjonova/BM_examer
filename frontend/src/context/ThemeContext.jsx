@@ -1,31 +1,55 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ThemeContext } from './theme-context';
+import { DARK_QUERY, THEME_KEY, applyTheme, normalizeMode, readStoredMode, resolveTheme, systemPrefersDark, writeStoredMode } from '../utils/theme';
 
-const STORAGE_KEY = 'bm_theme';
-
-function readInitial() {
-  // Default — DARK. Tizim (prefers-color-scheme) sozlamasiga ataylab bog'lanmagan.
-  try {
-    return localStorage.getItem(STORAGE_KEY) === 'light' ? 'light' : 'dark';
-  } catch {
-    return 'dark';
-  }
-}
-
+/**
+ * Tema: uch holat (`mode`: auto | light | dark), default 'auto' (tizim prefers-color-scheme, o'zgarishi jonli kuzatiladi).
+ * `theme` — haqiqiy ko'rinish ('light' | 'dark'), `isDark` — toast va boshqa JS-hisoblangan ranglar uchun.
+ * Rang tokenlari CSS'da `data-theme` bo'yicha (styles/index.css), grafiklar CSS o'zgaruvchilar orqali — JS'da qayta hisoblash shart emas.
+ */
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(readInitial);
+  const [mode, setModeState] = useState(readStoredMode);
+  const [systemDark, setSystemDark] = useState(systemPrefersDark);
+
+  // Tizim sozlamasini kuzatish (faqat 'auto' da kerak, lekin arzon — doim tinglaymiz va holat tayyor turadi).
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return undefined;
+    let mql;
+    try {
+      mql = window.matchMedia(DARK_QUERY);
+    } catch {
+      return undefined;
+    }
+    const onChange = (e) => setSystemDark(!!e.matches);
+    if (mql.addEventListener) {
+      mql.addEventListener('change', onChange);
+      return () => mql.removeEventListener('change', onChange);
+    }
+    mql.addListener?.(onChange); // eski Safari
+    return () => mql.removeListener?.(onChange);
+  }, []);
+
+  // Boshqa tabda tema o'zgarsa shu tab ham mos keladi.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === THEME_KEY || e.key === null) setModeState(readStoredMode());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  const theme = resolveTheme(mode, systemDark);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    try {
-      localStorage.setItem(STORAGE_KEY, theme);
-    } catch {
-      /* storage mavjud emas */
-    }
-  }, [theme]);
+    applyTheme(mode, theme);
+  }, [mode, theme]);
 
-  const toggleTheme = useCallback(() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')), []);
+  const setMode = useCallback((next) => {
+    const value = normalizeMode(next);
+    setModeState(value);
+    writeStoredMode(value);
+  }, []);
 
-  const value = useMemo(() => ({ theme, setTheme, toggleTheme, isDark: theme === 'dark' }), [theme, toggleTheme]);
+  const value = useMemo(() => ({ mode, theme, isDark: theme === 'dark', setMode }), [mode, theme, setMode]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

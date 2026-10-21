@@ -103,6 +103,52 @@ describe('backoffDelay', () => {
   });
 });
 
+describe(`sync(unread_count): ro'yxat javobidan nishonni yangilash`, () => {
+  it(`sanoqni qo'yadi; toast ham, version ham YO'Q; keyingi polling shu sonni "yangi" deb hisoblamaydi`, async () => {
+    api.getUnreadCount.mockResolvedValue({ count: 2 });
+    mount();
+    await tick();
+    expect(screen.getByTestId('count')).toHaveTextContent('2');
+    await act(async () => notif.sync(5));
+    expect(screen.getByTestId('count')).toHaveTextContent('5');
+    expect(screen.getByTestId('version')).toHaveTextContent('0');
+    expect(toast).not.toHaveBeenCalled();
+    api.getUnreadCount.mockResolvedValue({ count: 5 });
+    await tick(POLL_INTERVAL_MS);
+    expect(toast).not.toHaveBeenCalled();
+    api.getUnreadCount.mockResolvedValue({ count: 6 });
+    await tick(POLL_INTERVAL_MS);
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('count')).toHaveTextContent('6');
+  });
+  it(`noto'g'ri qiymat 0 ga tushadi; manfiy 0`, async () => {
+    mount();
+    await tick();
+    await act(async () => notif.sync(3));
+    await act(async () => notif.sync(-4));
+    expect(screen.getByTestId('count')).toHaveTextContent('0');
+    await act(async () => notif.sync('abc'));
+    expect(screen.getByTestId('count')).toHaveTextContent('0');
+  });
+  it(`adjust(-1) va hammasi o'qildi (adjust(-Infinity)) dan keyin sync serverdagi haqiqiy sonni qo'yadi`, async () => {
+    api.getUnreadCount.mockResolvedValue({ count: 4 });
+    mount();
+    await tick();
+    await act(async () => notif.adjust(-1));
+    expect(screen.getByTestId('count')).toHaveTextContent('3');
+    await act(async () => notif.adjust(-Infinity));
+    expect(screen.getByTestId('count')).toHaveTextContent('0');
+    await act(async () => notif.sync(1));
+    expect(screen.getByTestId('count')).toHaveTextContent('1');
+  });
+  it(`polling faqat unread-count endpointini chaqiradi (ro'yxatni emas)`, async () => {
+    mount();
+    await tick(POLL_INTERVAL_MS * 2);
+    expect(api.getUnreadCount).toHaveBeenCalledTimes(3);
+    expect(api.listNotifications).not.toHaveBeenCalled();
+  });
+});
+
 describe('polling: asosiy', () => {
   it('ulanganda darhol, keyin har 60 s', async () => {
     api.getUnreadCount.mockResolvedValue({ count: 4 });

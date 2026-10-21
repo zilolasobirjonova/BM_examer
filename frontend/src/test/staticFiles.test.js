@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { applyBrandToHtml, applyBrandToManifest, DEFAULT_APP_NAME } from '../../vite-plugins/brand.js';
 
 // public/ va index.html statik fayllari (SEO / PWA-lite, Bosqich 7c). fs orqali o'qiladi — build kerak emas.
 const ROOT = path.resolve(__dirname, '../..');
@@ -14,13 +15,24 @@ function pngInfo(p) {
 }
 
 describe('manifest.webmanifest', () => {
-  const manifest = JSON.parse(read('public/manifest.webmanifest'));
+  // public/ dagi fayl shablon (%APP_NAME%); build vaqtida VITE_APP_NAME bilan almashtiriladi (vite-plugins/brand.js).
+  const template = read('public/manifest.webmanifest');
+  const manifest = JSON.parse(applyBrandToManifest(template, DEFAULT_APP_NAME));
 
   it('asosiy maydonlar', () => {
     expect(manifest).toMatchObject({ short_name: 'BM Examer', lang: 'uz', start_url: '/', scope: '/', display: 'standalone' });
     expect(manifest.name).toBeTruthy();
     expect(manifest.theme_color).toMatch(/^#[0-9a-f]{6}$/i);
     expect(manifest.background_color).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+
+  it('shablonda nom qattiq yozilmagan: name/short_name %APP_NAME% orqali, logotip logo.svg', () => {
+    const raw = JSON.parse(template);
+    expect(raw.short_name).toBe('%APP_NAME%');
+    expect(raw.name).toContain('%APP_NAME%');
+    expect(raw.icons.some((i) => i.src === '/logo.svg')).toBe(true);
+    expect(fs.existsSync(path.join(ROOT, 'public/logo.svg'))).toBe(true);
+    expect(JSON.parse(applyBrandToManifest(template, 'Maktab 1')).short_name).toBe('Maktab 1');
   });
 
   it("ikonkalar: 192/512 'any' va 512 'maskable'; fayllar mavjud va o'lchami e'lon qilinganiga teng", () => {
@@ -55,7 +67,8 @@ describe('robots.txt', () => {
 });
 
 describe('index.html', () => {
-  const html = read('index.html').replace(/<!--[\s\S]*?-->/g, ''); // izohlarsiz
+  const rawHtml = read('index.html').replace(/<!--[\s\S]*?-->/g, ''); // izohlarsiz
+  const html = applyBrandToHtml(rawHtml, DEFAULT_APP_NAME);
   it("meta/OG/Twitter/theme-color/manifest/ikonka; canonical va statik robots YO'Q", () => {
     expect(html).toMatch(/<meta name="description" content="[^"]{40,}"/);
     expect(html).toMatch(/<meta name="color-scheme" content="dark light"/);
@@ -70,6 +83,18 @@ describe('index.html', () => {
     expect(html).toMatch(/<link rel="manifest" href="\/manifest\.webmanifest"/);
     expect(html).toMatch(/<link rel="apple-touch-icon"[^>]+href="\/icons\/apple-touch-icon-180\.png"/);
     expect(html).toMatch(/<html lang="uz"/);
+  });
+  it('brend: nom %APP_NAME% tokeni orqali (title, og:site_name, og:title), favicon = logo.svg; og:image faqat VITE_SITE_URL bilan', () => {
+    expect(rawHtml).toContain('<title>%APP_NAME%</title>');
+    expect(rawHtml).toContain('property="og:site_name" content="%APP_NAME%"');
+    expect(rawHtml).not.toMatch(/BM Examer/); // qattiq yozilgan nom qolmagan
+    expect(rawHtml).toMatch(/<link rel="icon" type="image\/svg\+xml" href="\/logo\.svg"/);
+    expect(applyBrandToHtml(rawHtml, 'Maktab 1')).toContain('<title>Maktab 1</title>');
+    expect(applyBrandToHtml(rawHtml, 'M', 'https://exam.uz')).toContain('property="og:image" content="https://exam.uz/icons/icon-512.png"');
+  });
+  it('theme-init.js tashqi sinxron skript (inline emas); meta color-scheme/theme-color Avto uchun', () => {
+    expect(rawHtml).toMatch(/<script src="\/theme-init\.js"><\/script>/);
+    expect(rawHtml).not.toMatch(/<script>(?!\s*<\/script>)/);
   });
   it("Service worker ro'yxatdan o'tkazilmaydi (imtihon ilovasida eskirgan kesh xavfli)", () => {
     expect(html).not.toMatch(/serviceWorker/);

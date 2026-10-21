@@ -104,13 +104,16 @@ describe('Profile: akkaunt almashganda forma yangilanadi', () => {
     expect(screen.getByLabelText('Ism')).toHaveValue('Ali');
     const { AuthContext } = await import('../context/auth-context');
     const { MemoryRouter } = await import('react-router-dom');
+    const { ThemeProvider } = await import('../context/ThemeContext');
     rerender(
       <MemoryRouter>
+        <ThemeProvider>
         <AuthContext.Provider
           value={{ user: makeUser('student', { id: 2, username: 'b', first_name: 'Bobur' }), loading: false, setUser: vi.fn(), refreshUser: vi.fn(), logout: vi.fn() }}
         >
           <Profile />
         </AuthContext.Provider>
+        </ThemeProvider>
       </MemoryRouter>,
     );
     expect(screen.getByLabelText('Ism')).toHaveValue('Bobur');

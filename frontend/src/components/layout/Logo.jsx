@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom';
+import { APP_NAME, LOGO_SRC } from '../../utils/brand';
 import './Navbar.css';
 
+/** Brend logotipi (public/logo.svg) + sayt nomi (VITE_APP_NAME). Nom matn sifatida turadi — rasm dekorativ. */
 export default function Logo({ to = '/', size = 'md' }) {
   return (
-    <Link to={to} className={`logo logo--${size}`} aria-label="BM Examer — bosh sahifa">
-      <span className="logo__mark" aria-hidden="true">
-        BM
-      </span>
-      <span className="logo__text">Examer</span>
+    <Link to={to} className={`logo logo--${size}`} aria-label={`${APP_NAME} — bosh sahifa`}>
+      <img className="logo__mark" src={LOGO_SRC} alt="" width="36" height="36" decoding="async" aria-hidden="true" />
+      <span className="logo__text">{APP_NAME}</span>
     </Link>
   );
 }

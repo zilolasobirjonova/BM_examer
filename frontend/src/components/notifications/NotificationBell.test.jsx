@@ -44,7 +44,7 @@ function Harness({ initial, children }) {
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
 }
 function renderBell({ count = 2, user = makeUser('student', { id: 4 }), route = '/student' } = {}) {
-  ctx = { count, version: 0, enabled: true, refresh: vi.fn().mockResolvedValue(), adjust: vi.fn() };
+  ctx = { count, version: 0, enabled: true, refresh: vi.fn().mockResolvedValue(), adjust: vi.fn(), sync: vi.fn() };
   return renderPage(
     <Harness initial={ctx}>
       <NotificationBell />
@@ -157,6 +157,24 @@ describe('panel: ochish va yopish (disclosure naqshi)', () => {
     await user.click(all);
     expect(screen.getByTestId('where')).toHaveTextContent('/notifications');
     expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+describe(`unread_count (ro'yxat javobi)`, () => {
+  it(`panel ochilganda ro'yxat bilan kelgan unread_count nishonga sinxronlanadi`, async () => {
+    const user = userEvent.setup();
+    api.listNotifications.mockResolvedValue({ ...page([N_APPROVED, N_ANSWERS, N_READ]), unread_count: 7 });
+    renderBell({ count: 2 });
+    await user.click(trigger());
+    await screen.findByText('Test yakunlandi');
+    expect(ctx.sync).toHaveBeenCalledWith(7);
+  });
+  it(`unread_count yo'q bo'lsa sync chaqirilmaydi`, async () => {
+    const user = userEvent.setup();
+    renderBell();
+    await user.click(trigger());
+    await screen.findByText('Test yakunlandi');
+    expect(ctx.sync).not.toHaveBeenCalled();
   });
 });
 

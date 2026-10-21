@@ -31,11 +31,11 @@ const iso = (msAgo) => new Date(Date.now() - msAgo).toISOString();
 const N1 = { id: 1, kind: 'teacher_request_approved', title: "O'qituvchilik so'rovi tasdiqlandi", body: 'Endi test yarata olasiz.', link: '/teacher', is_read: false, created_at: iso(120_000) };
 const N2 = { id: 2, kind: 'answers_revealed', title: 'Algebra testi yakunlandi', body: 'Natijalar yakuniy.', link: '/student/results/9', is_read: false, created_at: iso(2 * 3600_000) };
 const N3 = { id: 3, kind: 'teacher_request_rejected', title: "So'rov rad etildi", body: '', link: '/profile', is_read: true, created_at: iso(3 * 86400_000) };
-const list = (results, count = results.length) => ({ count, next: null, previous: null, results });
+const list = (results, count = results.length, unread_count = results.filter((n) => !n.is_read).length) => ({ count, next: null, previous: null, results, unread_count });
 
 let ctx;
 function renderPageUnderTest({ route = '/notifications', count = 2, user = makeUser('student', { id: 4 }) } = {}) {
-  ctx = { count, version: 0, enabled: true, refresh: vi.fn().mockResolvedValue(), adjust: vi.fn() };
+  ctx = { count, version: 0, enabled: true, refresh: vi.fn().mockResolvedValue(), adjust: vi.fn(), sync: vi.fn() };
   return renderPage(
     <NotificationsContext.Provider value={ctx}>
       <Routes>
@@ -163,7 +163,24 @@ describe('/notifications: amallar', () => {
     await waitFor(() => expect(api.markNotificationRead).toHaveBeenCalledWith(2));
     expect(ctx.adjust).toHaveBeenCalledWith(-1);
     await waitFor(() => expect(api.listNotifications).toHaveBeenCalledTimes(2));
-    expect(ctx.refresh).toHaveBeenCalled();
+  });
+
+  it(`unread_count: ro'yxat javobi nishonga sinxronlanadi; reload'dan keyin alohida sanoq so'rovi (refresh) YO'Q`, async () => {
+    const user = userEvent.setup();
+    api.listNotifications.mockResolvedValueOnce(list([N1, N2, N3], 3, 2)).mockResolvedValueOnce(list([N1, { ...N2, is_read: true }, N3], 3, 1));
+    renderPageUnderTest();
+    await screen.findByText("O'qituvchilik so'rovi tasdiqlandi");
+    await waitFor(() => expect(ctx.sync).toHaveBeenLastCalledWith(2));
+    await user.click(screen.getByRole('button', { name: "O'qilgan qilish: Algebra testi yakunlandi" }));
+    await waitFor(() => expect(ctx.sync).toHaveBeenLastCalledWith(1));
+    expect(ctx.refresh).not.toHaveBeenCalled();
+  });
+
+  it("unread_count yo'q/noto'g'ri bo'lsa sync chaqirilmaydi (eski backend)", async () => {
+    api.listNotifications.mockResolvedValue({ count: 1, next: null, previous: null, results: [N1] });
+    renderPageUnderTest();
+    await screen.findByText("O'qituvchilik so'rovi tasdiqlandi");
+    expect(ctx.sync).not.toHaveBeenCalled();
   });
 
   it('o‘qilgan elementda "O‘qilgan qilish" tugmasi yo‘q', async () => {

@@ -1,12 +1,11 @@
 import { useEffect } from 'react';
+import { documentTitle } from '../utils/brand';
 
-const APP_NAME = 'BM Examer';
-
-/** Sahifa sarlavhasini o'rnatadi ("Sarlavha | BM Examer") va unmount'da avvalgisini tiklaydi. */
+/** Sahifa sarlavhasini o'rnatadi ("Sarlavha | Brend nomi") va unmount'da avvalgisini tiklaydi. */
 export default function useDocumentTitle(title) {
   useEffect(() => {
     const previous = document.title;
-    document.title = title ? `${title} | ${APP_NAME}` : APP_NAME;
+    document.title = documentTitle(title);
     return () => {
       document.title = previous;
     };

@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiAward, FiKey, FiSave, FiTrash2, FiUser } from 'react-icons/fi';
+import { FiAward, FiKey, FiSave, FiSun, FiTrash2, FiUser } from 'react-icons/fi';
 import { changePassword, requestTeacher, updateProfile } from '../api/auth';
 import MyClasses from '../components/classes/MyClasses';
+import ThemeRadioGroup from '../components/layout/ThemeRadioGroup';
 import { Avatar, Badge, Button, ConfirmModal, Input, PageHeader } from '../components/common';
 import useAuth from '../hooks/useAuth';
 import useDocumentTitle from '../hooks/useDocumentTitle';
@@ -331,6 +332,18 @@ function TeacherRequestCard() {
   );
 }
 
+function AppearanceCard() {
+  return (
+    <section className="card profile-card profile-card--wide" aria-labelledby="profile-appearance">
+      <h2 id="profile-appearance">
+        <FiSun aria-hidden="true" /> Ko&apos;rinish
+      </h2>
+      <p className="profile-hint">Avto — qurilmangiz sozlamasiga (yorug&apos; / qorong&apos;i) mos keladi va u o&apos;zgarsa birga o&apos;zgaradi.</p>
+      <ThemeRadioGroup label="Mavzu" />
+    </section>
+  );
+}
+
 export default function Profile() {
   useDocumentTitle('Profil');
   const { user } = useAuth();
@@ -346,6 +359,7 @@ export default function Profile() {
             <MyClasses />
           </div>
         )}
+        <AppearanceCard />
         <TeacherRequestCard />
       </div>
     </div>

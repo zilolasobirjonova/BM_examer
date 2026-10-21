@@ -7,6 +7,7 @@ import useAsync from '../../hooks/useAsync';
 import useAuth from '../../hooks/useAuth';
 import useDismissable from '../../hooks/useDismissable';
 import useNotifications from '../../hooks/useNotifications';
+import useUnreadSync from '../../hooks/useUnreadSync';
 import { extractApiError } from '../../utils/extractApiError';
 import { formatRelative } from '../../utils/formatRelative';
 import { prefetchRoute } from '../../utils/prefetchRoute';
@@ -46,6 +47,7 @@ function NotificationPanel({ id, onClose }) {
     (signal) => listNotifications({ page_size: PANEL_LIMIT }, { signal }),
     `notif-panel-${version}`,
   );
+  useUnreadSync(data); // ro'yxat bilan kelgan unread_count -> nishon
   const items = data?.results ?? [];
   const isUnread = (n) => !n.is_read && !allRead && !readIds.has(n.id);
   const nothingUnread = count === 0 && !items.some(isUnread);

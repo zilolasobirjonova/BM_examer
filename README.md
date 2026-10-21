@@ -4,7 +4,7 @@ O'quvchilardan onlayn test olish uchun to'liq (fullstack) ilova: o'qituvchi test
 
 - **Backend:** Django 5 + Django REST Framework, JWT (simplejwt), SQLite
 - **Frontend:** React 18 + Vite (JavaScript), React Router, Axios, Recharts, KaTeX
-- **Til:** interfeys o'zbekcha; dark mode default (light ham bor), mobil/planshet/desktop uchun moslashuvchan
+- **Til:** interfeys o'zbekcha; tema Avto (tizimga mos) / Yorug' / Qorong'i, sayt nomi va logotipni o'zgartirish mumkin ("Brendni o'zgartirish"), mobil/planshet/desktop uchun moslashuvchan
 
 > Batafsil texnik hujjatlar: [`backend/README.md`](backend/README.md) (API, throttling, JWT, prod checklist) va [`frontend/README.md`](frontend/README.md) (qarorlar, a11y, bosqichma-bosqich o'zgarishlar, deploy sarlavhalari). Reja: [`development_plan.md`](development_plan.md).
 
@@ -21,8 +21,10 @@ O'quvchilardan onlayn test olish uchun to'liq (fullstack) ilova: o'qituvchi test
 9. [Loyiha tuzilmasi](#loyiha-tuzilmasi)
 10. [Deploy](#deploy)
 11. [Xavfsizlik eslatmalari](#xavfsizlik-eslatmalari)
-12. [Ma'lum cheklovlar](#malum-cheklovlar)
-13. [Litsenziya](#litsenziya)
+12. [Brendni o'zgartirish](#brendni-ozgartirish)
+13. [GitHub'ga yuklash](#githubga-yuklash)
+14. [Ma'lum cheklovlar](#malum-cheklovlar)
+15. [Litsenziya](#litsenziya)
 
 ## Imkoniyatlar
 
@@ -31,7 +33,8 @@ O'quvchilardan onlayn test olish uchun to'liq (fullstack) ilova: o'qituvchi test
 - Faol testlar ro'yxati (qidiruv, fan/qiyinlik filtri) va **kod bilan kirish** (`BM-XXXXXX`).
 - Test yechish: server taymeri (yangilashda ham to'g'ri qoladi), **avto-saqlash** (tarmoq uzilsa mahalliy nusxa va qayta urinish), savol navigatori, "keyinroq ko'raman" belgisi, formulalar (KaTeX), rasmli savollar, tab/oyna almashtirishni hisoblash, ixtiyoriy **to'liq ekran** talabi, sahifadan tasodifan chiqishdan himoya.
 - Natijalar tarixi, progress grafigi, har urinish tahlili (to'g'ri javoblar qulfi qoidasi bilan), test reytingi (boshqalarning ismi maskalangan).
-- Bildirishnomalar (qo'ng'iroqcha, panel, alohida sahifa).
+- Bildirishnomalar (qo'ng'iroqcha, panel, alohida sahifa); a'zo bo'lgan sinflarim, sinfga tayinlangan testlar.
+- Bitta urinish — bitta qurilma: boshqa qurilmada davom ettirilsa eskisi bloklanadi; imtihonda ixtiyoriy ovozli ogohlantirish (vaqt tugayapti).
 
 ### O'qituvchi (`teacher`)
 - Dashboard: KPI va grafiklar (testlar holati, ball taqsimoti, o'rtacha natijalar).
@@ -40,11 +43,18 @@ O'quvchilardan onlayn test olish uchun to'liq (fullstack) ilova: o'qituvchi test
 - **Savol banklari** va bankdan testga savol qo'shish.
 - Natijalar: reyting jadvali, urinish tafsiloti, tab almashtirishlar; PDF/Excel eksport.
 - O'quvchilarga bildirishnoma avtomatik (test yakunlanganda natijalar ochiladi).
+- **Sinflar:** sinf yaratish, o'quvchi qo'shish/olib tashlash, testni sinflarga tayinlash (faqat o'sha sinf ko'radi), natijalarda sinf filtri va sinf bo'yicha taqqoslash.
+- **Savollar tahlili** (qaysi savol qiyin — xato foizi), savollarni tartiblash va testni nusxalash.
+- **Ommaviy o'quvchi yaratish** (Excel/JSON, <= 100 qator/so'rov, vaqtinchalik parollar), bitta o'quvchi yaratish, o'quvchi parolini tiklash (vaqtinchalik parol); natijalarda "qurilma almashtirish" signali; boshlang'ich yo'riqnoma (onboarding).
 
 ### Admin (`admin`)
 - Foydalanuvchilar: qidiruv, filtr, tahrirlash, faol/nofaol, o'chirish (ma'lumoti bor foydalanuvchini o'chirib bo'lmaydi — nofaol qilinadi; oxirgi admin himoyalangan).
 - **O'qituvchi so'rovlarini** tasdiqlash/rad etish.
-- Fanlar boshqaruvi, barcha testlarni ko'rish (faqat o'qish), tizim statistikasi (grafiklar).
+- Fanlar boshqaruvi, barcha testlarni ko'rish (faqat o'qish), tizim statistikasi (grafiklar), barcha sinflar.
+- Foydalanuvchi yaratish, parolni tiklash (vaqtinchalik parol -> foydalanuvchi birinchi kirishda parolni majburan almashtiradi), ommaviy import.
+
+### Hammasiga
+- Tema: **Avto / Yorug' / Qorong'i** (Navbar, kirish sahifalari va Profil'da), default Avto.
 
 ## Asosiy oqimlar
 
@@ -56,7 +66,7 @@ O'quvchilardan onlayn test olish uchun to'liq (fullstack) ilova: o'qituvchi test
 
 **Javoblar qulfi qoidasi.** O'quvchi to'g'ri javoblarni (`correct_answers` / `detailed`) faqat test **yakunlangandan keyin** yoki o'zi **urinishlar limitini tugatgandan keyin** ko'radi; aks holda faqat ball (`score_only`, `answers_locked: true`). O'qituvchi/admin doim to'liq ko'radi.
 
-**Bildirishnomalar.** Turlari: o'qituvchi so'rovi tasdiqlandi/rad etildi, test natijalari ochildi. Frontend har 60 soniyada (tab ko'rinib turganda; xatoda backoff bilan) o'qilmaganlar sonini so'raydi; imtihon sahifasida polling va toast yo'q.
+**Bildirishnomalar.** Turlari: o'qituvchi so'rovi tasdiqlandi/rad etildi, test natijalari ochildi, testga tayinlandi (`test_assigned`), sinfga qo'shildi (`class_added`). Frontend har 60 soniyada (tab ko'rinib turganda; xatoda backoff bilan) arzon `GET /notifications/unread-count/` ni so'raydi; ro'yxat (`GET /notifications/`) javobida ham `unread_count` keladi va panel/sahifa ochilganda nishon undan yangilanadi. Imtihon sahifasida polling va toast yo'q.
 
 **To'liq ekran.** O'qituvchi testda "to'liq ekranda yechish talab qilinadi"ni yoqsa, o'quvchi to'liq ekrandan chiqqanda test bloklovchi ogohlantirish bilan to'xtatiladi (taymer to'xtamaydi) va chiqish tab-almashtirish hisobiga qo'shiladi.
 
@@ -192,11 +202,13 @@ Backend `.env` faylini **o'zi o'qimaydi** (python-dotenv ishlatilmaydi): qiymatl
 | O'zgaruvchi | Default | Izoh |
 |---|---|---|
 | `VITE_API_URL` | dev/test: `http://127.0.0.1:8000/api` | Backend API manzili, oxirida slashsiz. **Prod build'da MAJBURIY** (berilmasa build xato bilan to'xtaydi). Build vaqtida bundle'ga yoziladi: o'zgarsa qayta build kerak |
+| `VITE_APP_NAME` | `BM Examer` | Sayt nomi (sarlavha, logotip yonidagi matn, footer, manifest, og:site_name). Build vaqtida |
+| `VITE_SITE_URL` | bo'sh | Ixtiyoriy: `https://exam.uz` — berilsa `og:image`/`twitter:image` qo'shiladi |
 
 ## Testlar, lint, build
 
 ```powershell
-# Backend (~1-2 daqiqa)
+# Backend (502 test, ~1-2 daqiqa)
 cd backend
 .\venv\Scripts\python.exe manage.py test
 .\venv\Scripts\ruff.exe check .
@@ -205,7 +217,7 @@ cd backend
 # Frontend
 cd frontend
 npm run lint            # ESLint, 0 warning talab qilinadi
-npm test                # Vitest (jsdom + axe); 2 yadroli mashinada ~15-20 daqiqa. Bitta fayl: npx vitest run <fayl>
+npm test                # Vitest (jsdom + axe); 1617 ta test; 2 yadroli mashinada ~15-30 daqiqa. Bitta fayl: npx vitest run <fayl>
 $env:VITE_API_URL='https://api.example.uz/api'; npm run build
 npm audit
 ```
@@ -229,10 +241,12 @@ BM_examer_Zilola/
 │       ├── tests_app/         # test, savol, variant, start/save/submit, Excel/Word import-eksport
 │       ├── question_bank/     # savol banklari
 │       ├── results/           # urinishlar, natijalar, reyting, statistika, PDF/Excel eksport
-│       └── notifications/     # bildirishnomalar
+│       ├── classes/           # sinflar, a'zolik, testni sinflarga tayinlash
+│       └── notifications/     # bildirishnomalar (+ unread_count)
 └── frontend/
     ├── index.html, vite.config.js
-    ├── public/                # favicon, manifest, robots.txt, ikonkalar, theme-init.js
+    ├── vite-plugins/brand.js  # build-time brend almashtirish (VITE_APP_NAME)
+    ├── public/                # logo.svg, manifest (shablon), robots.txt, ikonkalar, theme-init.js
     └── src/
         ├── api/               # Axios mijozi (JWT refresh), endpoint funksiyalari
         ├── components/        # common/, layout/, charts/, exam/, results/, notifications/, routing/
@@ -271,6 +285,26 @@ Qisqacha:
 - Prodda `/admin/` (Django admin) URL'ini almashtiring yoki IP bilan cheklang.
 - Service Worker ATAYIN yo'q (imtihon ilovasida eskirgan keshlangan kod xavfli) — [frontend/README](frontend/README.md#bosqich-7c-yakuniy-sayqal).
 
+## Brendni o'zgartirish
+
+1. **Nom:** `frontend/.env` (yoki build buyrug'i) ga `VITE_APP_NAME=Mening Maktabim` yozing. Sarlavha ("Sahifa | Nom"), logotip yonidagi matn, footer, `<title>`, `og:site_name`, `manifest.webmanifest` (`name`/`short_name`) build vaqtida shundan olinadi. Qayta build kerak: `VITE_API_URL=... VITE_APP_NAME="Mening Maktabim" npm run build`.
+2. **Logotip:** `frontend/public/logo.svg` ni o'z logotipingiz bilan almashtiring (kvadrat, yumaloq burchakli, ~64x64 viewBox; navbar, login va favicon shu fayldan). PNG ikonkalarni (`public/icons/icon-192.png`, `icon-512.png`, `maskable-512.png`, `apple-touch-icon-180.png`) shu logotipdan yangidan tayyorlab, nomini o'zgartirmay almashtiring.
+3. **Ranglar:** dizayn tokenlari `frontend/src/styles/index.css` boshida (`:root[data-theme='dark']` va `[data-theme='light']`): `--primary`, `--gradient`, `--bg`, `--chart-N` va h.k. Ikkala mavzuni o'zgartiring va kontrastni (matn >= 4.5:1) tekshiring. Brauzer paneli rangi: `index.html` dagi `theme-color`, `frontend/src/utils/theme.js` (`THEME_COLORS`), `public/theme-init.js`, `manifest.webmanifest` (`theme_color`).
+4. Ixtiyoriy: `VITE_SITE_URL=https://domen.uz` — `og:image` uchun. `description` matni `index.html` da.
+
+## GitHub'ga yuklash
+
+1. https://github.com da akkaunt oching (yoki kiring) va **New repository** bosing: nom bering, **Private** tavsiya etiladi; "Add README/.gitignore" ni BELGILAMANG (bo'sh repo kerak).
+2. Loyiha papkasida (`main` shoxida, commit'lar bor):
+   ```powershell
+   git remote add origin https://github.com/<akkaunt>/<repo>.git
+   git push -u origin main
+   ```
+   Parol so'ralsa — GitHub parolini emas, **Personal Access Token** (Settings -> Developer settings) yoki SSH kalitdan foydalaning.
+3. **Yuklanmasligi kerak (`.gitignore` da bor):** `.env`/`.env.*` (faqat `.env.example` ketadi), `DEMO_LOGINS.txt`, `db.sqlite3`, `backend/media/`, `backend/backups/`, `venv/`, `node_modules/`, `dist/`. Tekshirish: `git ls-files | findstr /i "env DEMO sqlite backups"` — faqat `.env.example` chiqishi kerak.
+4. **Ehtiyot:** parol/kalit/token (Django `SECRET_KEY`, Sentry DSN, DB paroli) hech qachon commit qilinmasin. Tarixga tushib qolgan bo'lsa, faylni keyin o'chirish YETMAYDI (tarixda qoladi): kalitni DARHOL almashtiring, keyin tarixni tozalang (`git filter-repo`) yoki repo'ni qayta yarating. Birinchi push'dan oldin `git log -p | findstr /i "SECRET PASSWORD token"` bilan ko'zdan kechiring.
+5. **Zaxira:** GitHub — kod zaxirasi, ma'lumot zaxirasi EMAS. Baza va rasmlar repoga tushmaydi: `manage.py backup_db` (cron) va `backend/media/` ni alohida joyga (boshqa server/bulut) saqlang; zaxira fayllari sirli ma'lumot — repoga qo'shmang.
+
 ## Ma'lum cheklovlar
 
 - **Brauzerlar:** Chrome/Edge (Chromium) da jonli sinalgan. **Firefox va Safari jonli sinalmagan** (faqat kod darajasida `build.target`: Chrome/Edge 111+, Firefox 114+, Safari 16.4+).
@@ -281,7 +315,8 @@ Qisqacha:
 - Word eksport savol rasmlarini o'z ichiga oladi (<= 12 cm, ko'pi bilan 50 ta); Excel eksport rasmsiz (import formatiga mos qolishi uchun).
 - PostgreSQL, Docker, nginx, Sentry namunalari real muhitda **sinalmagan** (`deploy/README.md`).
 - PDF shrifti tizim shriftlariga bog'liq (Linuxda `fonts-dejavu-core`).
-- Backend `.env` o'qimaydi; frontend `VITE_API_URL` build vaqtida qotadi.
+- Backend `.env` o'qimaydi; frontend `VITE_API_URL`/`VITE_APP_NAME` build vaqtida qotadi (o'zgarsa qayta build).
+- Tema/brend: Firefox/Safari'da `prefers-color-scheme` jonli o'zgarishi sinalmagan; PNG ikonkalar (`public/icons/`) `logo.svg` o'zgarsa qo'lda yangilanadi.
 - Qo'shimcha ma'lum backend kamchiliklari bosqich bo'limlarida (`frontend/README.md`, "Backend kamchiliklari").
 
 ## Litsenziya

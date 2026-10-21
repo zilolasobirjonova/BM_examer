@@ -18,6 +18,7 @@ export const INERT_NOTIFICATIONS = Object.freeze({
   enabled: false,
   refresh: () => Promise.resolve(),
   adjust: () => {},
+  sync: () => {},
 });
 
 export const NotificationsContext = createContext(INERT_NOTIFICATIONS);

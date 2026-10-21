@@ -2,6 +2,7 @@ import { render } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
 import { AuthContext } from '../context/auth-context';
+import { ThemeProvider } from '../context/ThemeContext';
 import { makeUser } from './renderApp';
 
 /**
@@ -28,7 +29,9 @@ export function renderPage(ui, { user = makeUser('admin', { id: 1, username: 'ad
   );
   const utils = render(
     <MemoryRouter initialEntries={[route]}>
-      <AuthContext.Provider value={auth}>{content}</AuthContext.Provider>
+      <ThemeProvider>
+        <AuthContext.Provider value={auth}>{content}</AuthContext.Provider>
+      </ThemeProvider>
     </MemoryRouter>,
   );
   return { ...utils, auth };

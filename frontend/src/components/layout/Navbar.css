@@ -36,21 +36,17 @@
   text-decoration: none;
 }
 .logo__mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
+  flex: none;
   width: 36px;
   height: 36px;
-  border-radius: 11px;
-  background: var(--gradient);
-  color: #fff;
-  font-size: 0.95rem;
+  object-fit: contain;
+  border-radius: 11px; /* public/logo.svg o'zi yumaloq burchakli; soya shu radius bo'yicha */
   box-shadow: var(--shadow-primary);
 }
 .logo--lg .logo__mark {
   width: 48px;
   height: 48px;
-  font-size: 1.2rem;
   border-radius: 14px;
 }
 .logo--lg {
@@ -195,7 +191,7 @@
   .user-menu__trigger {
     padding: 0 4px;
   }
-  .logo__text {
+  .logo:not(.logo--lg) .logo__text {
     display: none;
   }
 }

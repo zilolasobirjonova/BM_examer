@@ -6,22 +6,23 @@
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#f3f5ff" media="(prefers-color-scheme: light)" />
-    <meta name="description" content="BM Examer — o'quvchilar uchun onlayn test platformasi: kod bilan testga kirish, vaqt hisoblagichi, avtomatik baholash, natijalar va reyting. O'qituvchilar uchun test va savol banki boshqaruvi." />
+    <meta name="description" content="%APP_NAME% — o'quvchilar uchun onlayn test platformasi: kod bilan testga kirish, vaqt hisoblagichi, avtomatik baholash, natijalar va reyting. O'qituvchilar uchun test va savol banki boshqaruvi." />
     <!-- Canonical ATAYIN yo'q: domen deploy'gacha noma'lum (frontend/README: "SEO / PWA-lite"). -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="BM Examer" />
+    <meta property="og:site_name" content="%APP_NAME%" />
     <meta property="og:locale" content="uz_UZ" />
-    <meta property="og:title" content="BM Examer — onlayn test platformasi" />
+    <meta property="og:title" content="%APP_NAME% — onlayn test platformasi" />
     <meta property="og:description" content="Kod bilan testga kiring, vaqt hisoblagichi bilan yeching va natijangizni darhol ko'ring." />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="BM Examer — onlayn test platformasi" />
+    <meta name="twitter:title" content="%APP_NAME% — onlayn test platformasi" />
     <meta name="twitter:description" content="Kod bilan testga kiring, vaqt hisoblagichi bilan yeching va natijangizni darhol ko'ring." />
     <!-- <meta name="robots"> ATAYIN statik emas: hooks/useRobots marshrutga qarab yaratadi (/login, /register — index,follow; qolgani noindex,nofollow).
          Statik "noindex" bo'lsa qidiruv tizimlari JS'ni ishga tushirmay /login ni ham tashlab ketishi mumkin. Shaxsiy yo'llar public/robots.txt da yopilgan. -->
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Brend: sayt nomi %APP_NAME% build vaqtida VITE_APP_NAME dan (vite-plugins/brand.js); logotip — public/logo.svg. og:image faqat VITE_SITE_URL berilsa qo'shiladi (absolyut URL kerak). -->
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <title>BM Examer</title>
+    <title>%APP_NAME%</title>
     <!-- Mavzu skripti tashqi faylda (CSP: script-src 'self', inline yo'q). Sinxron: birinchi paint'dan oldin ishlaydi, yonib ketmaydi. -->
     <script src="/theme-init.js"></script>
   </head>
