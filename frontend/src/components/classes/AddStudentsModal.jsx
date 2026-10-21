@@ -5,6 +5,7 @@ import { Button, Modal, Textarea } from '../common';
 import { parseApiError } from '../../utils/extractApiError';
 import { MAX_BATCH, USERNAME_MAX, parseUsernames } from '../../utils/classes';
 import ResultSummaryPanel from './ResultSummaryPanel';
+import '../users/Users.css';
 import './Classes.css';
 
 /**
@@ -13,7 +14,7 @@ import './Classes.css';
  * "@" olib tashlanadi, takrorlar bitta qoladi, limit (500) oldindan tekshiriladi. Yuborgach — NATIJA PANELI
  * (qo'shildi / allaqachon a'zo / topilmadi / o'quvchi emas); jadvalni yangilash uchun `onChanged` darhol chaqiriladi.
  */
-export default function AddStudentsModal({ classId, className, onClose, onChanged }) {
+export default function AddStudentsModal({ classId, className, onClose, onChanged, onOpenBulk }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -154,8 +155,15 @@ export default function AddStudentsModal({ classId, className, onClose, onChange
         <p className="form-note-box add-students__note" role="note">
           <FiInfo aria-hidden="true" />
           <span>
-            O&apos;quvchi hali ro&apos;yxatdan o&apos;tmagan bo&apos;lsa, u avval o&apos;zi ro&apos;yxatdan o&apos;tishi kerak. Ko&apos;plab o&apos;quvchilarni
-            Excel orqali yaratish keyingi bosqichda (Bosqich 9) qo&apos;shiladi.
+            O&apos;quvchi hali ro&apos;yxatdan o&apos;tmagan bo&apos;lsa, uni o&apos;zi ro&apos;yxatdan o&apos;tkazing yoki{' '}
+            {onOpenBulk ? (
+              <button type="button" className="users-link" onClick={onOpenBulk} disabled={busy}>
+                Excel/CSV fayldan yangi akkauntlar yarating
+              </button>
+            ) : (
+              'Excel/CSV fayldan yangi akkauntlar yarating'
+            )}
+            .
           </span>
         </p>
       </form>

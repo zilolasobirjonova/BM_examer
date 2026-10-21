@@ -18,6 +18,7 @@ vi.mock('../../api/banks', () => ({
   listBankQuestions: vi.fn(),
   createBankQuestion: vi.fn(),
   addBankToTest: vi.fn(),
+  reorderBankQuestions: vi.fn(),
 }));
 vi.mock('../../api/tests', () => ({ listTests: vi.fn() }));
 vi.mock('../../api/subjects', () => ({ listSubjects: vi.fn().mockResolvedValue({ count: 0, results: [] }), createSubject: vi.fn() }));
@@ -29,6 +30,7 @@ vi.mock('../../api/questions', () => ({
   deleteQuestionImage: vi.fn(),
   importQuestions: vi.fn(),
   importBankQuestions: vi.fn(),
+  duplicateQuestion: vi.fn(),
   IMPORT_TEMPLATE_URL: '/questions/import/template/',
 }));
 vi.mock('../../api/download', () => ({ downloadFile: vi.fn() }));
@@ -311,5 +313,33 @@ describe('TeacherBankDetail: a11y', () => {
     await within(dialog).findByRole('option', { name: /Qoralama A/ });
     v = await axeViolations(document.body);
     expect(v, formatViolations(v)).toEqual([]);
+  });
+});
+
+describe('TeacherBankDetail: tartib va nusxa (Bosqich 10b)', () => {
+  beforeEach(() => {
+    banksApi.getBank.mockResolvedValue({ ...BANK, questions_count: 3 });
+    banksApi.listBankQuestions.mockImplementation(() => Promise.resolve(page(ROWS)));
+  });
+
+  it('bank savollarini qayta tartiblash va saqlash (reorderBankQuestions)', async () => {
+    const user = userEvent.setup();
+    banksApi.reorderBankQuestions.mockResolvedValue({ order: [1, 3, 2] });
+    renderDetail();
+    await user.click(await screen.findByRole('button', { name: "Tartibni o'zgartirish" }));
+    await screen.findAllByTestId('reorder-item');
+    await user.click(screen.getByRole('button', { name: "3-savolni yuqoriga ko'chirish" }));
+    await user.click(screen.getByRole('button', { name: 'Tartibni saqlash' }));
+    await waitFor(() => expect(banksApi.reorderBankQuestions).toHaveBeenCalledWith(3, [1, 3, 2]));
+  });
+
+  it('savolni nusxalash bank oxiriga qo‘shadi (duplicateQuestion)', async () => {
+    const user = userEvent.setup();
+    questionsApi.duplicateQuestion.mockResolvedValue(Q(9));
+    renderDetail();
+    await screen.findAllByTestId('question-card');
+    await user.click(screen.getByRole('button', { name: 'Nusxa: 2-savol' }));
+    expect(questionsApi.duplicateQuestion).toHaveBeenCalledWith(2);
+    expect(await screen.findByText(/bank oxiriga qo'shildi/)).toBeInTheDocument();
   });
 });

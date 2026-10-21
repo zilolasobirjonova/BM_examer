@@ -29,3 +29,13 @@ export const getLeaderboard = (testId, params, opts) => get(`/results/leaderboar
 //  - /results/my/ da `max_attempts`/`show_results` YO'Q: limit haqida ma'lumot `getStudentTest` (faqat faol test) dan olinadi.
 //  - tab_switches student'ga berilmaydi (faqat teacher/admin).
 //  - save-answer / submit / tab-switch tugagan testda 409 test_not_active; /tests/{id}/complete/ javobida closed_attempts.
+
+// Savollar tahlili (Bosqich 10b; teacher — o'z testi, admin — hammasi). Faqat TUGALLANGAN urinishlar.
+// params: class (id; noto'g'ri bo'lsa 400 invalid_class), ordering ('-error_rate' (default) | 'error_rate' | 'order'; aks holda 400 invalid_ordering).
+// Javob: {test:{id,title,test_code}, attempts, students, questions:[{question_id, order, question_type, text (<=200), points,
+//   answered_count, skipped_count, correct_count, wrong_count, error_rate (0-100 | null), avg_points,
+//   wrong_choices:[{choice_id,text,count}] (top 3), difficulty_label ('hard' >=60 | 'medium' 30-60 | 'easy' | null)}]}.
+export const getQuestionsStats = (testId, params, opts) => get(`/results/test/${testId}/questions-stats/`, params, opts);
+
+// Qurilma nazorati (staff): natijalar qatorida `device_switches` (urinish boshqa qurilmaga necha marta ko'chirilgan) va
+// attempt detail'da ham shu maydon. O'quvchiga berilmaydi. Bu — signal, qat'iy dalil EMAS (header mijoz tomonidan beriladi).

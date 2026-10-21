@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiCheckCircle, FiPlay, FiTrash2 } from 'react-icons/fi';
+import { FiCheckCircle, FiCopy, FiPlay, FiTrash2 } from 'react-icons/fi';
 import { activateTest, completeTest, deleteTest, getTest } from '../../api/tests';
 import AccessBadge from '../../components/classes/AccessBadge';
 import AccessCard from '../../components/classes/AccessCard';
@@ -12,12 +12,14 @@ import { classNamesText } from '../../utils/classes';
 import { errorWithHint, parseApiError } from '../../utils/extractApiError';
 import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, STATUS_LABELS, STATUS_VARIANTS, label } from '../../utils/labels';
 import QuestionsTab from './QuestionsTab';
+import DuplicateTestModal from './DuplicateTestModal';
+import QuestionsAnalysisTab from './QuestionsAnalysisTab';
 import ResultsTab from './ResultsTab';
 import TestForm from './TestForm';
 import '../admin/Admin.css';
 import './Teacher.css';
 
-const TAB_IDS = ['questions', 'results', 'settings'];
+const TAB_IDS = ['questions', 'results', 'analysis', 'settings'];
 
 function TestSummary({ test }) {
   return (
@@ -79,8 +81,8 @@ export default function TeacherTestDetail() {
         const out = new URLSearchParams(prev);
         if (next === 'questions') out.delete('tab');
         else out.set('tab', next);
-        // Natijalar filtrlari (search/ordering/page) boshqa tabga o'tganda URL'da qolmasin
-        if (next !== 'results') ['search', 'ordering', 'page', 'page_size', 'class'].forEach((k) => out.delete(k));
+        // Natijalar / savollar tahlili filtrlari (search/ordering/page/class) tab almashganda URL'da qolmasin (ordering qiymatlari ikki tabda har xil)
+        ['search', 'ordering', 'page', 'page_size', 'class'].forEach((k) => out.delete(k));
         return out;
       },
       { replace: true },
@@ -162,6 +164,9 @@ export default function TeacherTestDetail() {
           Yakunlash
         </Button>
       )}
+      <Button variant="secondary" icon={<FiCopy aria-hidden="true" />} onClick={() => setDialog('duplicate')}>
+        Nusxa yaratish
+      </Button>
       <Button variant="danger" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setDialog('delete')}>
         O&apos;chirish
       </Button>
@@ -187,6 +192,8 @@ export default function TeacherTestDetail() {
           { id: 'questions', label: 'Savollar', count: test.questions_count ?? 0, content: <QuestionsTab test={test} onChanged={refresh} /> },
           // Natijalar faqat faol tabda yuklanadi (ortiqcha so'rov yo'q)
           { id: 'results', label: 'Natijalar', content: tab === 'results' ? <ResultsTab test={test} /> : null },
+          // Savollar tahlili ham faqat faol tabda yuklanadi
+          { id: 'analysis', label: 'Savollar tahlili', content: tab === 'analysis' ? <QuestionsAnalysisTab test={test} /> : null },
           {
             id: 'settings',
             label: 'Sozlamalar',
@@ -199,6 +206,8 @@ export default function TeacherTestDetail() {
           },
         ]}
       />
+
+      {dialog === 'duplicate' && <DuplicateTestModal test={test} onClose={() => setDialog(null)} />}
 
       <ConfirmModal
         open={dialog === 'activate'}

@@ -1,17 +1,19 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiDatabase, FiHelpCircle, FiLock, FiPlus, FiUpload } from 'react-icons/fi';
-import { deleteQuestion } from '../../api/questions';
-import { listTestQuestions } from '../../api/tests';
+import { FiDatabase, FiHelpCircle, FiList, FiLock, FiPlus, FiUpload } from 'react-icons/fi';
+import { deleteQuestion, duplicateQuestion } from '../../api/questions';
+import { listTestQuestions, reorderTestQuestions } from '../../api/tests';
 import { Button, ConfirmModal, EmptyState, ErrorState, Pagination, SearchInput, Select, Skeleton } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
 import { errorWithHint } from '../../utils/extractApiError';
+import { fetchAll, lastPageAfterAdd } from '../../utils/fetchAll';
 import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS } from '../../utils/labels';
 import AddFromBankModal from './AddFromBankModal';
 import ExportMenu from './ExportMenu';
 import ImportModal from './ImportModal';
 import QuestionCard from './QuestionCard';
 import QuestionEditorModal from './QuestionEditorModal';
+import QuestionReorder from './QuestionReorder';
 import './Teacher5b.css';
 
 const TYPE_FILTER = [{ value: '', label: 'Barcha turlar' }, ...Object.entries(QUESTION_TYPE_LABELS).map(([value, text]) => ({ value, label: text }))];
@@ -30,6 +32,9 @@ export default function QuestionsTab({ test, onChanged }) {
   const [deleting, setDeleting] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
   const [bankOpen, setBankOpen] = useState(false);
+  const [reordering, setReordering] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState(null);
+  const focusIdRef = useRef(null); // nusxalangan savol: ro'yxat yangilangach unga skroll/fokus
 
   const update = (patch) => setFilters((f) => ({ ...f, page: 1, ...patch }));
   const params = {
@@ -55,6 +60,37 @@ export default function QuestionsTab({ test, onChanged }) {
     if (error?.status === 404 && filters.page > 1) setFilters((f) => ({ ...f, page: 1 }));
     else reload();
   };
+
+  // Nusxa: savol ro'yxat OXIRIGA qo'shiladi -> filtrsiz oxirgi sahifaga o'tamiz va yangi savolga skroll/fokus qilamiz.
+  const onDuplicate = useCallback(
+    async (q) => {
+      if (duplicatingId) return;
+      setDuplicatingId(q.id);
+      try {
+        const copy = await duplicateQuestion(q.id);
+        toast.success(`Savol nusxalandi: ro'yxat oxiriga qo'shildi`);
+        const total = test.questions_count ?? count;
+        setFilters((f) => ({ ...INITIAL, pageSize: f.pageSize, page: lastPageAfterAdd(total, f.pageSize) }));
+        focusIdRef.current = copy?.id ?? null;
+        refresh();
+      } catch (err) {
+        toast.error(`Nusxalanmadi: ${errorWithHint(err)}`);
+      } finally {
+        setDuplicatingId(null);
+      }
+    },
+    [duplicatingId, test.questions_count, count, refresh],
+  );
+
+  useEffect(() => {
+    const focusId = focusIdRef.current;
+    if (focusId == null || loading) return;
+    const el = document.getElementById(`qcard-${focusId}`);
+    if (!el) return;
+    el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    el.focus({ preventScroll: true });
+    focusIdRef.current = null;
+  }, [rows, loading]);
 
   const onEdit = useCallback((q) => setEditorFor(q), []);
   const onDelete = useCallback((q) => setDeleting(q), []);
@@ -92,9 +128,18 @@ export default function QuestionsTab({ test, onChanged }) {
   const list = useMemo(
     () =>
       rows.map((q, i) => (
-        <QuestionCard key={q.id} question={q} number={offset + i + 1} editable={editable} onEdit={onEdit} onDelete={onDelete} />
+        <QuestionCard
+          key={q.id}
+          question={q}
+          number={offset + i + 1}
+          editable={editable}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          onDuplicate={editable ? onDuplicate : undefined}
+          duplicating={duplicatingId === q.id}
+        />
       )),
-    [rows, offset, editable, onEdit, onDelete],
+    [rows, offset, editable, onEdit, onDelete, onDuplicate, duplicatingId],
   );
 
   return (
@@ -102,7 +147,7 @@ export default function QuestionsTab({ test, onChanged }) {
       {!editable && (
         <p className="form-note-box" role="note">
           <FiLock aria-hidden="true" />
-          <span>Savollarni faqat qoralama holatidagi testda o&apos;zgartirish mumkin.</span>
+          <span>Savollarni faqat qoralama holatidagi testda o&apos;zgartirish mumkin. Tartiblash va nusxalash ham faqat qoralamada ishlaydi.</span>
         </p>
       )}
 
@@ -120,9 +165,28 @@ export default function QuestionsTab({ test, onChanged }) {
             </Button>
           </>
         )}
+        {editable && (test.questions_count ?? 0) > 1 && (
+          <Button variant="secondary" icon={<FiList aria-hidden="true" />} onClick={() => setReordering(true)}>
+            Tartibni o&apos;zgartirish
+          </Button>
+        )}
         <ExportMenu test={test} />
       </div>
 
+      {reordering && (
+        <QuestionReorder
+          title="Savollar tartibi"
+          load={(signal) => fetchAll((page, page_size) => listTestQuestions(test.id, { page, page_size }, { signal }))}
+          save={(ids) => reorderTestQuestions(test.id, ids)}
+          onClose={(saved) => {
+            setReordering(false);
+            if (saved) refresh();
+          }}
+        />
+      )}
+
+      {!reordering && (
+        <>
       <div className="toolbar">
         <SearchInput label="Savollarni qidirish" placeholder="Savol matni bo'yicha…" onChange={(search) => update({ search })} />
         <Select label="Tur bo'yicha" hideLabel value={filters.type} onChange={(type) => update({ type })} options={TYPE_FILTER} />
@@ -165,6 +229,8 @@ export default function QuestionsTab({ test, onChanged }) {
             onPageSizeChange={(pageSize) => update({ pageSize })}
             label="Savollar sahifalash"
           />
+        </>
+      )}
         </>
       )}
 

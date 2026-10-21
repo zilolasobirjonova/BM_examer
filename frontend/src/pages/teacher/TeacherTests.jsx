@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiClipboard, FiExternalLink, FiPlus, FiTrash2 } from 'react-icons/fi';
+import { FiClipboard, FiCopy, FiExternalLink, FiPlus, FiTrash2 } from 'react-icons/fi';
 import { listSubjects } from '../../api/subjects';
 import { deleteTest, listTests } from '../../api/tests';
 import AccessBadge from '../../components/classes/AccessBadge';
 import { Badge, Button, ConfirmModal, CopyButton, DataTable, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select } from '../../components/common';
+import DuplicateTestModal from './DuplicateTestModal';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import useUrlFilters from '../../hooks/useUrlFilters';
@@ -31,6 +32,7 @@ export default function TeacherTests() {
   const navigate = useNavigate();
   const [filters, update] = useUrlFilters(DEFAULT_FILTERS);
   const [deleting, setDeleting] = useState(null);
+  const [duplicating, setDuplicating] = useState(null);
 
   const params = {
     page: filters.page,
@@ -132,6 +134,9 @@ export default function TeacherTests() {
             ariaLabel={`Test kodini nusxalash: ${t.test_code}`}
             successMessage={`Test kodi nusxalandi: ${t.test_code}`}
           />
+          <Button variant="secondary" size="sm" icon={<FiCopy aria-hidden="true" />} onClick={() => setDuplicating(t)} aria-label={`Nusxa yaratish: ${t.title}`}>
+            Nusxa
+          </Button>
           <Button variant="danger" size="sm" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setDeleting(t)} aria-label={`O'chirish: ${t.title}`}>
             O&apos;chirish
           </Button>
@@ -218,6 +223,8 @@ export default function TeacherTests() {
           </>
         )}
       </ConfirmModal>
+
+      {duplicating && <DuplicateTestModal test={duplicating} onClose={() => setDuplicating(null)} />}
     </div>
   );
 }

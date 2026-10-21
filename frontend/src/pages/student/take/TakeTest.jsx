@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { startTest, submitTest } from '../../../api/studentTests';
 import { ErrorState, ExamSkeleton } from '../../../components/common';
 import useDocumentTitle from '../../../hooks/useDocumentTitle';
-import { clearActiveAttempt, dropHandoff, getActiveAttempt, peekHandoff } from '../../../utils/attemptStore';
+import { clearActiveAttempt, dropHandoff, getActiveAttempt, peekHandoff, savePending } from '../../../utils/attemptStore';
 import { beginSession } from '../../../utils/examSession';
 import { errorWithHint, parseApiError } from '../../../utils/extractApiError';
 import ExamSession from './ExamSession';
@@ -80,6 +80,15 @@ function TakeLoader({ testId }) {
   // Xotiradagi uzatma faqat bir marta (sahifa yangilanganda/qaytganda eskirgan holat ishlatilmasin).
   useEffect(() => () => dropHandoff(testId), [testId]);
 
+  // "Shu qurilmada davom etish": start qayta chaqiriladi (qurilmani tortib oladi). Server holati ustun: bu qurilmadagi saqlanmagan
+  // mahalliy nusxa tashlanadi (muvaffaqiyatdan KEYIN — xatoda javoblar yo'qolmaydi), ExamSession yangi `nonce` bilan qayta quriladi.
+  const reclaim = useCallback(async () => {
+    const data = await startTest(testId);
+    savePending(data.attempt.id, {});
+    const session = beginSession(testId, data);
+    setState({ status: 'ready', session: { ...session, nonce: Date.now() } });
+  }, [testId]);
+
   const loading = state.status === 'loading';
   useEffect(() => {
     if (!loading) return undefined;
@@ -104,7 +113,7 @@ function TakeLoader({ testId }) {
   }, [loading, testId, tick]);
 
   if (state.status === 'redirect') return <Navigate to={`/student/tests/${testId}`} replace />;
-  if (state.status === 'ready') return <ExamSession key={state.session.data.attempt.id} testId={testId} session={state.session} />;
+  if (state.status === 'ready') return <ExamSession key={`${state.session.data.attempt.id}:${state.session.nonce || 0}`} testId={testId} session={state.session} onReclaim={reclaim} />;
 
   if (state.status === 'stale') {
     return (

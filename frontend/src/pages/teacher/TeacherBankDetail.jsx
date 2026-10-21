@@ -1,19 +1,21 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiEdit2, FiHelpCircle, FiPlus, FiSend, FiTrash2, FiUpload } from 'react-icons/fi';
-import { deleteBank, getBank, listBankQuestions } from '../../api/banks';
-import { deleteQuestion } from '../../api/questions';
+import { FiEdit2, FiHelpCircle, FiList, FiPlus, FiSend, FiTrash2, FiUpload } from 'react-icons/fi';
+import { deleteBank, getBank, listBankQuestions, reorderBankQuestions } from '../../api/banks';
+import { deleteQuestion, duplicateQuestion } from '../../api/questions';
 import { Badge, Button, Checkbox, ConfirmModal, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select, Skeleton } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { errorWithHint } from '../../utils/extractApiError';
+import { fetchAll, lastPageAfterAdd } from '../../utils/fetchAll';
 import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS } from '../../utils/labels';
 import AddToTestModal from './AddToTestModal';
 import BankFormModal from './BankFormModal';
 import ImportModal from './ImportModal';
 import QuestionCard from './QuestionCard';
 import QuestionEditorModal from './QuestionEditorModal';
+import QuestionReorder from './QuestionReorder';
 import '../admin/Admin.css';
 import './Teacher.css';
 import './Teacher5b.css';
@@ -38,6 +40,9 @@ export default function TeacherBankDetail() {
   const [addOpen, setAddOpen] = useState(false);
   const [bankForm, setBankForm] = useState(false);
   const [deletingBank, setDeletingBank] = useState(false);
+  const [reordering, setReordering] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState(null);
+  const focusIdRef = useRef(null);
 
   const update = (patch) => setFilters((f) => ({ ...f, page: 1, ...patch }));
   const params = { page: filters.page, page_size: filters.pageSize, search: filters.search, question_type: filters.type, difficulty: filters.difficulty };
@@ -51,6 +56,37 @@ export default function TeacherBankDetail() {
     qState.reload();
     bankState.reload();
   }, [qState, bankState]);
+
+  // Nusxa bank OXIRIGA qo'shiladi: filtrsiz oxirgi sahifaga o'tib, yangi savolga skroll/fokus qilamiz.
+  const onDuplicate = useCallback(
+    async (q) => {
+      if (duplicatingId) return;
+      setDuplicatingId(q.id);
+      try {
+        const copy = await duplicateQuestion(q.id);
+        toast.success("Savol nusxalandi: bank oxiriga qo'shildi");
+        const total = bankState.data?.questions_count ?? count;
+        setFilters((f) => ({ ...INITIAL, pageSize: f.pageSize, page: lastPageAfterAdd(total, f.pageSize) }));
+        focusIdRef.current = copy?.id ?? null;
+        refresh();
+      } catch (err) {
+        toast.error(`Nusxalanmadi: ${errorWithHint(err)}`);
+      } finally {
+        setDuplicatingId(null);
+      }
+    },
+    [duplicatingId, bankState.data, count, refresh],
+  );
+
+  useEffect(() => {
+    const focusId = focusIdRef.current;
+    if (focusId == null || qState.loading) return;
+    const el = document.getElementById(`qcard-${focusId}`);
+    if (!el) return;
+    el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    el.focus({ preventScroll: true });
+    focusIdRef.current = null;
+  }, [rows, qState.loading]);
 
   const onEdit = useCallback((q) => setEditorFor(q), []);
   const onDelete = useCallback((q) => setDeleting(q), []);
@@ -106,9 +142,9 @@ export default function TeacherBankDetail() {
   const list = useMemo(
     () =>
       rows.map((q, i) => (
-        <QuestionCard key={q.id} question={q} number={offset + i + 1} editable onEdit={onEdit} onDelete={onDelete} selectable selected={selected.has(q.id)} onToggle={onToggle} />
+        <QuestionCard key={q.id} question={q} number={offset + i + 1} editable onEdit={onEdit} onDelete={onDelete} onDuplicate={onDuplicate} duplicating={duplicatingId === q.id} selectable selected={selected.has(q.id)} onToggle={onToggle} />
       )),
-    [rows, offset, onEdit, onDelete, selected, onToggle],
+    [rows, offset, onEdit, onDelete, onDuplicate, duplicatingId, selected, onToggle],
   );
 
   const back = { to: '/teacher/banks', label: 'Savol banki' };
@@ -170,8 +206,27 @@ export default function TeacherBankDetail() {
         <Button variant="secondary" icon={<FiUpload aria-hidden="true" />} onClick={() => setImportOpen(true)}>
           Excel&apos;dan import
         </Button>
+        {(bank.questions_count ?? 0) > 1 && (
+          <Button variant="secondary" icon={<FiList aria-hidden="true" />} onClick={() => setReordering(true)}>
+            Tartibni o&apos;zgartirish
+          </Button>
+        )}
       </div>
 
+      {reordering && (
+        <QuestionReorder
+          title="Bank savollari tartibi"
+          load={(signal) => fetchAll((page, page_size) => listBankQuestions(bank.id, { page, page_size }, { signal }))}
+          save={(ids) => reorderBankQuestions(bank.id, ids)}
+          onClose={(saved) => {
+            setReordering(false);
+            if (saved) refresh();
+          }}
+        />
+      )}
+
+      {!reordering && (
+      <>
       <div className="toolbar">
         <SearchInput label="Bank savollarini qidirish" placeholder="Savol matni bo'yicha…" onChange={(search) => update({ search })} />
         <Select label="Tur bo'yicha" hideLabel value={filters.type} onChange={(type) => update({ type })} options={TYPE_FILTER} />
@@ -230,6 +285,8 @@ export default function TeacherBankDetail() {
             label="Savollar sahifalash"
           />
         </>
+      )}
+      </>
       )}
 
       {editorFor !== undefined && (

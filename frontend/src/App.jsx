@@ -10,6 +10,7 @@ import RoleRoute from './components/routing/RoleRoute';
 import HomeRedirect from './components/routing/HomeRedirect';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
+import ChangePassword from './pages/auth/ChangePassword';
 import { ExamSkeleton } from './components/common/PageSkeleton';
 import NotFound from './pages/NotFound';
 import useTheme from './hooks/useTheme';
@@ -61,6 +62,9 @@ export default function App() {
         </Route>
 
         <Route element={<ProtectedRoute />}>
+          {/* Majburiy parol almashtirish (must_change_password): layout'siz karta; ProtectedRoute boshqa marshrutlarni shu yerga yo'naltiradi. */}
+          <Route path="change-password" element={<ChangePassword />} />
+
           {/* Test yechish: to'liq ekranli minimal sahifa (AppLayout/Sidebar yo'q), faqat o'quvchi. */}
           <Route element={<RoleRoute roles={[ROLES.STUDENT]} />}>
             <Route

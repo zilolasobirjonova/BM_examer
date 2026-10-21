@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiBarChart2, FiCalendar, FiClipboard, FiEdit2, FiPlus, FiTrash2, FiUser, FiUserMinus, FiUserPlus, FiUsers } from 'react-icons/fi';
+import { FiBarChart2, FiCalendar, FiClipboard, FiEdit2, FiKey, FiPlus, FiTrash2, FiUpload, FiUser, FiUserMinus, FiUserPlus, FiUsers } from 'react-icons/fi';
 import { deleteClass, getClass, listStudents, removeStudent, removeStudents } from '../../api/classes';
 import { listTests } from '../../api/tests';
 import { Badge, Button, ConfirmModal, DataTable, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Skeleton } from '../common';
@@ -12,6 +12,8 @@ import { errorWithHint, extractApiError } from '../../utils/extractApiError';
 import { formatDate } from '../../utils/formatDate';
 import { STATUS_LABELS, STATUS_VARIANTS, label } from '../../utils/labels';
 import { testsOfClass } from '../../utils/classes';
+import BulkStudentsModal from '../users/BulkStudentsModal';
+import ResetPasswordFlow from '../users/ResetPasswordFlow';
 import AddStudentsModal from './AddStudentsModal';
 import ClassFormModal from './ClassFormModal';
 import '../../pages/admin/Admin.css';
@@ -110,6 +112,8 @@ export default function ClassDetail({ mode }) {
 
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false); // fayldan ommaviy yaratish (Bosqich 9b)
+  const [resetting, setResetting] = useState(null); // parolni tiklash oqimi (a'zo qatori)
   const [dialog, setDialog] = useState(null); // 'delete'
   const [removing, setRemoving] = useState(null); // bitta o'quvchi
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -257,6 +261,9 @@ export default function ClassDetail({ mode }) {
       hideHeader: true,
       render: (s) => (
         <div className="row-actions">
+          <Button variant="secondary" size="sm" icon={<FiKey aria-hidden="true" />} onClick={() => setResetting(s)} aria-label={`Parolni tiklash: ${s.full_name} (@${s.username})`}>
+            Parolni tiklash
+          </Button>
           <Button variant="danger" size="sm" icon={<FiUserMinus aria-hidden="true" />} onClick={() => setRemoving(s)} aria-label={`Sinfdan olib tashlash: ${s.full_name}`}>
             Olib tashlash
           </Button>
@@ -305,9 +312,14 @@ export default function ClassDetail({ mode }) {
       <section className="class-section" aria-labelledby="class-students-title" aria-busy={students.loading}>
         <div className="class-section__head">
           <h2 id="class-students-title">O&apos;quvchilar</h2>
-          <Button icon={<FiUserPlus aria-hidden="true" />} onClick={() => setAdding(true)}>
-            O&apos;quvchi qo&apos;shish
-          </Button>
+          <div className="class-section__actions">
+            <Button variant="secondary" icon={<FiUpload aria-hidden="true" />} onClick={() => setImporting(true)}>
+              Fayldan qo&apos;shish
+            </Button>
+            <Button icon={<FiUserPlus aria-hidden="true" />} onClick={() => setAdding(true)}>
+              O&apos;quvchi qo&apos;shish
+            </Button>
+          </div>
         </div>
 
         <div className="toolbar">
@@ -348,7 +360,11 @@ export default function ClassDetail({ mode }) {
                 <EmptyState
                   icon={<FiUsers />}
                   title={hasSearch ? 'Hech narsa topilmadi' : "Bu sinfda hali o'quvchilar yo'q"}
-                  description={hasSearch ? "Boshqa so'z bilan qidirib ko'ring." : "\"O'quvchi qo'shish\" tugmasi orqali ro'yxatdan o'tgan o'quvchilarni login bo'yicha qo'shing."}
+                  description={
+                    hasSearch
+                      ? "Boshqa so'z bilan qidirib ko'ring."
+                      : "\"O'quvchi qo'shish\" orqali ro'yxatdan o'tgan o'quvchilarni login bo'yicha qo'shing yoki \"Fayldan qo'shish\" orqali Excel/CSV fayldan yangi akkauntlar yarating."
+                  }
                   action={
                     !hasSearch ? (
                       <Button icon={<FiUserPlus aria-hidden="true" />} onClick={() => setAdding(true)}>
@@ -385,7 +401,20 @@ export default function ClassDetail({ mode }) {
           }}
         />
       )}
-      {adding && <AddStudentsModal classId={id} className={school.name} onClose={() => setAdding(false)} onChanged={reloadAll} />}
+      {adding && (
+        <AddStudentsModal
+          classId={id}
+          className={school.name}
+          onClose={() => setAdding(false)}
+          onChanged={reloadAll}
+          onOpenBulk={() => {
+            setAdding(false);
+            setImporting(true);
+          }}
+        />
+      )}
+      {importing && <BulkStudentsModal classId={id} className={school.name} onClose={() => setImporting(false)} onDone={reloadAll} />}
+      {resetting && <ResetPasswordFlow target={resetting} onClose={() => setResetting(null)} />}
 
       <ConfirmModal
         open={Boolean(removing)}

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiAlertTriangle, FiArrowLeft, FiArrowRight, FiCheckCircle, FiChevronUp, FiEye, FiInfo, FiMaximize, FiMinimize, FiRefreshCw, FiX } from 'react-icons/fi';
+import toast from 'react-hot-toast';
+import { FiAlertTriangle, FiArrowLeft, FiArrowRight, FiCheckCircle, FiChevronUp, FiEye, FiInfo, FiMaximize, FiMinimize, FiMonitor, FiRefreshCw, FiX } from 'react-icons/fi';
 import { registerTabSwitch, saveAnswer, submitTest } from '../../../api/studentTests';
-import { Button, ConfirmModal, Spinner } from '../../../components/common';
+import { Button, ConfirmModal, Spinner, Switch } from '../../../components/common';
 import ConnectionBanner from '../../../components/exam/ConnectionBanner';
 import ExamTimer from '../../../components/exam/ExamTimer';
 import FullscreenOverlay from '../../../components/exam/FullscreenOverlay';
@@ -15,6 +16,7 @@ import useFullscreen, { useExitFullscreenOnUnmount } from '../../../hooks/useFul
 import useMediaQuery from '../../../hooks/useMediaQuery';
 import useTabSwitchTracker from '../../../hooks/useTabSwitchTracker';
 import { clearAttempt, loadFlags, loadPending, saveFlags } from '../../../utils/attemptStore';
+import { loadSoundPref, playBeeps, primeAudio, saveSoundPref } from '../../../utils/examSound';
 import { errorWithHint, parseApiError } from '../../../utils/extractApiError';
 import QuestionView from './QuestionView';
 import './Take.css';
@@ -37,9 +39,14 @@ function initialIndex(questions, saved, attemptId, resumed) {
 /**
  * Test yechish seansi (start javobi tayyor bo'lgandan keyin). Mas'uliyatlar:
  *  - javoblar (useAutosave: navbat, retry, mahalliy nusxa), taymer + avto-topshirish, tab almashtirish hisobi,
- *  - topshirish (bir marta, double-submit himoyasi, tarmoq xatosida qayta urinish), chiqishdan himoya.
+ *  - topshirish (bir marta, double-submit himoyasi, tarmoq xatosida qayta urinish), chiqishdan himoya,
+ *  - qurilma nazorati (Bosqich 10b): urinish boshqa qurilmaga ko'chirilsa (409 attempt_taken_over) bu qurilmada hamma narsa
+ *    to'xtaydi (autosave, avto-topshirish, tab hisobi; qayta urinish YO'Q) va butun ekranni bloklovchi panel chiqadi.
+ *    "Shu qurilmada davom etish" `onReclaim` (start qayta chaqiriladi) — server holati ustun: javoblar `saved_answers` dan,
+ *    taymer server vaqtidan tiklanadi; bu qurilmadagi saqlanmagan mahalliy nusxa tashlanadi (boshqa qurilma o'zgartirgan bo'lishi
+ *    mumkin, ustidan yozib yubormaslik uchun). Panel ochiq turganda mahalliy nusxa saqlanib qoladi.
  */
-export default function ExamSession({ testId, session }) {
+export default function ExamSession({ testId, session, onReclaim }) {
   const { data, serverOffsetMs } = session;
   const { attempt, test, questions, saved_answers: savedAnswers } = data;
   const attemptId = attempt.id;
@@ -62,6 +69,8 @@ export default function ExamSession({ testId, session }) {
   const [fatalMessage, setFatalMessage] = useState('');
   const [fsLeft, setFsLeft] = useState(false);
   const [fsDenied, setFsDenied] = useState(false);
+  const [soundOn, setSoundOn] = useState(loadSoundPref);
+  const [takenOver, setTakenOver] = useState(null); // { message } — urinish boshqa qurilmaga ko'chirilgan
 
   const doneRef = useRef(false);
   const leavingRef = useRef(false);
@@ -74,6 +83,7 @@ export default function ExamSession({ testId, session }) {
   const shownIndex = useRef(index);
   const sheetToggleRef = useRef(null);
   const fatalRef = useRef(null);
+  const takenOverRef = useRef(false);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -81,6 +91,11 @@ export default function ExamSession({ testId, session }) {
       aliveRef.current = false;
     };
   }, []);
+
+  // Boshqa qurilmadan ko'chirilgani start javobida aytilgan bo'lsa — kichik ma'lumot (bir id: takror toast yaratmaydi).
+  useEffect(() => {
+    if (attempt.device_taken_over) toast("Test boshqa qurilmadan ko'chirildi — endi shu qurilmada davom etasiz.", { id: `device-takeover-${attemptId}` });
+  }, [attempt.device_taken_over, attemptId]);
 
   // ---- tugatish (bir marta)
   const finish = useCallback(
@@ -94,6 +109,16 @@ export default function ExamSession({ testId, session }) {
     },
     [navigate, testId, attemptId],
   );
+
+  // Urinish boshqa qurilmaga ko'chirilgan: to'xtatamiz (autosave dvigateli yopiladi — qayta urinish yo'q), panel ochiladi.
+  const markTakenOver = useCallback((message) => {
+    if (doneRef.current || takenOverRef.current) return;
+    takenOverRef.current = true;
+    api.current?.close();
+    setConfirmOpen(false);
+    setSheetOpen(false);
+    setTakenOver({ message: message || 'Bu test boshqa qurilmada davom ettirilmoqda.' });
+  }, []);
 
   // Bitta urinish: avval kutayotgan javoblar yuboriladi (flush), keyin submit (tana — xavfsizlik to'ri). Parallel chaqiruvlar
   // BITTA promise'ni bo'lishadi (qo'lda "Yakunlash" + taymer tugashi bir vaqtga tushsa ham bitta so'rov).
@@ -115,6 +140,10 @@ export default function ExamSession({ testId, session }) {
           finish(null, TEST_ENDED_NOTICE);
           return;
         }
+        if (parsed.code === 'attempt_taken_over') {
+          markTakenOver(parsed.message); // xato EMAS: oqim to'xtaydi (chaqiruvchilar qayta urinmaydi)
+          return;
+        }
         if (parsed.status === 400) bodylessRef.current = true; // tana rad etilsa (kutilmagan), keyingi urinish tanasiz
         throw err;
       }
@@ -125,17 +154,17 @@ export default function ExamSession({ testId, session }) {
     };
     promise.then(clear, clear);
     return promise;
-  }, [testId, finish]);
+  }, [testId, finish, markTakenOver]);
 
   // ---- vaqt tugashi: kiritish bloklanadi, topshirish muvaffaqiyatli bo'lguncha qayta uriniladi (backoff)
   const startExpiry = useCallback(async () => {
-    if (expiryRef.current || doneRef.current) return;
+    if (expiryRef.current || doneRef.current || takenOverRef.current) return;
     expiryRef.current = true;
     setPhase('expired');
     setConfirmOpen(false);
     setSheetOpen(false);
     let delay = 1500;
-    while (aliveRef.current && !doneRef.current) {
+    while (aliveRef.current && !doneRef.current && !takenOverRef.current) {
       try {
         setSubmitError('');
         await runSubmit();
@@ -154,9 +183,10 @@ export default function ExamSession({ testId, session }) {
       if (fatal.code === 'time_expired') startExpiry();
       else if (fatal.code === 'already_submitted') finish(null);
       else if (fatal.code === 'test_not_active') finish(null, TEST_ENDED_NOTICE);
+      else if (fatal.code === 'attempt_taken_over') markTakenOver(fatal.message);
       else setFatalMessage(fatal.message);
     },
-    [startExpiry, finish],
+    [startExpiry, finish, markTakenOver],
   );
 
   // ---- javoblar
@@ -186,11 +216,26 @@ export default function ExamSession({ testId, session }) {
     fs.request().then((ok) => setFsDenied(!ok));
   };
 
+  // ---- ovozli vaqt ogohlantirishi (ixtiyoriy; default o'chiq). AudioContext toggle bosilishi (foydalanuvchi harakati) ichida tayyorlanadi.
+  const soundRef = useRef(soundOn);
+  useEffect(() => {
+    soundRef.current = soundOn;
+  }, [soundOn]);
+  const toggleSound = (on) => {
+    setSoundOn(on);
+    saveSoundPref(on);
+    if (on && primeAudio()) playBeeps(1); // yoqilganini eshittiramiz
+  };
+  const onTimerThreshold = useCallback((seconds) => {
+    if (!soundRef.current || doneRef.current || takenOverRef.current) return;
+    playBeeps(seconds <= 60 ? 3 : 2);
+  }, []);
+
   // ---- tab almashtirish
-  const trackingActive = phase === 'active' && !finished;
+  const trackingActive = phase === 'active' && !finished && !takenOver;
   const onSwitch = useCallback(() => {
     // Topshirish / chiqishni tasdiqlash natijasidagi to'liq ekrandan chiqish (o'zimiz chiqaramiz) hisoblanmaydi.
-    if (doneRef.current || leavingRef.current) return;
+    if (doneRef.current || leavingRef.current || takenOverRef.current) return;
     setTabSwitches((n) => n + 1);
     registerTabSwitch(testId).then(
       (res) => setTabSwitches((n) => Math.max(n, Number(res?.tab_switches) || 0)),
@@ -204,7 +249,7 @@ export default function ExamSession({ testId, session }) {
   useTabSwitchTracker({ active: trackingActive, onSwitch, fullscreen: fsEnforced });
 
   // ---- chiqishdan himoya
-  const guard = useExitGuard({ active: !finished, navigate });
+  const guard = useExitGuard({ active: !finished && !takenOver, navigate });
 
   // ---- savollar
   const total = questions.length;
@@ -212,8 +257,8 @@ export default function ExamSession({ testId, session }) {
   const selectedOf = (q) => answers[q.id] || [];
   const answeredCount = questions.reduce((n, q) => n + (selectedOf(q).length > 0 ? 1 : 0), 0);
   const unanswered = total - answeredCount;
-  const locked = phase !== 'active' || manualBusy || finished;
-  const fsMissing = fsEnforced && !fs.active && phase === 'active' && !finished;
+  const locked = phase !== 'active' || manualBusy || finished || Boolean(takenOver);
+  const fsMissing = fsEnforced && !fs.active && phase === 'active' && !finished && !takenOver;
   const flaggedCount = flags.size;
 
   const goTo = useCallback(
@@ -363,7 +408,7 @@ export default function ExamSession({ testId, session }) {
             <span className="take__unanswered">Javobsiz: {unanswered} ta</span>
           </p>
         </div>
-        <ExamTimer expiresAt={attempt.expires_at} serverOffsetMs={serverOffsetMs} onExpire={startExpiry} />
+        <ExamTimer expiresAt={attempt.expires_at} serverOffsetMs={serverOffsetMs} onExpire={startExpiry} onThreshold={onTimerThreshold} />
         {fs.supported && !requireFs && (
           <Button
             variant="ghost"
@@ -435,6 +480,15 @@ export default function ExamSession({ testId, session }) {
               </div>
             )
           )}
+
+          <div className="take__sound">
+            <Switch
+              label="Vaqt ogohlantirishi (ovoz)"
+              hint={soundOn ? 'Qolgan 5 daqiqa va 1 daqiqada qisqa signal chiqadi (ekranda matnli ogohlantirish ham bor).' : "Qolgan 5 va 1 daqiqada qisqa signal. Ekranda matnli ogohlantirish doim ko'rsatiladi."}
+              checked={soundOn}
+              onChange={toggleSound}
+            />
+          </div>
 
           <QuestionView
             ref={headingRef}
@@ -509,9 +563,74 @@ export default function ExamSession({ testId, session }) {
 
       {fsMissing && <FullscreenOverlay left={fsLeft} switches={tabSwitches} denied={fsDenied} onEnter={enterFullscreen} />}
 
-      {phase === 'expired' && !finished && (
+      {takenOver && !finished && (
+        <TakenOverOverlay
+          message={takenOver.message}
+          onReclaim={onReclaim}
+          onHome={() => {
+            leavingRef.current = true; // chiqishdagi to'liq ekrandan chiqish hisoblanmasin
+            navigate('/student', { replace: true });
+          }}
+        />
+      )}
+
+      {phase === 'expired' && !finished && !takenOver && (
         <ExpiredOverlay error={submitError} onRetry={retrySubmitNow} unsaved={autosave.unsaved} />
       )}
+    </div>
+  );
+}
+
+function TakenOverOverlay({ message, onReclaim, onHome }) {
+  const ref = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
+  useEffect(() => {
+    const root = document.querySelector('.take__bar')?.parentElement;
+    const nodes = root ? [...root.children].filter((n) => !n.classList.contains('take__lock')) : [];
+    nodes.forEach((n) => n.setAttribute('inert', ''));
+    return () => nodes.forEach((n) => n.removeAttribute('inert'));
+  }, []);
+  const reclaim = async () => {
+    if (busy || !onReclaim) return;
+    setBusy(true);
+    setError('');
+    try {
+      await onReclaim(); // muvaffaqiyatda sessiya qayta quriladi (bu komponent yo'qoladi)
+    } catch (err) {
+      setError(errorWithHint(err));
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="take__lock" role="alertdialog" aria-modal="true" aria-labelledby="takeover-title" aria-describedby="takeover-desc" tabIndex={-1} ref={ref}>
+      <div className="take__lock-card">
+        <span className="take__lock-icon" aria-hidden="true">
+          <FiMonitor />
+        </span>
+        <h2 id="takeover-title">Test boshqa qurilmada davom etmoqda</h2>
+        <p id="takeover-desc">{message}</p>
+        <p>
+          Bu qurilmada javoblar saqlanmaydi va test topshirilmaydi. Shu yerda davom etsangiz, boshqa qurilma bloklanadi; javoblaringiz serverdan tiklanadi,
+          vaqt server soati bo&apos;yicha davom etadi.
+        </p>
+        {error && (
+          <p className="take__lock-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="take__lock-actions">
+          <Button variant="primary" onClick={reclaim} loading={busy} icon={<FiRefreshCw aria-hidden="true" />}>
+            Shu qurilmada davom etish
+          </Button>
+          <Button variant="secondary" onClick={onHome} disabled={busy}>
+            Bosh sahifaga
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

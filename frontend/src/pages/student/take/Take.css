@@ -275,6 +275,16 @@
   font-weight: 600;
 }
 
+.take__sound {
+  margin: 0 0 12px;
+}
+.take__lock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
 .take__lock-icon {
   display: inline-flex;
   font-size: 2rem;

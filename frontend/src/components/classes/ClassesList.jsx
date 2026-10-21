@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiEdit2, FiExternalLink, FiPlus, FiTrash2, FiUsers } from 'react-icons/fi';
+import { FiEdit2, FiExternalLink, FiPlus, FiTrash2, FiUpload, FiUsers } from 'react-icons/fi';
 import { deleteClass, listClasses } from '../../api/classes';
 import { listUsers } from '../../api/users';
 import { Button, ConfirmModal, DataTable, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select } from '../common';
@@ -10,6 +10,7 @@ import useDocumentTitle from '../../hooks/useDocumentTitle';
 import useUrlFilters from '../../hooks/useUrlFilters';
 import { errorWithHint } from '../../utils/extractApiError';
 import { formatDate } from '../../utils/formatDate';
+import BulkStudentsModal from '../users/BulkStudentsModal';
 import ClassFormModal from './ClassFormModal';
 import '../../pages/admin/Admin.css';
 import './Classes.css';
@@ -29,6 +30,7 @@ export default function ClassesList({ mode }) {
   const [filters, update] = useUrlFilters(DEFAULT_FILTERS);
   const [formFor, setFormFor] = useState(undefined); // undefined = yopiq, null = yangi, obyekt = tahrirlash
   const [deleting, setDeleting] = useState(null);
+  const [importing, setImporting] = useState(false); // fayldan ommaviy yaratish (faqat teacher; admin uchun /admin/users va sinf tafsiloti)
 
   const params = {
     page: filters.page,
@@ -131,9 +133,14 @@ export default function ClassesList({ mode }) {
         }
         actions={
           !isAdmin && (
-            <Button icon={<FiPlus aria-hidden="true" />} onClick={() => setFormFor(null)}>
-              Yangi sinf
-            </Button>
+            <div className="class-section__actions">
+              <Button variant="secondary" icon={<FiUpload aria-hidden="true" />} onClick={() => setImporting(true)}>
+                O&apos;quvchilarni fayldan yaratish
+              </Button>
+              <Button icon={<FiPlus aria-hidden="true" />} onClick={() => setFormFor(null)}>
+                Yangi sinf
+              </Button>
+            </div>
           )
         }
       />
@@ -186,6 +193,7 @@ export default function ClassesList({ mode }) {
       )}
 
       {formFor !== undefined && <ClassFormModal key={formFor?.id ?? 'new'} schoolClass={formFor} onClose={() => setFormFor(undefined)} onSaved={onSaved} />}
+      {importing && <BulkStudentsModal onClose={() => setImporting(false)} onDone={reload} />}
 
       <ConfirmModal
         open={Boolean(deleting)}

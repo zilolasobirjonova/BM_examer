@@ -49,9 +49,27 @@ export const CODE_HINTS = Object.freeze({
   invalid_token: "Qaytadan kiring.",
   // --- Bosqich 8b: sinflar ---
   class_in_use: "Buni sinf tafsilotidagi \"Tayinlangan testlar\" bo'limidan topib, test sozlamalarida \"Kim yecha oladi\" ni o'zgartiring.",
-  invalid_class: "Filtrni tozalab, qayta urinib ko'ring.",
+  invalid_class: "Sinfni qayta tanlang yoki filtrni tozalab, qayta urinib ko'ring.",
   no_assigned_classes: "\"Kim yecha oladi\" bo'limida kamida bitta sinfni tanlang yoki testni kod bilan hammaga ochiq qiling.",
   test_completed: "Yakunlangan testning kirish sozlamalarini o'zgartirib bo'lmaydi.",
+  // --- Bosqich 10b: qurilma nazorati, tartib ---
+  attempt_taken_over: "Bu urinish boshqa qurilmada davom ettirilmoqda. Bu yerda davom etish uchun tugmani bosing.",
+  invalid_device_id: "Brauzer qurilma belgisi yaroqsiz. Sahifani yangilab, qayta urinib ko'ring.",
+  invalid_order: "Savollar ro'yxati boshqa joyda o'zgargan. Sahifani yangilab, tartibni qaytadan belgilang.",
+  invalid_ordering: "Tartiblash turini o'zgartirib ko'ring.",
+  // --- Bosqich 9b: parolni tiklash, foydalanuvchi yaratish, ommaviy import ---
+  password_change_required: "Davom etish uchun avval vaqtinchalik parolni o'zingizning yangi parolingizga almashtiring.",
+  cannot_reset_self: "O'z parolingizni Profil sahifasidagi \"Parolni o'zgartirish\" bo'limidan almashtiring.",
+  user_inactive: "Avval foydalanuvchini faollashtiring (Tahrirlash orqali), keyin parolni tiklang.",
+  import_errors: "Hech kim yaratilmadi. Quyidagi qatorlarni faylda tuzatib, qayta yuklang.",
+  too_many_rows: "Faylni 100 tadan ko'p bo'lmagan qatorli qismlarga bo'lib, alohida yuklang.",
+  file_too_large: "Fayl hajmi 2 MB dan oshmasligi kerak. Faylni qismlarga bo'ling.",
+  invalid_file_type: "Faqat .xlsx yoki .csv fayl yuklang (shablonni yuklab olishingiz mumkin).",
+  missing_column: "Faylning birinchi qatorida \"full_name\" sarlavhasi bo'lishi kerak (shablonga qarang).",
+  empty_file: "Faylda kamida bitta o'quvchi qatori bo'lishi kerak.",
+  invalid_name_order: "Ism tartibini qaytadan tanlang (Familiya Ism yoki Ism Familiya).",
+  invalid_response: "Natija formatini qaytadan tanlang (Excel fayl yoki ekranda).",
+  forbidden: "Bu amalni bajarish uchun ruxsatingiz yo'q.",
 });
 
 // Login xatosi: backend "Username yoki parol noto'g'ri." deydi; ilovada maydon yorlig'i "Login" — matn BITTA joyda

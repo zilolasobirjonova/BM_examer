@@ -20,3 +20,6 @@ export const createBankQuestion = (bankId, data) => client.post(`/question-banks
 // questionIds berilmasa — bankdagi hammasi. Javob: {added, question_ids}.
 export const addBankToTest = (bankId, { testId, questionIds }) =>
   client.post(`/question-banks/${bankId}/add-to-test/`, { test_id: testId, ...(questionIds ? { question_ids: questionIds } : {}) }).then((r) => r.data);
+
+// Bank savollari tartibi: bankning BARCHA savol id'lari permutatsiyasi (400 invalid_order); draft cheklovi yo'q. Javob {order:[...]}.
+export const reorderBankQuestions = (bankId, order) => client.post(`/question-banks/${bankId}/questions/reorder/`, { order }).then((r) => r.data);

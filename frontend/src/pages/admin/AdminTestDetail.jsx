@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { FiAward, FiCheck, FiHelpCircle } from 'react-icons/fi';
 import { getTest, listTestQuestions } from '../../api/tests';
 import { getTestResults } from '../../api/results';
+import DeviceSwitches from '../../components/results/DeviceSwitches';
 import {
   Badge,
   DataTable,
@@ -152,6 +153,7 @@ function ResultsSection({ testId }) {
     { key: 'correct_answers', header: "To'g'ri", className: 'is-num', render: (r) => `${r.correct_answers} / ${r.total_questions}` },
     { key: 'duration', header: 'Vaqt', sortable: true, className: 'is-num', render: (r) => formatSeconds(r.duration_seconds) },
     { key: 'tab_switches', header: 'Tab almashish', className: 'is-num' },
+    { key: 'device_switches', header: 'Qurilma almashtirish', className: 'is-num', render: (r) => <DeviceSwitches value={r.device_switches} /> },
     { key: 'finished_at', header: 'Tugagan', sortable: true, render: (r) => formatDate(r.finished_at, { withTime: true }) },
   ];
 

@@ -12,6 +12,8 @@ export default function PublicOnlyRoute() {
   if (user) {
     // Noma'lum rol: '/' (HomeRedirect) tushuntirish sahifasini ko'rsatadi — /login <-> /login sikli bo'lmaydi.
     if (!isKnownRole(user.role)) return <Navigate to="/" replace />;
+    // Vaqtinchalik parol bilan kirgan foydalanuvchi: avval parolni almashtiradi (from e'tiborsiz).
+    if (user.must_change_password) return <Navigate to="/change-password" replace />;
     // Boshqa rolning paneli (masalan, admin chiqib ketib, student kirdi) bo'lsa from e'tiborsiz qoldiriladi.
     const from = safeInternalPath(location.state?.from);
     const foreignPanel = from && Object.entries(ROLE_HOME).some(([r, p]) => r !== user.role && from.startsWith(p));

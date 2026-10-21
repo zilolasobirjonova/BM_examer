@@ -480,28 +480,28 @@ BM_Exam_project/
 ### 📌 Bosqich 8: Sinflar (guruhlar) va testni tayinlash
 > O'qituvchi sinf yaratadi, o'quvchilarni qo'shadi, testni butun dunyoga (kod bilan) yoki faqat tanlangan sinflarga ochadi.
 
-- [ ] Backend: `SchoolClass` (nom, egasi=o'qituvchi, a'zolar), a'zolik API (qo'shish/olib tashlash, ommaviy), admin hammasini ko'radi
-- [ ] Testga `assigned_classes`: tayinlanmagan test — oldingidek kod bilan hammaga; tayinlangan test — faqat shu sinflar o'quvchilariga (by-code/start/ro'yxat)
-- [ ] Bildirishnoma `test_assigned` (test faollashganda yoki sinf keyin qo'shilganda)
-- [ ] Natijalarni sinf bo'yicha filtrlash va sinf o'rtachasi (o'qituvchi natijalar va statistika)
-- [ ] Frontend: o'qituvchi "Sinflar" sahifalari, test formasida "Kimlar yecha oladi", natijalarda sinf filtri; o'quvchida "Mening sinflarim" va sinf testi belgisi
+- [x] Backend: `SchoolClass` (nom, egasi=o'qituvchi, a'zolar), a'zolik API (qo'shish/olib tashlash, ommaviy), admin hammasini ko'radi
+- [x] Testga `assigned_classes`: tayinlanmagan test — oldingidek kod bilan hammaga; tayinlangan test — faqat shu sinflar o'quvchilariga (by-code/start/ro'yxat)
+- [x] Bildirishnoma `test_assigned` (test faollashganda yoki sinf keyin qo'shilganda)
+- [x] Natijalarni sinf bo'yicha filtrlash va sinf o'rtachasi (o'qituvchi natijalar va statistika)
+- [x] Frontend: o'qituvchi "Sinflar" sahifalari, test formasida "Kimlar yecha oladi", natijalarda sinf filtri; o'quvchida "Mening sinflarim" va sinf testi belgisi
 
 ### 📌 Bosqich 9: Foydalanuvchilarni boshqarish: parol tiklash va ommaviy qo'shish
-- [ ] Parolni tiklash: admin (va o'z sinfi o'quvchisi uchun o'qituvchi) bir martalik **vaqtinchalik parol** beradi; foydalanuvchi birinchi kirishda yangi parol qo'yishga majbur (`must_change_password`, server tomonida ham majburlanadi)
-- [ ] O'quvchilarni Excel/CSV dan ommaviy yaratish (F.I.Sh. -> login + vaqtinchalik parol avtomatik, ixtiyoriy sinfga qo'shish), natijani bir martalik yuklab olinadigan fayl (login/parollar) sifatida berish
-- [ ] Frontend: admin/o'qituvchi uchun "Parolni tiklash" va "O'quvchilarni import qilish"; majburiy parol almashtirish sahifasi
+- [x] Parolni tiklash: admin (va o'z sinfi o'quvchisi uchun o'qituvchi) bir martalik **vaqtinchalik parol** beradi; foydalanuvchi birinchi kirishda yangi parol qo'yishga majbur (`must_change_password`, server tomonida ham majburlanadi)
+- [x] O'quvchilarni Excel/CSV dan ommaviy yaratish (F.I.Sh. -> login + vaqtinchalik parol avtomatik, ixtiyoriy sinfga qo'shish), natijani bir martalik yuklab olinadigan fayl (login/parollar) sifatida berish
+- [x] Frontend: admin/o'qituvchi uchun "Parolni tiklash" va "O'quvchilarni import qilish"; majburiy parol almashtirish sahifasi
 
 ### 📌 Bosqich 10: Imtihon himoyasi, tahlil va o'qituvchi qulayliklari
-- [ ] Bitta urinish — bitta qurilma: boshqa qurilmadan davom ettirilsa eskisi bloklanadi (aniq xabar bilan)
-- [ ] Natijalar tahlili: eng qiyin savollar (xato foizi), savollar bo'yicha statistika, sinflarni taqqoslash
-- [ ] Savollar tartibini o'zgartirish (yuqoriga/pastga), savolni va testni nusxalash
-- [ ] Yangi o'qituvchi uchun qadamma-qadam ko'rsatma (onboarding checklist)
-- [ ] Vaqt tugashiga yaqin ovozli ogohlantirish (ixtiyoriy, o'chirib qo'yiladi)
+- [x] Bitta urinish — bitta qurilma: boshqa qurilmadan davom ettirilsa eskisi bloklanadi (aniq xabar bilan)
+- [x] Natijalar tahlili: eng qiyin savollar (xato foizi), savollar bo'yicha statistika, sinflarni taqqoslash
+- [x] Savollar tartibini o'zgartirish (yuqoriga/pastga), savolni va testni nusxalash
+- [x] Yangi o'qituvchi uchun qadamma-qadam ko'rsatma (onboarding checklist)
+- [x] Vaqt tugashiga yaqin ovozli ogohlantirish (ixtiyoriy, o'chirib qo'yiladi)
 
 ### 📌 Bosqich 11: Ishonchlilik, deploy tayyorligi va ko'rinish
-- [ ] PostgreSQL qo'llab-quvvatlash (`DATABASE_URL` muhit o'zgaruvchisi; SQLite default qoladi), docker-compose/nginx namunalari
-- [ ] Zaxira nusxa: `manage.py backup_db` (SQLite va PostgreSQL), cron hujjati; yetim (orphan) fayllarni tozalash buyrug'i
-- [ ] Xatolarni kuzatish: ixtiyoriy Sentry integratsiyasi (faqat DSN berilsa ishlaydi)
+- [x] PostgreSQL qo'llab-quvvatlash (`DATABASE_URL` muhit o'zgaruvchisi; SQLite default qoladi), docker-compose/nginx namunalari
+- [x] Zaxira nusxa: `manage.py backup_db` (SQLite va PostgreSQL), cron hujjati; yetim (orphan) fayllarni tozalash buyrug'i
+- [x] Xatolarni kuzatish: ixtiyoriy Sentry integratsiyasi (faqat DSN berilsa ishlaydi)
 - [ ] Mavzu: **Avto** (tizim sozlamasi) + Yorug'/Qorong'i uch holatli almashtirgich
 - [ ] Brend: logotip va sayt nomini oson almashtirish (`VITE_APP_NAME`, `public/logo.svg`), README'da ko'rsatma
 - [ ] Kichik qoldiqlar: bildirishnoma ro'yxatida `unread_count`, eksportda savol rasmlari

@@ -176,3 +176,23 @@ describe('TakeTest: eskirgan urinish', () => {
     expect(v, formatViolations(v)).toEqual([]);
   });
 });
+
+describe('TakeTest: boshqa qurilmadan qaytarib olish (Bosqich 10b)', () => {
+  it('attempt_taken_over -> "Shu qurilmada davom etish" start ni qayta chaqiradi; javoblar serverdan tiklanadi, mahalliy nusxa tashlanadi', async () => {
+    const d = data();
+    putHandoff(5, buildSession(d));
+    setActiveAttempt(5, { attemptId: 77, expiresAtClientMs: Date.now() + 1000000 });
+    api.saveAnswer.mockRejectedValue(apiError(409, { detail: 'Boshqa qurilmada.', code: 'attempt_taken_over' }));
+    const user = userEvent.setup();
+    renderTake();
+    await user.click(await screen.findByRole('radio', { name: 'A' }));
+    await screen.findByRole('alertdialog');
+    expect(api.saveAnswer).toHaveBeenCalledTimes(1);
+    api.startTest.mockResolvedValue({ ...data({ resumed: true }), attempt: { ...data({ resumed: true }).attempt, device_taken_over: true, device_switches: 2 }, saved_answers: { 1: [12] } });
+    await user.click(screen.getByRole('button', { name: 'Shu qurilmada davom etish' }));
+    await waitFor(() => expect(api.startTest).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(screen.getByRole('radio', { name: 'B' })).toBeChecked(); // server holati ustun
+    expect(screen.getByRole('radio', { name: 'A' })).not.toBeChecked();
+  });
+});

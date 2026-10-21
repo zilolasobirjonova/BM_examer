@@ -1,5 +1,6 @@
 import axios from 'axios';
 import tokenStorage from './tokenStorage';
+import { getDeviceId } from '../utils/deviceId';
 
 // Prod build'da VITE_API_URL majburiy (fail-fast): berilmasa build 127.0.0.1 ga murojaat qiladigan
 // ilovani jimgina yetkazib qo'ymasin. Dev/test'da default qoladi.
@@ -30,6 +31,15 @@ export const refreshClient = axios.create({
 let authFailureHandler = null;
 export function setAuthFailureHandler(fn) {
   authFailureHandler = fn;
+}
+
+// Majburiy parol almashtirish (Bosqich 9b): backend must_change_password=true foydalanuvchiga ruxsat etilmagan HAR BIR
+// endpointda 403 {code:'password_change_required'} beradi. AuthContext shu handler orqali bayroqni o'rnatadi ->
+// ProtectedRoute /change-password ga yo'naltiradi. Bu 401 EMAS: refresh/logout tsikli bo'lmaydi.
+export const PASSWORD_CHANGE_CODE = 'password_change_required';
+let passwordChangeHandler = null;
+export function setPasswordChangeHandler(fn) {
+  passwordChangeHandler = fn;
 }
 
 // Tablararo mutex: bir nechta tab bir vaqtda refresh qilmasin (backend ROTATE+BLACKLIST: bir xil
@@ -104,6 +114,8 @@ client.interceptors.request.use((config) => {
     const token = tokenStorage.getAccess();
     if (token) config.headers.Authorization = `Bearer ${token}`;
   }
+  // Bitta urinish — bitta qurilma (Bosqich 10b): har so'rovda doimiy tasodifiy qurilma ID'si.
+  config.headers['X-Device-Id'] = getDeviceId();
   return config;
 });
 
@@ -112,6 +124,12 @@ client.interceptors.response.use(
   async (error) => {
     const original = error.config;
     const status = error.response?.status;
+
+    if (status === 403 && error.response?.data?.code === PASSWORD_CHANGE_CODE) {
+      passwordChangeHandler?.(); // idempotent: bayroq allaqachon true bo'lsa holat o'zgarmaydi (toast/qayta render yo'q)
+      error.passwordChangeRequired = true;
+      return Promise.reject(error);
+    }
 
     // Faqat autentifikatsiyalangan so'rovdagi 401 va faqat bir marta urinish.
     if (status !== 401 || !original || original.skipAuth || original._retry) {

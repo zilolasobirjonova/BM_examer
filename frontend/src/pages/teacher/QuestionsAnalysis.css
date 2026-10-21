@@ -1,0 +1,62 @@
+/* ===== Bosqich 10b: Savollar tahlili ===== */
+.qa-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-width: 180px;
+  max-width: 420px;
+  overflow-wrap: anywhere;
+}
+.qa-more {
+  display: flex;
+  justify-content: center;
+  margin: -4px 0 8px;
+}
+.erate {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 90px;
+}
+.erate__text {
+  font-weight: 700;
+  color: var(--text);
+}
+.erate__track {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.erate__fill {
+  display: block;
+  height: 100%;
+  background: var(--chart-2);
+}
+.erate--hard .erate__fill {
+  background: var(--chart-5);
+}
+.erate--medium .erate__fill {
+  background: var(--chart-4);
+}
+.erate--easy .erate__fill {
+  background: var(--chart-3);
+}
+.wchoices summary {
+  cursor: pointer;
+  color: var(--primary-text);
+  font-weight: 600;
+}
+.wchoices__list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.wchoices__text {
+  overflow-wrap: anywhere;
+}

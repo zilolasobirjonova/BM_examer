@@ -1,4 +1,4 @@
-import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import usePrefersReducedMotion from '../../hooks/usePrefersReducedMotion';
 import ChartCard from './ChartCard';
 import { AXIS_TICK, TOOLTIP_STYLE, truncate } from './chartTheme';
@@ -9,6 +9,7 @@ import { AXIS_TICK, TOOLTIP_STYLE, truncate } from './chartTheme';
  *
  * data: [{ name, value, ...extra }], valueLabel — jadval ustuni nomi ("Urinishlar", "O'rtacha, %").
  * max — qiymat o'qining yuqori chegarasi (masalan foiz uchun 100).
+ * data[i].fill — shu ustun uchun alohida rang (masalan qiyinlik darajasi); ma'no baribir qiymat yozuvi va jadvalda matn bilan beriladi.
  */
 export default function BarChartCard({
   title,
@@ -68,6 +69,7 @@ export default function BarChartCard({
             )}
             <Tooltip {...TOOLTIP_STYLE} formatter={(value) => [fmt(value), valueLabel]} />
             <Bar dataKey="value" fill={color} radius={horizontal ? [0, 6, 6, 0] : [6, 6, 0, 0]} maxBarSize={44} isAnimationActive={!reduced}>
+              {data.map((d, i) => (d.fill ? <Cell key={d.id ?? `${d.name}-${i}`} fill={d.fill} /> : null))}
               <LabelList dataKey="value" position={horizontal ? 'right' : 'top'} formatter={fmt} fill="var(--text)" fontSize={12} fontWeight={600} />
             </Bar>
           </BarChart>

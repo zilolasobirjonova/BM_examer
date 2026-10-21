@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom';
 import { FiActivity, FiBarChart2, FiCheckCircle, FiClipboard, FiEdit3, FiList, FiPercent, FiPlayCircle, FiPlus, FiUsers, FiLayers } from 'react-icons/fi';
 import { getResultsStats } from '../../api/results';
+import { listClasses } from '../../api/classes';
 import { listTests } from '../../api/tests';
 import { BarChartCard, DonutChart } from '../../components/charts';
 import { Badge, CopyButton, DataTable, EmptyState, ErrorState, PageHeader, Skeleton, StatCard } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
 import useAuth from '../../hooks/useAuth';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
+import OnboardingChecklist from './OnboardingChecklist';
 import { STATUS_LABELS, STATUS_VARIANTS, formatPercent, fullName, label } from '../../utils/labels';
 import '../admin/Admin.css';
 import './Teacher.css';
@@ -19,46 +21,6 @@ function ChartSkeleton() {
       <Skeleton width={160} height={18} />
       <Skeleton height={190} style={{ marginTop: 16 }} radius="12px" />
     </div>
-  );
-}
-
-const STEPS = [
-  { n: 1, title: 'Test yarating', text: 'Nom, fan, davomiylik va sozlamalarni kiriting — test kodi avtomatik beriladi.' },
-  { n: 2, title: "Savollar qo'shing", text: "Qo'lda yozing, Excel'dan import qiling yoki savol bankidan oling." },
-  { n: 3, title: 'Faollashtiring va kodni ulashing', text: "O'quvchilar kod bilan testga kiradi, natijalar shu yerda ko'rinadi. Xohlasangiz, avval Sinflar bo'limida guruh yarating va testni faqat shu sinflarga oching." },
-];
-
-function Onboarding() {
-  return (
-    <section className="card card--accent onboard" aria-labelledby="onboard-title">
-      <h2 id="onboard-title" className="onboard__title">
-        Boshlaymiz: birinchi testingizni yarating
-      </h2>
-      <p className="onboard__lead">Hozircha testlaringiz yo&apos;q. Uch qadamda o&apos;quvchilarga test o&apos;tkazing.</p>
-      <ol className="onboard__steps">
-        {STEPS.map((s) => (
-          <li key={s.n} className="onboard__step">
-            <span className="onboard__num" aria-hidden="true">
-              {s.n}
-            </span>
-            <div>
-              <strong>{s.title}</strong>
-              <p>{s.text}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <div className="onboard__actions">
-        <Link to="/teacher/tests/new" className="btn btn--primary btn--lg">
-          <FiPlus aria-hidden="true" />
-          <span className="btn__label">Birinchi testni yaratish</span>
-        </Link>
-        <Link to="/teacher/banks" className="btn btn--secondary btn--lg">
-          <FiList aria-hidden="true" />
-          <span className="btn__label">Savol bankini ochish</span>
-        </Link>
-      </div>
-    </section>
   );
 }
 
@@ -242,7 +204,10 @@ export default function TeacherDashboard() {
   const { user } = useAuth();
   const stats = useAsync((signal) => getResultsStats({ signal }), 'teacher-stats');
   const recent = useAsync((signal) => listTests({ page_size: 5, ordering: '-created_at' }, { signal }), 'teacher-recent');
+  // Boshlash ro'yxati uchun faqat sinflar ro'yxati qo'shimcha so'raladi (xato bo'lsa — sinflar yo'q deb hisoblanadi).
+  const classes = useAsync((signal) => listClasses({ page_size: 200 }, { signal }), 'teacher-onboard-classes');
   const empty = Boolean(stats.data) && stats.data.tests?.total === 0;
+  const checklistReady = Boolean(stats.data) && !classes.loading;
 
   return (
     <div className="admin-page">
@@ -270,9 +235,8 @@ export default function TeacherDashboard() {
           </div>
         }
       />
-      {empty ? (
-        <Onboarding />
-      ) : (
+      {checklistReady && <OnboardingChecklist userId={user?.id} classes={classes.data} tests={stats.data.tests} fresh={empty} />}
+      {empty ? null : (
         <>
           <StatsSection stats={stats} />
           <RecentTests recent={recent} />

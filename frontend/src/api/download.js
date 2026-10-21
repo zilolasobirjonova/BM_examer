@@ -30,7 +30,7 @@ export function filenameFromDisposition(header) {
   return safe || null;
 }
 
-function saveBlob(blob, filename) {
+export function saveBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -45,7 +45,7 @@ function saveBlob(blob, filename) {
 }
 
 // responseType:'blob' bilan xato javobi ham Blob bo'ladi — JSON'ga qaytaramiz (parseApiError tushunishi uchun).
-async function normalizeBlobError(err) {
+export async function normalizeBlobError(err) {
   const data = err?.response?.data;
   if (typeof Blob !== 'undefined' && data instanceof Blob) {
     try {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as authApi from '../api/auth';
-import { setAuthFailureHandler } from '../api/client';
+import { setAuthFailureHandler, setPasswordChangeHandler } from '../api/client';
 import tokenStorage from '../api/tokenStorage';
 import { AuthContext, BOOT_ERROR_MESSAGE, BOOT_RETRY_DELAYS } from './auth-context';
 
@@ -88,6 +88,13 @@ export function AuthProvider({ children }) {
     return () => setAuthFailureHandler(null);
   }, []);
 
+  // Backend 403 password_change_required bersa (interceptor): bayroqni o'rnatamiz -> ProtectedRoute /change-password ga yo'naltiradi.
+  // Allaqachon true bo'lsa (yoki user yo'q) holat O'ZGARMAYDI: ortiqcha render/toast yo'q.
+  useEffect(() => {
+    setPasswordChangeHandler(() => setUser((u) => (u && !u.must_change_password ? { ...u, must_change_password: true } : u)));
+    return () => setPasswordChangeHandler(null);
+  }, []);
+
   // Boshqa tab tokenlarni o'zgartirsa (login / logout / refresh rotation / boshqa akkaunt / storage.clear()):
   // xotira zaxirasini yangilaymiz va foydalanuvchini qayta yuklaymiz. Token yo'q bo'lsa — chiqamiz.
   useEffect(() => {
@@ -144,6 +151,12 @@ export function AuthProvider({ children }) {
     return profile;
   }, []);
 
+  // Parol muvaffaqiyatli almashtirilgach (tokenlar changePassword() da saqlangan) bayroq tushiriladi.
+  const clearPasswordChangeRequired = useCallback(() => {
+    reqRef.current += 1; // yo'ldagi eski profil so'rovi (bayroq=true) yangi holatni bosmasin
+    setUser((u) => (u && u.must_change_password ? { ...u, must_change_password: false } : u));
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
@@ -156,8 +169,10 @@ export function AuthProvider({ children }) {
       logout,
       refreshUser,
       setUser,
+      mustChangePassword: Boolean(user?.must_change_password),
+      clearPasswordChangeRequired,
     }),
-    [user, loading, bootError, retryBoot, login, register, logout, refreshUser],
+    [user, loading, bootError, retryBoot, login, register, logout, refreshUser, clearPasswordChangeRequired],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

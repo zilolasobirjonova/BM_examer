@@ -2,6 +2,8 @@ import { memo, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { FiCheck, FiX } from 'react-icons/fi';
 import { getAttemptResult } from '../../api/results';
+import DeviceSwitches from '../../components/results/DeviceSwitches';
+import { DEVICE_SIGNAL_NOTE } from '../../utils/deviceSignal';
 import { Badge, ErrorState, PageHeader, PercentBar, Skeleton, Switch } from '../../components/common';
 import MathRenderer from '../../components/common/MathRenderer';
 import useAsync from '../../hooks/useAsync';
@@ -139,6 +141,13 @@ export default function AttemptDetail() {
         <div>
           <dt>Tab almashtirish</dt>
           <dd>{attempt.tab_switches > 0 ? <Badge variant="warning">{attempt.tab_switches} marta</Badge> : '0'}</dd>
+        </div>
+        <div>
+          <dt>Qurilma almashtirish</dt>
+          <dd>
+            <DeviceSwitches value={attempt.device_switches} />
+            {attempt.device_switches > 0 && <span className="cell-sub">{DEVICE_SIGNAL_NOTE}</span>}
+          </dd>
         </div>
         <div>
           <dt>Tugagan vaqt</dt>

@@ -34,7 +34,7 @@ vi.mock('../../api/questions', () => ({
   exportUrl: (id) => `/questions/export/${id}/`,
 }));
 vi.mock('../../api/download', () => ({ downloadFile: vi.fn() }));
-vi.mock('../../api/results', () => ({ getTestResults: vi.fn(), resultsExportUrl: (id) => `/results/test/${id}/export/` }));
+vi.mock('../../api/results', () => ({ getTestResults: vi.fn(), getQuestionsStats: vi.fn(() => Promise.resolve({ test: { id: 5 }, attempts: 0, students: 0, questions: [] })), resultsExportUrl: (id) => `/results/test/${id}/export/` }));
 
 const teacher = makeUser('teacher', { id: 7, username: 'tch' });
 const TEST = {
@@ -178,8 +178,9 @@ describe('TeacherTestDetail: holat tugmalari', () => {
     testsApi.getTest.mockResolvedValue({ ...TEST, status: 'completed' });
     renderDetail();
     await screen.findByTestId('test-code');
-    expect(actions().getAllByRole('button')).toHaveLength(1);
+    expect(actions().getAllByRole('button')).toHaveLength(2);
     expect(actions().getByRole('button', { name: "O'chirish" })).toBeInTheDocument();
+    expect(actions().getByRole('button', { name: 'Nusxa yaratish' })).toBeInTheDocument();
   });
 
   it('aktivlashtirish: tasdiq matni (qulflanish), muvaffaqiyat -> toast va test qayta yuklanadi', async () => {
@@ -294,13 +295,13 @@ describe('TeacherTestDetail: tablar', () => {
     const user = userEvent.setup();
     renderDetail();
     await screen.findByTestId('test-code');
-    const questionsTab = screen.getByRole('tab', { name: /Savollar/ });
+    const questionsTab = screen.getByRole('tab', { name: /^Savollar(?! tahlili)/ });
     expect(questionsTab).toHaveAttribute('aria-selected', 'true');
     expect(questionsTab).toHaveTextContent('4');
     await user.click(screen.getByRole('tab', { name: 'Sozlamalar' }));
     expect(screen.getByRole('tabpanel', { name: 'Sozlamalar' })).toBeVisible();
     expect(screen.getByTestId('where')).toHaveTextContent('/teacher/tests/5?tab=settings');
-    await user.click(screen.getByRole('tab', { name: /Savollar/ }));
+    await user.click(screen.getByRole('tab', { name: /^Savollar(?! tahlili)/ }));
     expect(screen.getByTestId('where').textContent).toBe('/teacher/tests/5');
   });
 
@@ -317,7 +318,7 @@ describe('TeacherTestDetail: tablar', () => {
     expect(await screen.findByText('Hali hech kim yechmagan')).toBeInTheDocument();
     expect(resultsApi.getTestResults).toHaveBeenCalled();
     expect(screen.getByTestId('where')).toHaveTextContent('/teacher/tests/5?tab=results');
-    await user.click(screen.getByRole('tab', { name: /Savollar/ }));
+    await user.click(screen.getByRole('tab', { name: /^Savollar(?! tahlili)/ }));
     expect(screen.getByTestId('where').textContent).toBe('/teacher/tests/5');
   });
 
@@ -338,16 +339,18 @@ describe('TeacherTestDetail: tablar', () => {
     unmount();
     renderDetail('/teacher/tests/5?tab=yo-q');
     await screen.findByTestId('test-code');
-    expect(screen.getByRole('tab', { name: /Savollar/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /^Savollar(?! tahlili)/ })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('klaviatura: strelka bilan tab almashadi', async () => {
     const user = userEvent.setup();
     renderDetail();
     await screen.findByTestId('test-code');
-    screen.getByRole('tab', { name: /Savollar/ }).focus();
+    screen.getByRole('tab', { name: /^Savollar(?! tahlili)/ }).focus();
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('tab', { name: 'Natijalar' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Savollar tahlili' })).toHaveFocus();
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('tab', { name: 'Sozlamalar' })).toHaveFocus();
     expect(screen.getByRole('tab', { name: 'Sozlamalar' })).toHaveAttribute('aria-selected', 'true');
@@ -361,7 +364,7 @@ describe('TeacherTestDetail: tablar', () => {
     const title = await screen.findByLabelText(/Test nomi/);
     await user.clear(title);
     await user.type(title, 'Yangi nom');
-    await user.click(screen.getByRole('tab', { name: /Savollar/ }));
+    await user.click(screen.getByRole('tab', { name: /^Savollar(?! tahlili)/ }));
     await user.click(screen.getByRole('tab', { name: 'Sozlamalar' }));
     expect(screen.getByLabelText(/Test nomi/)).toHaveValue('Yangi nom');
     testsApi.getTest.mockResolvedValue({ ...TEST, title: 'Yangi nom' });

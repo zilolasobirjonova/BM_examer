@@ -21,6 +21,7 @@ export default function CopyButton({
   size = 'md',
   iconOnly = false,
   className = '',
+  onCopied,
 }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef(null);
@@ -30,6 +31,7 @@ export default function CopyButton({
   const onClick = async () => {
     const ok = await copyText(text);
     if (ok) {
+      onCopied?.();
       toast.success(successMessage);
       setCopied(true);
       clearTimeout(timer.current);

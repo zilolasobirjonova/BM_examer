@@ -1,0 +1,72 @@
+/* ===== Bosqich 10b: savollar tartibini o'zgartirish ===== */
+.reorder__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.reorder .reorder__title {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.reorder__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.reorder .reorder__hint {
+  margin: 8px 0 12px;
+  color: var(--text-muted);
+}
+.reorder__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--danger);
+  color: var(--danger-text);
+  font-weight: 600;
+}
+.reorder__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reorder__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.reorder__num {
+  min-width: 2.2em;
+  font-weight: 700;
+  color: var(--text);
+}
+.reorder__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.reorder__moves {
+  display: inline-flex;
+  gap: 6px;
+}
+@media (max-width: 560px) {
+  .reorder__item {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .reorder__item .ui-badge {
+    display: none;
+  }
+}

@@ -319,3 +319,9 @@
   border-radius: 12px;
   overflow-wrap: anywhere;
 }
+
+.class-section__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

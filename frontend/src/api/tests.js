@@ -27,3 +27,11 @@ export const completeTest = (id) => client.post(`/tests/${id}/complete/`).then((
 // draft VA active testda ishlaydi; completed -> 409 test_completed. access='classes' da kamida 1 sinf (400, maydon `assigned_classes`).
 // access='code' da class_ids YUBORILMAYDI (eski tayinlashlar uziladi).
 export const assignTest = (id, data) => client.post(`/tests/${id}/assign/`, data).then((r) => r.data);
+
+// --- Tartib va nusxalash (Bosqich 10b)
+// Savollar tartibi: FAQAT draft test (409 test_not_draft). `order` — testning BARCHA savol id'lari to'liq permutatsiyasi
+// (takror/begona/yetishmaydigan id — 400 invalid_order). Atomik; javob {order:[...]}.
+export const reorderTestQuestions = (id, order) => client.post(`/tests/${id}/questions/reorder/`, { order }).then((r) => r.data);
+// Test nusxasi (faqat teacher; admin 403): yangi DRAFT test, yangi kod, access='code', sinflar tayinlanmaydi. title ixtiyoriy
+// (default "<nom> (nusxa)", <= 200). 201 + test. 429 — `duplicate` throttle (30/min).
+export const duplicateTest = (id, data = {}) => client.post(`/tests/${id}/duplicate/`, data).then((r) => r.data);

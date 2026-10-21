@@ -11,7 +11,7 @@ import { apiError, deferred, page, renderPage } from '../../test/renderPage';
 import { axeViolations, formatViolations } from '../../test/axe';
 import { makeUser } from '../../test/renderApp';
 
-vi.mock('../../api/tests', () => ({ listTests: vi.fn(), deleteTest: vi.fn() }));
+vi.mock('../../api/tests', () => ({ listTests: vi.fn(), deleteTest: vi.fn(), duplicateTest: vi.fn() }));
 vi.mock('../../api/subjects', () => ({ listSubjects: vi.fn() }));
 
 const teacher = makeUser('teacher', { id: 7, username: 'tch' });
@@ -265,5 +265,25 @@ describe('TeacherTests: kirish (access) — Bosqich 8', () => {
     await waitFor(() => expect(lastParams().access).toBe('code'));
     await user.selectOptions(select, '');
     await waitFor(() => expect(lastParams().access).toBe(''));
+  });
+});
+
+describe('TeacherTests: nusxa yaratish (Bosqich 10b)', () => {
+  it('"Nusxa" modal ochadi; yuborilgach yangi test sahifasiga o‘tadi', async () => {
+    const user = userEvent.setup();
+    testsApi.duplicateTest.mockResolvedValue({ id: 99, title: 'Algebra (nusxa)', status: 'draft' });
+    renderPage(
+      <Routes>
+        <Route path="/teacher/tests" element={<TeacherTests />} />
+        <Route path="/teacher/tests/:id" element={<p>YANGI NUSXA SAHIFASI</p>} />
+      </Routes>,
+      { route: '/teacher/tests', user: teacher },
+    );
+    await user.click(await screen.findByRole('button', { name: 'Nusxa yaratish: Algebra' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Test nusxasini yaratish' });
+    expect(within(dialog).getByLabelText(/Yangi test nomi/)).toHaveValue('Algebra (nusxa)');
+    await user.click(within(dialog).getByRole('button', { name: 'Nusxa yaratish' }));
+    expect(testsApi.duplicateTest).toHaveBeenCalledWith(1, { title: 'Algebra (nusxa)' });
+    expect(await screen.findByText('YANGI NUSXA SAHIFASI')).toBeInTheDocument();
   });
 });

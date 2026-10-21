@@ -199,3 +199,19 @@ describe('AttemptDetail', () => {
     expect(v, formatViolations(v)).toEqual([]);
   });
 });
+
+describe('AttemptDetail: qurilma almashtirish (Bosqich 10b)', () => {
+  it('device_switches > 0 bo‘lsa belgi va signal izohi; 0 bo‘lsa "0"', async () => {
+    resultsApi.getAttemptResult.mockResolvedValue({ ...ATTEMPT, device_switches: 3 });
+    const { unmount } = renderPage(<AttemptDetail />, { route: '/teacher/tests/5/attempts/9', path: '/teacher/tests/:id/attempts/:attemptId', user: teacher });
+    const term = await screen.findByText('Qurilma almashtirish', { selector: 'dt' });
+    expect(term.nextElementSibling).toHaveTextContent('3 marta');
+    expect(term.nextElementSibling).toHaveTextContent(/signal, qat'iy dalil emas/);
+    unmount();
+    resultsApi.getAttemptResult.mockResolvedValue({ ...ATTEMPT, device_switches: 0 });
+    renderPage(<AttemptDetail />, { route: '/teacher/tests/5/attempts/9', path: '/teacher/tests/:id/attempts/:attemptId', user: teacher });
+    const term0 = await screen.findByText('Qurilma almashtirish', { selector: 'dt' });
+    expect(term0.nextElementSibling).toHaveTextContent('0');
+    expect(term0.nextElementSibling).not.toHaveTextContent('signal');
+  });
+});

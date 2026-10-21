@@ -5,6 +5,7 @@ import { Toaster } from 'react-hot-toast';
 import TeacherDashboard from './TeacherDashboard';
 import * as resultsApi from '../../api/results';
 import * as testsApi from '../../api/tests';
+import * as classesApi from '../../api/classes';
 import * as clipboard from '../../utils/clipboard';
 import { apiError, deferred, page, renderPage } from '../../test/renderPage';
 import { axeViolations, formatViolations } from '../../test/axe';
@@ -12,6 +13,7 @@ import { makeUser } from '../../test/renderApp';
 
 vi.mock('../../api/results', () => ({ getResultsStats: vi.fn() }));
 vi.mock('../../api/tests', () => ({ listTests: vi.fn() }));
+vi.mock('../../api/classes', () => ({ listClasses: vi.fn() }));
 
 const teacher = makeUser('teacher', { id: 7, first_name: 'Zilola', last_name: 'Karimova' });
 const STATS = {
@@ -40,6 +42,8 @@ const renderDash = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
+  classesApi.listClasses.mockResolvedValue(page([]));
   resultsApi.getResultsStats.mockResolvedValue(STATS);
   testsApi.listTests.mockResolvedValue(page([T(1, 'Algebra'), T(2, 'Geometriya', { status: 'draft', attempts_count: 0 })]));
 });
@@ -186,5 +190,31 @@ describe('TeacherDashboard: sinflar (Bosqich 8)', () => {
     await screen.findByText("Sinflar bo'yicha o'rtacha");
     const v = await axeViolations(container);
     expect(v, formatViolations(v)).toEqual([]);
+  });
+});
+
+describe('TeacherDashboard: boshlash ro‘yxati (Bosqich 10b)', () => {
+  it('sinflar yo‘q, faol test yo‘q: karta ustida, KPI ham ko‘rinadi; qadamlar holati ma‘lumotdan', async () => {
+    classesApi.listClasses.mockResolvedValue(page([]));
+    resultsApi.getResultsStats.mockResolvedValue({ ...STATS, tests: { total: 1, draft: 1, active: 0, completed: 0 } });
+    renderDash();
+    expect(await screen.findByRole('progressbar', { name: /boshlash ro'yxati/i })).toHaveAttribute('aria-valuenow', '1'); // faqat "Test yarating"
+    expect(screen.getByText('Jami testlar')).toBeInTheDocument();
+  });
+
+  it('hammasi bajarilsa karta yo‘q', async () => {
+    classesApi.listClasses.mockResolvedValue(page([{ id: 1, name: '9-A', students_count: 5 }]));
+    renderDash();
+    await screen.findByText('Jami testlar');
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('"Yopish" kartani yashiradi; sinflar so‘rovi xato bo‘lsa ham dashboard ishlaydi', async () => {
+    const user = userEvent.setup();
+    classesApi.listClasses.mockRejectedValue(apiError(500, '<html>'));
+    renderDash();
+    await user.click(await screen.findByRole('button', { name: /yopish/i }));
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.getByText('Jami testlar')).toBeInTheDocument();
   });
 });

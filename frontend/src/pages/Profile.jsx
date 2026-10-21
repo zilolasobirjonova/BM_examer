@@ -10,14 +10,12 @@ import { AVATAR_TYPES, validateAvatarFile } from '../utils/avatar';
 import { extractApiError, parseApiError } from '../utils/extractApiError';
 import { formatDate } from '../utils/formatDate';
 import { fullName } from '../utils/labels';
+import { MIN_PASSWORD_LENGTH, PASSWORD_FIELDS, validatePasswordChange } from '../utils/passwordRules';
 import { ROLE_LABELS } from '../utils/roles';
 import './Profile.css';
 
-const MIN_PASSWORD_LENGTH = 8;
-
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PROFILE_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'avatar'];
-const PASSWORD_FIELDS = ['old_password', 'new_password'];
 
 function ProfileForm() {
   const { user, setUser } = useAuth();
@@ -199,12 +197,7 @@ function PasswordForm() {
 
   const submit = async (e) => {
     e.preventDefault();
-    const next = {};
-    if (!values.old) next.old_password = 'Eski parolni kiriting.';
-    if (!values.next) next.new_password = 'Yangi parolni kiriting.';
-    else if (values.next.length < MIN_PASSWORD_LENGTH) next.new_password = `Yangi parol kamida ${MIN_PASSWORD_LENGTH} ta belgidan iborat bo'lishi kerak.`;
-    else if (values.next === values.old) next.new_password = 'Yangi parol eskisidan farq qilishi kerak.';
-    if (!next.new_password && values.confirm !== values.next) next.confirm = 'Parollar mos kelmadi.';
+    const next = validatePasswordChange(values);
     if (Object.keys(next).length) {
       setErrors(next);
       setBanner('');

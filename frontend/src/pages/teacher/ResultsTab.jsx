@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiActivity, FiAlertTriangle, FiAward, FiDownload, FiEyeOff, FiFileText, FiGrid, FiInbox, FiPercent, FiTrendingDown, FiTrendingUp, FiUsers } from 'react-icons/fi';
+import { FiActivity, FiAlertTriangle, FiAward, FiDownload, FiEyeOff, FiFileText, FiGrid, FiInbox, FiMonitor, FiPercent, FiTrendingDown, FiTrendingUp, FiUsers } from 'react-icons/fi';
+import DeviceSwitches from '../../components/results/DeviceSwitches';
+import { DEVICE_SIGNAL_NOTE } from '../../utils/deviceSignal';
 import { downloadFile } from '../../api/download';
 import { listClasses } from '../../api/classes';
 import { getTestResults, resultsExportUrl } from '../../api/results';
@@ -145,6 +147,7 @@ export default function ResultsTab({ test }) {
           '0'
         ),
     },
+    { key: 'device_switches', header: 'Qurilma almashtirish', className: 'is-num', render: (a) => <DeviceSwitches value={a.device_switches} /> },
     { key: 'finished_at', header: 'Tugagan vaqt', sortable: true, render: (a) => formatDate(a.finished_at, { withTime: true }) },
   ];
 
@@ -255,6 +258,9 @@ export default function ResultsTab({ test }) {
               />
               <p className="admin-note">
                 <FiDownload aria-hidden="true" /> Eksport butun reytingni (qidiruvdan qat&apos;i nazar){filters.class ? ' tanlangan sinf filtri bilan' : ''} yuklaydi. Reyting: foiz kamayish, so&apos;ng tezroq tugatgan.
+              </p>
+              <p className="admin-note" role="note">
+                <FiMonitor aria-hidden="true" /> {DEVICE_SIGNAL_NOTE}
               </p>
               {filters.class && (
                 <p className="admin-note" role="note">

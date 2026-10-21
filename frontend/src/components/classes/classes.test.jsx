@@ -301,12 +301,12 @@ describe('AddStudentsModal', () => {
     expect(await screen.findByText('Noto‘g‘ri ro‘yxat.')).toBeInTheDocument();
   });
 
-  it('Bosqich 9 haqidagi yo‘l-yo‘riq matni bor; axe (forma va natija)', async () => {
+  it('ro‘yxatdan o‘tmagan o‘quvchi uchun yo‘l-yo‘riq matni bor; axe (forma va natija)', async () => {
     const user = userEvent.setup();
     classesApi.addStudents.mockResolvedValue({ added: 1, already_members: 0, not_found: ['x'], not_found_ids: [], not_students: [] });
     setup();
-    expect(screen.getByText(/avval o'zi ro'yxatdan o'tishi kerak/)).toBeInTheDocument();
-    expect(screen.getByText(/Bosqich 9/)).toBeInTheDocument();
+    expect(screen.getByText(/hali ro'yxatdan o'tmagan bo'lsa/)).toBeInTheDocument();
+    expect(screen.queryByText(/Bosqich 9/)).toBeNull(); // eslatma haqiqiy imkoniyat bilan almashdi (Bosqich 9b)
     let v = await axeViolations(document.body);
     expect(v, formatViolations(v)).toEqual([]);
     await user.type(screen.getByLabelText(/O'quvchilar logini/), 'a x');

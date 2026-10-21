@@ -12,6 +12,10 @@ const BACKEND_API_ERROR_CODES = [
   'invalid_class', 'invalid_questions', 'invalid_target', 'invalid_token', 'invalid_transition', 'last_admin', 'max_attempts_reached',
   'no_active_attempt', 'no_assigned_classes', 'no_pending_request', 'no_questions', 'subject_in_use', 'test_completed', 'test_has_attempts', 'test_not_active',
   'test_not_draft', 'time_expired', 'too_many_choices', 'user_has_data',
+  // Bosqich 10b (qurilma nazorati, tartib):
+  'attempt_taken_over', 'invalid_device_id', 'invalid_order', 'invalid_ordering',
+  // Bosqich 9b (parolni tiklash, ommaviy yaratish) va nusxalash:
+  'cannot_reset_self', 'forbidden', 'import_errors', 'invalid_name_order', 'invalid_response', 'password_change_required', 'too_many_rows', 'user_inactive',
 ];
 
 // Maslahat kerak emas (sababi bilan): hozircha bo'sh.
@@ -37,7 +41,8 @@ function scanBackend() {
             else if (src[i] === ')') depth -= 1;
             i += 1;
           }
-          const body = src.slice(m.index + m[0].length, i - 1);
+          // `extra={...}` (masalan {'errors': [...]}) kod emas: skanerlashdan oldin olib tashlanadi.
+          const body = src.slice(m.index + m[0].length, i - 1).replace(/extra\s*=\s*\{[\s\S]*$/, '');
           const named = /code\s*=\s*['"]([a-z_]+)['"]/.exec(body);
           if (named) codes.add(named[1]);
           else {

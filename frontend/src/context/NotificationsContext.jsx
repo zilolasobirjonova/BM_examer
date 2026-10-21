@@ -32,7 +32,8 @@ export function NotificationsProvider({ children }) {
 
   const userId = user?.id ?? null;
   const exam = isExamPath(pathname);
-  const enabled = userId !== null && !exam;
+  // must_change_password: backend har qanday endpointni 403 qiladi — parol almashtirilguncha polling kerak emas.
+  const enabled = userId !== null && !exam && !user?.must_change_password;
 
   const [state, setState] = useState({ userId: null, value: 0 });
   const [version, setVersion] = useState(0);

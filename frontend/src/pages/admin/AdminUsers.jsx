@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiCheck, FiEdit2, FiTrash2, FiUsers, FiX } from 'react-icons/fi';
+import { FiCheck, FiEdit2, FiKey, FiTrash2, FiUpload, FiUserPlus, FiUsers, FiX } from 'react-icons/fi';
 import { approveTeacher, deleteUser, listUsers, rejectTeacher, updateUser } from '../../api/users';
 import {
   Badge,
@@ -17,6 +17,10 @@ import {
   SearchInput,
   Select,
 } from '../../components/common';
+import BulkStudentsModal from '../../components/users/BulkStudentsModal';
+import ResetPasswordFlow from '../../components/users/ResetPasswordFlow';
+import TemporaryPasswordModal from '../../components/users/TemporaryPasswordModal';
+import UserCreateModal from '../../components/users/UserCreateModal';
 import useUrlFilters from '../../hooks/useUrlFilters';
 import useAsync from '../../hooks/useAsync';
 import useAuth from '../../hooks/useAuth';
@@ -179,6 +183,10 @@ export default function AdminUsers() {
   const [deleting, setDeleting] = useState(null);
   const [deleteCode, setDeleteCode] = useState(null); // 409 kodi (user_has_data -> "Nofaol qilish" taklifi)
   const [resolving, setResolving] = useState(null); // { user, action: 'approve' | 'reject' }
+  const [resetting, setResetting] = useState(null); // parolni tiklash oqimi (foydalanuvchi qatori)
+  const [creating, setCreating] = useState(false); // "Yangi foydalanuvchi" formasi
+  const [created, setCreated] = useState(null); // yaratilgan foydalanuvchi + vaqtinchalik parol (yopilganda null -> xotiradan o'chadi)
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   const params = {
     page: filters.page,
@@ -329,6 +337,23 @@ export default function AdminUsers() {
               Tahrirlash
             </Button>
             <Button
+              variant="secondary"
+              size="sm"
+              icon={<FiKey aria-hidden="true" />}
+              onClick={() => setResetting(u)}
+              disabled={isSelf || !u.is_active}
+              title={isSelf ? "O'z parolingizni Profil sahifasidan almashtiring" : !u.is_active ? "Nofaol foydalanuvchi: avval faollashtiring" : undefined}
+              aria-label={
+                isSelf
+                  ? "Parolni tiklash: o'zingiz uchun mumkin emas (Profil sahifasidan almashtiring)"
+                  : !u.is_active
+                    ? `Parolni tiklash: @${u.username} nofaol, avval faollashtiring`
+                    : `Parolni tiklash: @${u.username}`
+              }
+            >
+              Parolni tiklash
+            </Button>
+            <Button
               variant="danger"
               size="sm"
               icon={<FiTrash2 aria-hidden="true" />}
@@ -347,7 +372,20 @@ export default function AdminUsers() {
 
   return (
     <div className="admin-page">
-      <PageHeader title="Foydalanuvchilar" description="Barcha foydalanuvchilarni qidirish, tahrirlash va boshqarish." />
+      <PageHeader
+        title="Foydalanuvchilar"
+        description="Barcha foydalanuvchilarni qidirish, tahrirlash va boshqarish."
+        actions={
+          <div className="users-actions">
+            <Button variant="secondary" icon={<FiUpload aria-hidden="true" />} onClick={() => setBulkOpen(true)}>
+              O&apos;quvchilarni fayldan yaratish
+            </Button>
+            <Button icon={<FiUserPlus aria-hidden="true" />} onClick={() => setCreating(true)}>
+              Yangi foydalanuvchi
+            </Button>
+          </div>
+        }
+      />
 
       <div className="toolbar">
         <SearchInput label="Foydalanuvchini qidirish" placeholder="Login, ism yoki email…" value={filters.search} onChange={(search) => update({ search })} />
@@ -391,6 +429,27 @@ export default function AdminUsers() {
           />
         </>
       )}
+
+      {creating && (
+        <UserCreateModal
+          onClose={() => setCreating(false)}
+          onCreated={(user) => {
+            setCreating(false);
+            setCreated({ username: user.username, full_name: fullName(user), temporary_password: user.temporary_password });
+            reload();
+          }}
+        />
+      )}
+      {created && (
+        <TemporaryPasswordModal
+          account={created}
+          title="Foydalanuvchi yaratildi"
+          intro="Akkaunt yaratildi. Quyidagi login va vaqtinchalik parolni foydalanuvchiga uzating."
+          onClose={() => setCreated(null)}
+        />
+      )}
+      {resetting && <ResetPasswordFlow target={resetting} onClose={() => setResetting(null)} />}
+      {bulkOpen && <BulkStudentsModal showOwner onClose={() => setBulkOpen(false)} onDone={reload} />}
 
       {editing && <UserEditModal key={editing.id} user={editing} isSelf={editing.id === me?.id} onClose={() => setEditing(null)} onSaved={onSaved} />}
 

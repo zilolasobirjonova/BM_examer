@@ -35,3 +35,7 @@ export function importBankQuestions(bankId, file) {
   form.append('bank_id', String(bankId));
   return client.post('/questions/import/', form, { timeout: UPLOAD_TIMEOUT_MS }).then((r) => r.data);
 }
+
+// Savolni (variantlari bilan) o'sha testning (faqat draft, aks holda 409 test_not_draft) yoki bankning OXIRIGA nusxalaydi. 201 + savol.
+// Rasm fayli nusxalanmaydi — yangi savol o'sha faylga havola qiladi.
+export const duplicateQuestion = (id) => client.post(`/questions/${id}/duplicate/`).then((r) => r.data);

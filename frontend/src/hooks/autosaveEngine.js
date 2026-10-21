@@ -9,10 +9,11 @@ import { parseApiError } from '../utils/extractApiError';
 //  - Optimistik: `answers` darhol yangilanadi; server tasdiqlagani `confirmed` da.
 //  - Tarmoq/5xx/429/408/401: backoff bilan qayta urinish (`retryDelays`, oxirgisi takrorlanadi), `connectionProblem` = true.
 //  - Doimiy xato (400 invalid_*, too_many_choices): qayta urinilmaydi, savol holati 'error' (keyingi tanlov yangidan urinadi).
-//  - Fatal kodlar (time_expired, test_not_active, already_submitted, no_active_attempt): hammasi to'xtaydi, onFatal().
+//  - Fatal kodlar (time_expired, test_not_active, already_submitted, no_active_attempt, attempt_taken_over): hammasi to'xtaydi, onFatal().
 //  - Saqlanmagan javoblar `persist` orqali mahalliy nusxaga yoziladi (sahifa yangilanganda tiklash uchun).
 
-export const FATAL_CODES = Object.freeze(['time_expired', 'test_not_active', 'already_submitted', 'no_active_attempt']);
+// `attempt_taken_over` — urinish boshqa qurilmaga ko'chirilgan (Bosqich 10b): bu qurilmada hamma narsa to'xtaydi (retry YO'Q).
+export const FATAL_CODES = Object.freeze(['time_expired', 'test_not_active', 'already_submitted', 'no_active_attempt', 'attempt_taken_over']);
 export const DEFAULT_RETRY_DELAYS = Object.freeze([1000, 2000, 4000, 8000, 15000]);
 
 const normalize = (ids) => [...new Set((ids || []).map(Number))].sort((a, b) => a - b);
