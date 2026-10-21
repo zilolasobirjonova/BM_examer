@@ -139,6 +139,37 @@ class ClassCrudTests(Base):
         self.assertEqual(client_for(self.t1).delete(f'/api/classes/{self.c1.id}/').status_code, 204)
 
 
+class DjangoAdminDeleteGuardTests(Base):
+    """Django-admin orqali o'chirish ham API dagi class_in_use himoyasiga bo'ysunadi."""
+
+    def setUp(self):
+        super().setUp()
+        from django.contrib import admin
+        from django.test import RequestFactory
+
+        from apps.classes.admin import SchoolClassAdmin
+        self.ma = SchoolClassAdmin(SchoolClass, admin.site)
+        self.request = RequestFactory().get('/')
+        self.request.user = make_user('sup', role='admin', is_superuser=True, is_staff=True)
+        self.test = make_test(self.t1, access='classes')
+        self.test.assigned_classes.set([self.c1])
+
+    def test_single_delete_blocked_for_sole_class(self):
+        self.assertFalse(self.ma.has_delete_permission(self.request, self.c1))
+
+    def test_delete_allowed_when_other_class_exists(self):
+        c2 = SchoolClass.objects.create(name='9-Z', owner=self.t1)
+        self.test.assigned_classes.set([self.c1, c2])
+        self.assertTrue(self.ma.has_delete_permission(self.request, self.c1))
+
+    def test_bulk_delete_skips_blocked(self):
+        free = SchoolClass.objects.create(name='9-Y', owner=self.t1)
+        self.ma.message_user = lambda *a, **k: None
+        self.ma.delete_queryset(self.request, SchoolClass.objects.filter(pk__in=[self.c1.pk, free.pk]))
+        self.assertTrue(SchoolClass.objects.filter(pk=self.c1.pk).exists())
+        self.assertFalse(SchoolClass.objects.filter(pk=free.pk).exists())
+
+
 class MembersTests(Base):
     def url(self, cls=None, tail=''):
         return f'/api/classes/{(cls or self.c1).id}/students/{tail}'
