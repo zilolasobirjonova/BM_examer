@@ -65,7 +65,7 @@
   cursor: not-allowed;
 }
 .pagination__btn.is-current {
-  color: #fff;
+  color: var(--on-gradient);
   background: var(--gradient);
   border-color: transparent;
 }

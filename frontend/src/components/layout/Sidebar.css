@@ -47,7 +47,7 @@ a.sidebar__link:hover {
   transform: translateX(2px);
 }
 .sidebar__link.is-active {
-  color: #fff;
+  color: var(--on-gradient);
   background: var(--gradient);
   box-shadow: var(--shadow-primary);
 }

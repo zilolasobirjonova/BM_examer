@@ -421,8 +421,8 @@ Butun sayt qizlarga mos pushti-olxo'ri palitrasida; mavjud Avto/Yorug'/Qorong'i 
 |---|---|---|---|
 | `--bg` / `--surface-solid` | `#fff7fa` / `#fff` | `#1d0f1f` / `#2a1530` | fon / karta |
 | `--text`, `--text-muted` | `#3b1030`, `#6b3a5c` | `#fbe9f3`, `#d7b3c9` | matn |
-| `--primary`, `--primary-text` | `#be185d`, `#9d174d` | `#f472b6`, `#f9a8d4` | aksent, havola, fokus |
-| `--gradient` | `#be185d -> #7e22ce` | xuddi shu | tugma, faol menyu, avatar (oq matn: 6.0 / 7.0) |
+| `--primary`, `--primary-text` | `#ec4899`, `#be185d` | `#f472b6`, `#f9a8d4` | `--primary`: matnsiz aksent (fokus halqasi, switch; oq fonda 3.5:1); `--primary-text`: havola matni (5.7:1) |
+| `--gradient`, `--on-gradient` | `#f9a8d4 -> #f472b6`, `#3b1030` | xuddi shu | OCH PUSHTI tugma, faol menyu, avatar; to'q olxo'ri matn (6.1:1 / 8.9:1). Qattiq `#fff` yozma: `var(--on-gradient)` ishlating |
 | `--info` | `#7c3aed` (lavanda) | `#a78bfa` | pushti bilan chalkashmaydigan ikkilamchi |
 | `--success/warning/danger` | yashil/amber/qizil | o'zgarmadi mantiq | holat (pushtidan aniq ajraladi) |
 | `--chart-1..6` | pushti, olxo'ri, firuza, amber, indigo, yashil | ochroq variantlar | grafiklar (ma'no yorliq/jadvalda) |
@@ -436,7 +436,7 @@ Butun sayt qizlarga mos pushti-olxo'ri palitrasida; mavjud Avto/Yorug'/Qorong'i 
 
 **Harakat:** AuthLayout dagi gullar asta tebranadi (`.floral--sway`) FAQAT `prefers-reduced-motion: no-preference` da; reduce'da statik.
 
-**Logotip:** `public/logo.svg` (gul + BM), PNG ikonlar (180/192/512/maskable) shundan Edge headless bilan chiqarilgan; `theme_color` `#be185d`, `background_color` `#fff7fa`.
+**Logotip:** `public/logo.svg` (gul + BM), PNG ikonlar (180/192/512/maskable) shundan Edge headless bilan chiqarilgan; `theme_color` `#f472b6`, `background_color` `#fff7fa`. Eslatma: PNG ikonlar hali to'q pushti versiyadan (logo.svg och pushtiga yangilangan; PNG ni qayta chiqarish kerak bo'lsa Edge headless bilan).
 
 **Kontrast (qo'lda hisoblangan, WCAG):** oq matn gradient chekkalarida `#be185d` 6.04:1, `#7e22ce` 6.98:1; Yorug' `--text` pushti kartada (`#fcdaee`) 12.6:1, `--text-muted` 6.9:1, `--primary-text` 6.2:1; Qorong'i `--text` bloom kartada (`#52284b`) 10.2:1, `--text-muted` 6.3:1, `--primary-text` 6.6:1; `--control-border` yorug' >=3:1; qorong'i aksent `#f472b6` karta fonida 6.35:1.
 

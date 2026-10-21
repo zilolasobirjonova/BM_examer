@@ -39,7 +39,7 @@
 }
 
 .btn--primary {
-  color: #fff;
+  color: var(--on-gradient);
   background: var(--gradient);
   box-shadow: var(--shadow-primary);
 }
