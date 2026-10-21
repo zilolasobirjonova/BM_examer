@@ -27,6 +27,7 @@ import useAuth from '../../hooks/useAuth';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { parseApiError } from '../../utils/extractApiError';
 import { formatDate } from '../../utils/formatDate';
+import { formatGrade, gradeOptions, parseGrade } from '../../utils/grades';
 import { ROLE_VARIANTS, TEACHER_REQUEST_LABELS, TEACHER_REQUEST_VARIANTS, fullName } from '../../utils/labels';
 import { ROLE_LABELS } from '../../utils/roles';
 import './Admin.css';
@@ -48,7 +49,8 @@ const REQUEST_FILTER = [
   { value: 'pending', label: "So'rov: kutilmoqda" },
   { value: 'rejected', label: "So'rov: rad etilgan" },
 ];
-const FORM_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'role', 'is_active'];
+const FORM_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'role', 'is_active', 'grade_level'];
+const GRADE_FORM_OPTIONS = gradeOptions('Tanlanmagan');
 
 // URL query: ?search=&role=&active=&teacher_request=&ordering=&page=&page_size= (useUrlFilters)
 const INITIAL_FILTERS = { search: '', role: '', active: '', teacher_request: '', ordering: '-created_at', page: 1, pageSize: 20 };
@@ -83,6 +85,7 @@ function UserEditModal({ user, isSelf, onClose, onSaved }) {
     phone: user.phone || '',
     role: user.role,
     is_active: user.is_active,
+    grade_level: user.grade_level == null ? '' : String(user.grade_level),
   });
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
@@ -101,6 +104,8 @@ function UserEditModal({ user, isSelf, onClose, onSaved }) {
       payload.role = values.role;
       payload.is_active = values.is_active;
     }
+    // Daraja faqat o'quvchida (backend boshqa rolda 400 beradi); rol o'zgartirilmasa yuboriladi, bo'sh -> null (tozalash).
+    if (user.role === 'student' && values.role === 'student') payload.grade_level = parseGrade(values.grade_level);
     try {
       const updated = await updateUser(user.id, payload);
       onSaved(updated);
@@ -161,6 +166,17 @@ function UserEditModal({ user, isSelf, onClose, onSaved }) {
           disabled={isSelf}
           hint={isSelf ? "O'z rolingizni o'zgartira olmaysiz." : undefined}
         />
+        {user.role === 'student' && values.role === 'student' && (
+          <Select
+            className="span-2"
+            label="Sinf darajasi"
+            value={values.grade_level}
+            onChange={(grade_level) => setValues((v) => ({ ...v, grade_level }))}
+            options={GRADE_FORM_OPTIONS}
+            error={errors.grade_level}
+            hint="Ixtiyoriy. Darajali testlar faqat mos darajadagi o'quvchilarga ko'rinadi."
+          />
+        )}
         <Checkbox
           className="span-2"
           label="Faol (tizimga kira oladi)"
@@ -291,6 +307,7 @@ export default function AdminUsers() {
         </>
       ),
     },
+    { key: 'grade_level', header: 'Sinf darajasi', render: (u) => (u.role === 'student' ? formatGrade(u.grade_level) || <span className="cell-muted">Tanlanmagan</span> : '—') },
     {
       key: 'is_active',
       header: 'Holati',

@@ -70,6 +70,10 @@ export const CODE_HINTS = Object.freeze({
   invalid_name_order: "Ism tartibini qaytadan tanlang (Familiya Ism yoki Ism Familiya).",
   invalid_response: "Natija formatini qaytadan tanlang (Excel fayl yoki ekranda).",
   forbidden: "Bu amalni bajarish uchun ruxsatingiz yo'q.",
+  // --- Bosqich 12b: sinf darajasi, oynadan chiqishda avto-yakunlash ---
+  invalid_grade_level: "Sinf darajasi 1 dan 11 gacha butun son bo'lishi kerak (ro'yxatdan tanlang yoki bo'sh qoldiring).",
+  invalid_grade: "Sinf darajasi filtrini tozalab, ro'yxatdan 1 dan 11 gacha bo'lgan darajani tanlang.",
+  not_found: "Topilmadi: kodni tekshiring yoki sahifani yangilang. Test sizning sinfingiz yoki sinf darajangiz uchun bo'lmasligi mumkin.",
 });
 
 // Login xatosi: backend "Username yoki parol noto'g'ri." deydi; ilovada maydon yorlig'i "Login" — matn BITTA joyda

@@ -3,7 +3,9 @@ import { get } from './http';
 
 // Ro'yxat/tafsilot admin uchun ham (monitoring), teacher uchun — faqat O'Z testlari (boshqasiniki 404).
 // Teacher/admin ro'yxatida `attempts_count` (tugallangan urinishlar) ham bor; student ro'yxatida yo'q.
-// params: search, status, subject, difficulty, ordering, page, page_size, `access` ('code' | 'classes' — Bosqich 8).
+// params: search, status, subject, difficulty, ordering, page, page_size, `access` ('code' | 'classes' — Bosqich 8),
+// `grade` (1..11 — shu darajani o'z ichiga olgan testlar; yaroqsiz -> 400 invalid_grade; Bosqich 12b).
+// Test obyektida `grade_levels` ([int], saralangan; [] = daraja bo'yicha cheklanmagan) — student ham ko'radi.
 // Staff test obyektida: access, assigned_classes ([id]), assigned_classes_info ([{id,name}]); hammada is_class_test.
 export const listTests = (params, opts) => get('/tests/', params, opts);
 export const getTest = (id, opts) => get(`/tests/${id}/`, undefined, opts);
@@ -11,7 +13,8 @@ export const listTestQuestions = (id, params, opts) => get(`/tests/${id}/questio
 
 // --- O'qituvchi (va admin) amallari
 // Test: title, description, subject(id), duration_minutes (1-600), difficulty, shuffle_questions, shuffle_choices,
-// max_attempts (0 = cheksiz, 1..100), show_results. PUT TO'LIQ (title, subject, duration_minutes majburiy).
+// max_attempts (0 = cheksiz, 1..100), show_results, `grade_levels` ([1..11], [] = cheklanmagan; draft VA active testda o'zgaradi,
+// completed -> 400; Bosqich 12b). PUT TO'LIQ (title, subject, duration_minutes majburiy).
 // Active testda subject/duration/difficulty/shuffle*/max_attempts o'zgarmagan holda yuborilsa mayli (faqat o'zgarsa 400);
 // completed testni umuman tahrirlab bo'lmaydi (400, non_field_errors).
 export const createTest = (data) => client.post('/tests/', data).then((r) => r.data);

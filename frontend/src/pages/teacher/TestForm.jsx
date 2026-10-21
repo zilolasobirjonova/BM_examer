@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiLock, FiPlus } from 'react-icons/fi';
+import { FiAlertTriangle, FiLock, FiPlus } from 'react-icons/fi';
 import { listSubjects } from '../../api/subjects';
 import { createTest, updateTest } from '../../api/tests';
 import AccessPicker from '../../components/classes/AccessPicker';
+import GradePicker from '../../components/grades/GradePicker';
 import { Button, Input, NumberInput, RadioGroup, Select, Switch, Textarea } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
 import { parseApiError } from '../../utils/extractApiError';
@@ -147,7 +148,7 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
             <span>
               {completed
                 ? "Test yakunlangan: sozlamalarni o'zgartirib bo'lmaydi."
-                : "Test faol: faqat nom, tavsif va natijani ko'rsatish usulini o'zgartirish mumkin. Qolgan sozlamalar qulflangan."}
+                : "Test faol: faqat nom, tavsif, sinf darajalari va natijani ko'rsatish usulini o'zgartirish mumkin. Qolgan sozlamalar qulflangan."}
             </span>
           </p>
         )}
@@ -230,6 +231,25 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
             />
           </section>
         )}
+
+        <section className="card test-form__section" aria-labelledby="tf-grades">
+          <h2 id="tf-grades">Sinf darajalari</h2>
+          <GradePicker
+            idPrefix="tf-grades"
+            legend="Qaysi sinf darajalari uchun"
+            value={values.gradeLevels}
+            onChange={set('gradeLevels')}
+            disabled={lockedBy('gradeLevels')}
+            error={errors.gradeLevels}
+            hint={lockedBy('gradeLevels') ? lockHint : "Tanlanmasa, daraja bo'yicha cheklanmaydi. Tanlansa, test faqat shu darajadagi o'quvchilarga ko'rinadi (darajasi tanlanmagan o'quvchilarga ko'rinmaydi)."}
+          />
+          {status === 'active' && (
+            <p className="form-note-box" role="note">
+              <FiAlertTriangle aria-hidden="true" />
+              <span>Test faol: daraja o&apos;zgarsa, yangi urinish boshlay olmaydigan o&apos;quvchilar bo&apos;lishi mumkin. Boshlagan o&apos;quvchilar davom etadi.</span>
+            </p>
+          )}
+        </section>
 
         <section className="card test-form__section" aria-labelledby="tf-time">
           <h2 id="tf-time">Vaqt va urinishlar</h2>

@@ -11,7 +11,8 @@ import './Exam.css';
 
 /**
  * "Kod bilan kirish": kod -> GET /tests/by-code/{code}/ -> /student/tests/:id. Enter yuboradi (forma submit).
- * 404 (yo'q, draft yoki yakunlangan) -> "Bunday kodli faol test topilmadi."
+ * 404 (yo'q, draft, yakunlangan, begona sinf yoki mos kelmagan sinf darajasi) -> backend matni ("Bunday kodli faol test topilmadi yoki u sizning
+ * sinfingiz/sinf darajangiz uchun emas.").
  */
 export default function CodeEntryForm({ compact = false }) {
   const navigate = useNavigate();
@@ -44,7 +45,8 @@ export default function CodeEntryForm({ compact = false }) {
     } catch (err) {
       if (controller.signal.aborted) return;
       const parsed = parseApiError(err);
-      setError(parsed.status === 404 ? CLASS_TEST_NOT_FOUND : parsed.message);
+      // 404: backend matni (sinf/sinf darajasi haqida) ko'rsatiladi; bo'sh/boshqa shakl bo'lsa — zaxira matn.
+      setError(parsed.status === 404 ? (parsed.code === 'not_found' && parsed.message) || CLASS_TEST_NOT_FOUND : parsed.message);
       inputRef.current?.focus();
     } finally {
       busyRef.current = false;

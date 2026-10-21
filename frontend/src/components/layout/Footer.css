@@ -11,3 +11,13 @@
 .footer__muted {
   color: var(--text-faint);
 }
+
+.footer {
+  position: relative;
+}
+.footer__floral {
+  position: absolute;
+  top: -7px;
+  left: 0;
+  right: 0;
+}

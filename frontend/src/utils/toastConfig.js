@@ -11,9 +11,9 @@ export const MOBILE_QUERY = '(max-width: 640px)';
 
 export function toasterProps({ isDark, isMobile }) {
   const style = {
-    background: isDark ? '#1b2140' : '#ffffff',
-    color: isDark ? '#e8eaf6' : '#1b1f3b',
-    border: `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : 'rgba(27,31,59,0.14)'}`,
+    background: isDark ? '#2a1530' : '#ffffff',
+    color: isDark ? '#fbe9f3' : '#3b1030',
+    border: `1px solid ${isDark ? 'rgba(249,168,212,0.18)' : 'rgba(157,23,77,0.16)'}`,
     maxWidth: 'min(420px, calc(100vw - 32px))',
     overflowWrap: 'anywhere',
   };

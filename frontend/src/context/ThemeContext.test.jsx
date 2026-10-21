@@ -44,8 +44,8 @@ beforeEach(() => {
   html.removeAttribute('data-theme');
   document.head.innerHTML = `
     <meta name="color-scheme" content="dark light">
-    <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#f3f5ff" media="(prefers-color-scheme: light)">`;
+    <meta name="theme-color" content="#1d0f1f" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#fff7fa" media="(prefers-color-scheme: light)">`;
 });
 afterEach(() => {
   window.matchMedia = originalMatchMedia;
@@ -142,14 +142,14 @@ describe('ThemeProvider: uch holat', () => {
     const scheme = () => document.querySelector('meta[name="color-scheme"]').content;
     const colors = () => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content);
     expect(scheme()).toBe('dark light');
-    expect(colors()).toEqual(['#0b1020', '#f3f5ff']);
+    expect(colors()).toEqual(['#1d0f1f', '#fff7fa']);
     await user.click(screen.getByRole('button', { name: 'Mavzu: Avto' }));
     await user.click(screen.getByRole('radio', { name: /yorug'/i }));
     expect(scheme()).toBe('light');
-    expect(colors()).toEqual(['#f3f5ff', '#f3f5ff']);
+    expect(colors()).toEqual(['#fff7fa', '#fff7fa']);
     await user.click(screen.getByRole('radio', { name: /avto/i }));
     expect(scheme()).toBe('dark light');
-    expect(colors()).toEqual(['#0b1020', '#f3f5ff']);
+    expect(colors()).toEqual(['#1d0f1f', '#fff7fa']);
   });
 
   it("localStorage ishlamasa ham yiqilmaydi; tanlov shu sessiyada ishlaydi", async () => {

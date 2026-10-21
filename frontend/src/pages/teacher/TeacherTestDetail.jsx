@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { FiCheckCircle, FiCopy, FiPlay, FiTrash2 } from 'react-icons/fi';
 import { activateTest, completeTest, deleteTest, getTest } from '../../api/tests';
 import AccessBadge from '../../components/classes/AccessBadge';
+import { TestGradesBadge } from '../../components/grades/GradeBadge';
 import AccessCard from '../../components/classes/AccessCard';
 import { Badge, Button, ConfirmModal, CopyButton, ErrorState, PageHeader, Skeleton, Tabs } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
@@ -33,6 +34,11 @@ function TestSummary({ test }) {
       <li>
         <AccessBadge test={test} />
       </li>
+      {test.grade_levels?.length > 0 && (
+        <li>
+          <TestGradesBadge levels={test.grade_levels} />
+        </li>
+      )}
       <li>{test.subject_name}</li>
       <li>{test.duration_minutes} daqiqa</li>
       <li>{test.questions_count ?? 0} ta savol</li>

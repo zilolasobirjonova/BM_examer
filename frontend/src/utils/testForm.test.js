@@ -67,8 +67,19 @@ describe('payload va forma almashtirish', () => {
       shuffle_questions: false,
       shuffle_choices: true,
       require_fullscreen: false,
+      grade_levels: [],
       access: 'code',
     });
+  });
+
+  it('grade_levels: saralangan, takrorsiz butun sonlar; testToForm o‘qiydi; includeAccess=false da ham yuboriladi', () => {
+    expect(formToPayload(valid({ gradeLevels: [7, 5, 7, 6] })).grade_levels).toEqual([5, 6, 7]);
+    expect(formToPayload(valid({ gradeLevels: [4] }), { includeAccess: false }).grade_levels).toEqual([4]);
+    expect(testToForm({ grade_levels: [9, 5] }).gradeLevels).toEqual([5, 9]);
+    expect(testToForm({}).gradeLevels).toEqual([]);
+    expect(lockedFields('completed').has('gradeLevels')).toBe(true);
+    expect(lockedFields('active').has('gradeLevels')).toBe(false);
+    expect(lockedFields('draft').has('gradeLevels')).toBe(false);
   });
 
   it('payload: access=classes -> assigned_classes (son); code -> yuborilmaydi; includeAccess=false -> umuman yo‘q', () => {

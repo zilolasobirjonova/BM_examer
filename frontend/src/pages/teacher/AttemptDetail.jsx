@@ -2,13 +2,16 @@ import { memo, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { FiCheck, FiX } from 'react-icons/fi';
 import { getAttemptResult } from '../../api/results';
+import { StudentGradeBadge } from '../../components/grades/GradeBadge';
 import DeviceSwitches from '../../components/results/DeviceSwitches';
+import SubmitReasonBadge from '../../components/results/SubmitReasonBadge';
 import { DEVICE_SIGNAL_NOTE } from '../../utils/deviceSignal';
 import { Badge, ErrorState, PageHeader, PercentBar, Skeleton, Switch } from '../../components/common';
 import MathRenderer from '../../components/common/MathRenderer';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { formatDate, formatDuration } from '../../utils/formatDate';
+import { formatGrade, submitReasonInfo } from '../../utils/grades';
 import { QUESTION_TYPE_LABELS, label } from '../../utils/labels';
 import { formatScore } from '../../utils/results';
 import '../admin/Admin.css';
@@ -113,7 +116,7 @@ export default function AttemptDetail() {
       <PageHeader
         title={`${s.full_name || 'O‘quvchi'} — ${attempt.attempt_number}-urinish`}
         back={back}
-        description={`${attempt.test_title} (${attempt.test_code}) • @${s.username}`}
+        description={`${attempt.test_title} (${attempt.test_code}) • @${s.username}${formatGrade(s.grade_level) ? ` • ${formatGrade(s.grade_level)}` : ''}`}
       />
       <dl className="attempt-facts">
         <div>
@@ -134,6 +137,14 @@ export default function AttemptDetail() {
             {attempt.correct_answers ?? questions.filter((q) => q.is_correct).length} / {attempt.total_questions}
           </dd>
         </div>
+        {formatGrade(s.grade_level) && (
+          <div>
+            <dt>Sinf darajasi</dt>
+            <dd>
+              <StudentGradeBadge level={s.grade_level} />
+            </dd>
+          </div>
+        )}
         <div>
           <dt>Davomiyligi</dt>
           <dd>{attempt.duration_seconds == null ? '—' : formatDuration(attempt.duration_seconds)}</dd>
@@ -149,6 +160,14 @@ export default function AttemptDetail() {
             {attempt.device_switches > 0 && <span className="cell-sub">{DEVICE_SIGNAL_NOTE}</span>}
           </dd>
         </div>
+        {submitReasonInfo(attempt.submit_reason) && (
+          <div>
+            <dt>Yakunlanishi</dt>
+            <dd>
+              <SubmitReasonBadge reason={attempt.submit_reason} />
+            </dd>
+          </div>
+        )}
         <div>
           <dt>Tugagan vaqt</dt>
           <dd>{formatDate(attempt.finished_at, { withTime: true })}</dd>

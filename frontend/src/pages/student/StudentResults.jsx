@@ -5,11 +5,13 @@ import { getMyResults } from '../../api/results';
 import { ProgressChart } from '../../components/charts';
 import { DataTable, EmptyState, ErrorState, PageHeader, PercentBar, Pagination, SearchInput, Select, Skeleton, StatCard } from '../../components/common';
 import { AnswersStateBadge } from '../../components/results/ResultBadge';
+import SubmitReasonBadge from '../../components/results/SubmitReasonBadge';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import useMediaQuery from '../../hooks/useMediaQuery';
 import useUrlFilters from '../../hooks/useUrlFilters';
 import { formatDate } from '../../utils/formatDate';
+import { submitReasonInfo } from '../../utils/grades';
 import { formatPercent, formatSeconds } from '../../utils/labels';
 import { formatScore } from '../../utils/results';
 import {
@@ -68,6 +70,7 @@ function buildColumns() {
     },
     { key: 'duration_seconds', header: 'Vaqt', render: (r) => formatSeconds(r.duration_seconds) },
     { key: 'finished_at', header: 'Tugagan', sortable: true, render: (r) => formatDate(r.finished_at, { withTime: true }) },
+    { key: 'submit_reason', header: 'Yakunlanishi', className: 'wrap', render: (r) => (submitReasonInfo(r.submit_reason) ? <SubmitReasonBadge reason={r.submit_reason} /> : '—') },
     { key: 'answers', header: 'Javoblar', render: (r) => <AnswersStateBadge state={answersState(r)} /> },
     {
       key: 'actions',
@@ -137,6 +140,14 @@ function ResultCards({ rows, loading, emptyContent }) {
                 <dt>Tugagan</dt>
                 <dd>{formatDate(r.finished_at, { withTime: true })}</dd>
               </div>
+              {submitReasonInfo(r.submit_reason) && (
+                <div>
+                  <dt>Yakunlanishi</dt>
+                  <dd>
+                    <SubmitReasonBadge reason={r.submit_reason} />
+                  </dd>
+                </div>
+              )}
             </dl>
             <div className="row-links">
               <Link to={`/student/results/${r.id}`} aria-label={`Batafsil: ${r.test_title}, ${r.attempt_number}-urinish`}>

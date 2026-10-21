@@ -24,6 +24,8 @@ export const EMPTY_TEST_FORM = Object.freeze({
   // Bosqich 8: kimlar yecha oladi. 'code' — kod bilan hammaga; 'classes' — faqat tanlangan sinflar (classIds: matn id'lar).
   access: 'code',
   classIds: [],
+  // Bosqich 12b: sinf darajalari (saralangan butun sonlar; [] = cheklanmagan). Draft VA active testda o'zgaradi (PUT), completed'da yo'q.
+  gradeLevels: [],
 });
 
 export function attemptsToMode(maxAttempts) {
@@ -47,6 +49,7 @@ export function testToForm(test) {
     requireFullscreen: Boolean(test.require_fullscreen),
     access: test.access === 'classes' ? 'classes' : 'code',
     classIds: (test.assigned_classes ?? []).map(String),
+    gradeLevels: [...new Set((test.grade_levels ?? []).map(Number))].sort((a, b) => a - b),
   };
 }
 
@@ -76,6 +79,8 @@ export function formToPayload(values, { includeAccess = true } = {}) {
     shuffle_questions: values.shuffleQuestions,
     shuffle_choices: values.shuffleChoices,
     require_fullscreen: Boolean(values.requireFullscreen),
+    // Daraja PUT/POST bilan saqlanadi (tayinlash esa alohida /assign/ kartasida): ikkalasi bir-birini bosib ketmaydi.
+    grade_levels: [...new Set((values.gradeLevels ?? []).map(Number))].sort((a, b) => a - b),
   };
   if (includeAccess) {
     payload.access = values.access === 'classes' ? 'classes' : 'code';
@@ -121,6 +126,7 @@ export const TEST_FIELD_MAP = Object.freeze({
   shuffle_questions: 'shuffleQuestions',
   shuffle_choices: 'shuffleChoices',
   assigned_classes: 'classIds',
+  grade_levels: 'gradeLevels',
 });
 
 /** Holat bo'yicha o'zgartirib bo'lmaydigan forma maydonlari (backend LOCKED_WHEN_NOT_DRAFT bilan mos). */

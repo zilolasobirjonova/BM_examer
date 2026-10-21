@@ -7,6 +7,7 @@ import { Button, ConfirmModal, Spinner, Switch } from '../../../components/commo
 import ConnectionBanner from '../../../components/exam/ConnectionBanner';
 import ExamTimer from '../../../components/exam/ExamTimer';
 import FullscreenOverlay from '../../../components/exam/FullscreenOverlay';
+import { AutoSubmittedOverlay, LeaveChip, LeaveWarningModal } from '../../../components/exam/LeaveOverlays';
 import QuestionNavigator, { NavigatorLegend } from '../../../components/exam/QuestionNavigator';
 import { classifyError } from '../../../hooks/autosaveEngine';
 import useAutosave from '../../../hooks/useAutosave';
@@ -15,6 +16,7 @@ import useExitGuard from '../../../hooks/useExitGuard';
 import useFullscreen, { useExitFullscreenOnUnmount } from '../../../hooks/useFullscreen';
 import useMediaQuery from '../../../hooks/useMediaQuery';
 import useTabSwitchTracker from '../../../hooks/useTabSwitchTracker';
+import { exitFullscreen } from '../../../utils/fullscreen';
 import { clearAttempt, loadFlags, loadPending, saveFlags } from '../../../utils/attemptStore';
 import { loadSoundPref, playBeeps, primeAudio, saveSoundPref } from '../../../utils/examSound';
 import { errorWithHint, parseApiError } from '../../../utils/extractApiError';
@@ -45,7 +47,15 @@ function initialIndex(questions, saved, attemptId, resumed) {
  *    "Shu qurilmada davom etish" `onReclaim` (start qayta chaqiriladi) — server holati ustun: javoblar `saved_answers` dan,
  *    taymer server vaqtidan tiklanadi; bu qurilmadagi saqlanmagan mahalliy nusxa tashlanadi (boshqa qurilma o'zgartirgan bo'lishi
  *    mumkin, ustidan yozib yubormaslik uchun). Panel ochiq turganda mahalliy nusxa saqlanib qoladi.
+ *  - oynadan chiqish (Bosqich 12b): tracker (blur / visibilitychange / to'liq ekrandan chiqish, 1.5 s ichidagilar BIR hisob) -> `onSwitch` ->
+ *    YAGONA navbat (`pumpLeaves`): hodisalar ketma-ket (bittadan) POST /tab-switch/ ga ketadi. Javob: limitga yetmagan -> bloklovchi
+ *    ogohlantirish modali (taymer to'xtamaydi); `auto_submitted` -> server urinishni yakunlagan: autosave/taymer/avto-topshirish to'xtaydi
+ *    (qayta urinish YO'Q), "Test avtomatik yakunlandi" oynasi -> natija sahifasi (submit bilan bir xil yo'l). Tarmoq/5xx xatosi: shu hodisa
+ *    uchun eksponensial (1/2/4 s) ko'pi bilan 3 marta qayta uriniladi; boshqa xatoda hodisa mahalliy hisobdan olinadi va toast chiqadi.
+ *    Fatal kodlar (already_submitted, test_not_active, no_active_attempt, attempt_taken_over) mavjud oqimlarga ketadi.
  */
+export const LEAVE_RETRY_MAX = 3;
+export const LEAVE_RETRY_BASE_MS = 1000;
 export default function ExamSession({ testId, session, onReclaim }) {
   const { data, serverOffsetMs } = session;
   const { attempt, test, questions, saved_answers: savedAnswers } = data;
@@ -71,6 +81,9 @@ export default function ExamSession({ testId, session, onReclaim }) {
   const [fsDenied, setFsDenied] = useState(false);
   const [soundOn, setSoundOn] = useState(loadSoundPref);
   const [takenOver, setTakenOver] = useState(null); // { message } — urinish boshqa qurilmaga ko'chirilgan
+  const [leaveLimit, setLeaveLimit] = useState(() => Number(attempt.leave_limit) || null); // ruxsat etilgan chiqishlar soni (server)
+  const [leaveWarning, setLeaveWarning] = useState(null); // { remaining } — limitga yetmagan chiqish: bloklovchi ogohlantirish
+  const [autoEnded, setAutoEnded] = useState(null); // { result } — limitga yetildi, server urinishni yakunladi
 
   const doneRef = useRef(false);
   const leavingRef = useRef(false);
@@ -84,6 +97,8 @@ export default function ExamSession({ testId, session, onReclaim }) {
   const sheetToggleRef = useRef(null);
   const fatalRef = useRef(null);
   const takenOverRef = useRef(false);
+  const endedRef = useRef(false); // oynadan chiqish limiti tufayli server yakunlagan: hamma jarayon to'xtaydi
+  const leaveRef = useRef({ queue: 0, running: false });
 
   useEffect(() => {
     aliveRef.current = true;
@@ -113,6 +128,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
   // Urinish boshqa qurilmaga ko'chirilgan: to'xtatamiz (autosave dvigateli yopiladi — qayta urinish yo'q), panel ochiladi.
   const markTakenOver = useCallback((message) => {
     if (doneRef.current || takenOverRef.current) return;
+    setLeaveWarning(null);
     takenOverRef.current = true;
     api.current?.close();
     setConfirmOpen(false);
@@ -158,13 +174,13 @@ export default function ExamSession({ testId, session, onReclaim }) {
 
   // ---- vaqt tugashi: kiritish bloklanadi, topshirish muvaffaqiyatli bo'lguncha qayta uriniladi (backoff)
   const startExpiry = useCallback(async () => {
-    if (expiryRef.current || doneRef.current || takenOverRef.current) return;
+    if (expiryRef.current || doneRef.current || takenOverRef.current || endedRef.current) return;
     expiryRef.current = true;
     setPhase('expired');
     setConfirmOpen(false);
     setSheetOpen(false);
     let delay = 1500;
-    while (aliveRef.current && !doneRef.current && !takenOverRef.current) {
+    while (aliveRef.current && !doneRef.current && !takenOverRef.current && !endedRef.current) {
       try {
         setSubmitError('');
         await runSubmit();
@@ -180,6 +196,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
 
   const handleFatal = useCallback(
     (fatal) => {
+      if (endedRef.current) return; // server allaqachon yakunlagan (oynadan chiqish): "avto-yakunlandi" oynasi turadi
       if (fatal.code === 'time_expired') startExpiry();
       else if (fatal.code === 'already_submitted') finish(null);
       else if (fatal.code === 'test_not_active') finish(null, TEST_ENDED_NOTICE);
@@ -227,29 +244,104 @@ export default function ExamSession({ testId, session, onReclaim }) {
     if (on && primeAudio()) playBeeps(1); // yoqilganini eshittiramiz
   };
   const onTimerThreshold = useCallback((seconds) => {
-    if (!soundRef.current || doneRef.current || takenOverRef.current) return;
+    if (!soundRef.current || doneRef.current || takenOverRef.current || endedRef.current) return;
     playBeeps(seconds <= 60 ? 3 : 2);
   }, []);
 
-  // ---- tab almashtirish
-  const trackingActive = phase === 'active' && !finished && !takenOver;
+  // ---- oynadan chiqish (tab / blur / to'liq ekrandan chiqish): tracker -> onSwitch -> navbat -> POST /tab-switch/
+  const trackingActive = phase === 'active' && !finished && !takenOver && !autoEnded;
+
+  // Server limitga yetganini aytdi: urinish SERVERDA yakunlangan. Autosave to'xtatiladi (qayta urinish yo'q), taymer/avto-topshirish
+  // endedRef orqali o'chadi, to'liq ekrandan chiqiladi, bloklovchi oyna ochiladi.
+  const endByLeave = useCallback((res) => {
+    if (doneRef.current || endedRef.current || takenOverRef.current) return;
+    endedRef.current = true;
+    leaveRef.current.queue = 0;
+    api.current?.close();
+    setConfirmOpen(false);
+    setSheetOpen(false);
+    setLeaveWarning(null);
+    setAutoEnded({ result: res?.result || null });
+    exitFullscreen();
+  }, []);
+
+  const handleLeaveResponse = useCallback(
+    (res) => {
+      const server = Number(res?.tab_switches);
+      if (Number.isFinite(server)) setTabSwitches((n) => Math.max(n, server));
+      const limit = Number(res?.limit);
+      if (Number.isFinite(limit) && limit > 0) setLeaveLimit(limit);
+      if (res?.auto_submitted) {
+        endByLeave(res);
+        return;
+      }
+      const remaining = Number(res?.remaining);
+      // `remaining` kelmasa (eski server) — modal yo'q, faqat banner/chip.
+      if (res?.remaining != null && Number.isFinite(remaining) && remaining > 0) setLeaveWarning({ remaining });
+    },
+    [endByLeave],
+  );
+
+  // Navbat: hodisalar BITTADAN yuboriladi (server ikkinchi mustaqil chiqishda yakunlashi uchun tartib muhim). Tarmoq/5xx xatosida SHU hodisa
+  // eksponensial (1/2/4 s) ko'pi bilan LEAVE_RETRY_MAX marta qayta uriniladi; boshqa xatoda — qayta urinish yo'q.
+  const pumpLeaves = useCallback(async () => {
+    const st = leaveRef.current;
+    if (st.running) return;
+    st.running = true;
+    const stopped = () => !aliveRef.current || doneRef.current || takenOverRef.current || endedRef.current;
+    try {
+      while (st.queue > 0 && !stopped()) {
+        for (let tryNo = 0; ; tryNo += 1) {
+          try {
+            handleLeaveResponse(await registerTabSwitch(testId));
+            break;
+          } catch (err) {
+            if (stopped()) return;
+            const c = classifyError(err);
+            if (c.kind === 'aborted') break;
+            if (c.kind === 'fatal') {
+              st.queue = 0;
+              handleFatal(c.parsed);
+              return;
+            }
+            if (c.kind === 'retry' && tryNo < LEAVE_RETRY_MAX) {
+              await sleep(LEAVE_RETRY_BASE_MS * 2 ** tryNo);
+              if (stopped()) return;
+              continue;
+            }
+            // Doimiy xato yoki qayta urinishlar tugadi: hodisa mahalliy hisobga olinmaydi, jim emas.
+            setTabSwitches((n) => Math.max(0, n - 1));
+            toast.error(
+              c.kind === 'retry' ? 'Oynadan chiqish hodisasi serverga yetmadi (aloqa muammosi). Test davom etmoqda.' : errorWithHint(err),
+              { id: 'leave-event-failed' },
+            );
+            break;
+          }
+        }
+        st.queue -= 1;
+      }
+    } finally {
+      st.running = false;
+    }
+  }, [testId, handleLeaveResponse, handleFatal]);
+
   const onSwitch = useCallback(() => {
     // Topshirish / chiqishni tasdiqlash natijasidagi to'liq ekrandan chiqish (o'zimiz chiqaramiz) hisoblanmaydi.
-    if (doneRef.current || leavingRef.current || takenOverRef.current) return;
+    if (doneRef.current || leavingRef.current || takenOverRef.current || endedRef.current) return;
     setTabSwitches((n) => n + 1);
-    registerTabSwitch(testId).then(
-      (res) => setTabSwitches((n) => Math.max(n, Number(res?.tab_switches) || 0)),
-      (err) => {
-        // Tarmoq xatosi jim yutiladi; faqat fatal kodlar (urinish yopilgan) oqimga uzatiladi.
-        const c = classifyError(err);
-        if (c.kind === 'fatal') handleFatal(c.parsed);
-      },
-    );
-  }, [testId, handleFatal]);
+    leaveRef.current.queue += 1;
+    pumpLeaves();
+  }, [pumpLeaves]);
   useTabSwitchTracker({ active: trackingActive, onSwitch, fullscreen: fsEnforced });
 
+  // "Davom etish": to'liq ekran talab qilinsa va undan chiqilgan bo'lsa — qaytishga urinish (click ichida, sinxron). Taymer to'xtamagan.
+  const continueAfterLeave = () => {
+    if (fsEnforced && !fs.active) enterFullscreen();
+    setLeaveWarning(null);
+  };
+
   // ---- chiqishdan himoya
-  const guard = useExitGuard({ active: !finished && !takenOver, navigate });
+  const guard = useExitGuard({ active: !finished && !takenOver && !autoEnded, navigate });
 
   // ---- savollar
   const total = questions.length;
@@ -257,8 +349,9 @@ export default function ExamSession({ testId, session, onReclaim }) {
   const selectedOf = (q) => answers[q.id] || [];
   const answeredCount = questions.reduce((n, q) => n + (selectedOf(q).length > 0 ? 1 : 0), 0);
   const unanswered = total - answeredCount;
-  const locked = phase !== 'active' || manualBusy || finished || Boolean(takenOver);
-  const fsMissing = fsEnforced && !fs.active && phase === 'active' && !finished && !takenOver;
+  const locked = phase !== 'active' || manualBusy || finished || Boolean(takenOver) || Boolean(autoEnded);
+  // Chiqish ogohlantirishi ochiq bo'lsa to'liq ekran oynasi chiqmaydi (ikki oyna ustma-ust bo'lmasin): "Davom etish" o'zi qaytaradi.
+  const fsMissing = fsEnforced && !fs.active && phase === 'active' && !finished && !takenOver && !autoEnded && !leaveWarning;
   const flaggedCount = flags.size;
 
   const goTo = useCallback(
@@ -409,6 +502,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
           </p>
         </div>
         <ExamTimer expiresAt={attempt.expires_at} serverOffsetMs={serverOffsetMs} onExpire={startExpiry} onThreshold={onTimerThreshold} />
+        {leaveLimit && <LeaveChip count={tabSwitches} limit={leaveLimit} />}
         {fs.supported && !requireFs && (
           <Button
             variant="ghost"
@@ -466,7 +560,14 @@ export default function ExamSession({ testId, session, onReclaim }) {
             <div className="exam-banner exam-banner--warning" role="status">
               <FiEye className="exam-banner__icon" aria-hidden="true" />
               <div className="exam-banner__text">
-                {fsEnforced ? "Boshqa oynaga o'tish yoki to'liq ekrandan chiqish" : "Boshqa oynaga o'tish"} qayd etildi: <strong>{tabSwitches} marta</strong>. O&apos;qituvchi buni ko&apos;radi.
+                {fsEnforced ? "Boshqa oynaga o'tish yoki to'liq ekrandan chiqish" : "Boshqa oynaga o'tish"} qayd etildi
+                {leaveLimit ? (
+                  <>. O&apos;qituvchi buni ko&apos;radi; limitga ({leaveLimit} marta) yetsangiz test avtomatik yakunlanadi.</>
+                ) : (
+                  <>
+                    : <strong>{tabSwitches} marta</strong>. O&apos;qituvchi buni ko&apos;radi.
+                  </>
+                )}
               </div>
             </div>
           ) : (
@@ -560,6 +661,14 @@ export default function ExamSession({ testId, session, onReclaim }) {
         <p>Test davom etmoqda. Chiqsangiz ham vaqt ketaveradi va tugagach javoblaringiz avtomatik topshiriladi.</p>
         <p>Qaytib kelsangiz, testni davom ettirishingiz mumkin.</p>
       </ConfirmModal>
+
+      {leaveWarning && !autoEnded && !takenOver && !finished && (
+        <LeaveWarningModal remaining={leaveWarning.remaining} fullscreen={fsEnforced} onContinue={continueAfterLeave} />
+      )}
+
+      {autoEnded && !finished && !takenOver && (
+        <AutoSubmittedOverlay result={autoEnded.result} count={tabSwitches} limit={leaveLimit} onView={() => finish(autoEnded.result)} />
+      )}
 
       {fsMissing && <FullscreenOverlay left={fsLeft} switches={tabSwitches} denied={fsDenied} onEnter={enterFullscreen} />}
 

@@ -290,8 +290,8 @@
 .qnav__cell.is-current {
   outline: 3px solid var(--primary-text);
   outline-offset: 1px;
-  background: #4f46e5; /* oq matn bilan >= 4.5:1 (var(--primary) #6366f1 da 4.47:1 edi) */
-  border-color: #4f46e5;
+  background: #be185d; /* oq matn bilan >= 4.5:1 (var(--primary) eski indigo da 4.47:1 edi) */
+  border-color: #be185d;
   color: #fff;
 }
 .qnav__cell:focus-visible {

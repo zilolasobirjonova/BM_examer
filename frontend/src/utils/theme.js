@@ -8,7 +8,7 @@
 export const THEME_KEY = 'bm_theme';
 export const THEME_MODES = Object.freeze(['auto', 'light', 'dark']);
 export const DARK_QUERY = '(prefers-color-scheme: dark)';
-export const THEME_COLORS = Object.freeze({ dark: '#0b1020', light: '#f3f5ff' });
+export const THEME_COLORS = Object.freeze({ dark: '#1d0f1f', light: '#fff7fa' });
 
 export const MODE_LABELS = Object.freeze({ auto: 'Avto', light: "Yorug'", dark: "Qorong'i" });
 

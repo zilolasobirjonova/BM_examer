@@ -4,14 +4,18 @@ import toast from 'react-hot-toast';
 import AuthLayout from './AuthLayout';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
+import Select from '../../components/common/Select';
 import useAuth from '../../hooks/useAuth';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { parseApiError } from '../../utils/extractApiError';
+import { gradeOptions, parseGrade } from '../../utils/grades';
 
 const ROLE_OPTIONS = [
   { value: 'student', title: "O'quvchi", hint: 'Testlarni yechadi' },
   { value: 'teacher', title: "O'qituvchi bo'lish uchun so'rov yuborish", hint: 'Admin tasdiqlaydi' },
 ];
+
+const GRADE_OPTIONS = gradeOptions("Hozircha tanlamayman");
 
 const INITIAL = {
   username: '',
@@ -22,6 +26,7 @@ const INITIAL = {
   password: '',
   password2: '',
   role: 'student',
+  grade_level: '',
 };
 
 export default function Register() {
@@ -50,6 +55,9 @@ export default function Register() {
     if (Object.keys(errors).length) return;
 
     const payload = { username: form.username.trim(), password: form.password, role: form.role };
+    // Daraja faqat o'quvchi uchun (o'qituvchi so'rovi ham o'quvchi sifatida boshlanadi, lekin darajasi unga kerak emas).
+    const grade = form.role === 'student' ? parseGrade(form.grade_level) : null;
+    if (grade !== null) payload.grade_level = grade;
     for (const key of ['first_name', 'last_name', 'email', 'phone']) {
       if (form[key].trim()) payload[key] = form[key].trim();
     }
@@ -181,6 +189,17 @@ export default function Register() {
           onChange={onChange}
           error={fieldErrors.phone}
         />
+        {form.role === 'student' && (
+          <Select
+            label="Sinf darajasi"
+            name="grade_level"
+            value={form.grade_level}
+            onChange={(value) => onChange({ target: { name: 'grade_level', value } })}
+            options={GRADE_OPTIONS}
+            error={fieldErrors.grade_level}
+            hint="Ixtiyoriy. Faqat sizning darajangizdagi testlar ko'rinadi; keyin Profilda o'zgartirishingiz mumkin."
+          />
+        )}
         <Input
           label="Parol"
           name="password"

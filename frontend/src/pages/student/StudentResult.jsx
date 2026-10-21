@@ -7,9 +7,11 @@ import { ErrorState, PageHeader, PercentBar, Skeleton } from '../../components/c
 import AnswerReview from '../../components/results/AnswerReview';
 import AnswersLockedNotice from '../../components/results/AnswersLockedNotice';
 import AttemptNav from '../../components/results/AttemptNav';
+import SubmitReasonBadge from '../../components/results/SubmitReasonBadge';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { formatDate } from '../../utils/formatDate';
+import { submitReasonInfo } from '../../utils/grades';
 import { formatPercent, formatSeconds } from '../../utils/labels';
 import { formatScore } from '../../utils/results';
 import { lockInfo, neighbours, OVERVIEW_LIMIT } from '../../utils/studentResults';
@@ -86,6 +88,7 @@ export default function StudentResult() {
   }
 
   const justSubmitted = Boolean(placeholder);
+  const reasonSource = result.submit_reason ?? server?.submit_reason;
   const hasCorrect = server != null && !locked && server.correct_answers != null;
   const ignored = Array.isArray(result.ignored_answers) ? result.ignored_answers.length : 0;
   const questions = server && !locked && Array.isArray(server.questions) ? server.questions : null;
@@ -159,6 +162,14 @@ export default function StudentResult() {
             <dt>Tugatilgan</dt>
             <dd>{formatDate(result.finished_at, { withTime: true })}</dd>
           </div>
+          {submitReasonInfo(reasonSource) && (
+            <div>
+              <dt>Yakunlanishi</dt>
+              <dd>
+                <SubmitReasonBadge reason={reasonSource} />
+              </dd>
+            </div>
+          )}
         </dl>
         <p className="result-hint">Test vaqtida boshqa oyna yoki tabga o&apos;tishlar soni faqat o&apos;qituvchiga ko&apos;rinadi.</p>
       </section>

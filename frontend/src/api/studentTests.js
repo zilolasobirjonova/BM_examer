@@ -9,7 +9,8 @@ import { get } from './http';
 
 export const listStudentTests = (params, opts) => get('/tests/', params, opts);
 export const getStudentTest = (id, opts) => get(`/tests/${id}/`, undefined, opts);
-// Kod katta-kichik harfga sezgir emas. Topilmasa (yoki draft/completed) 404.
+// Kod katta-kichik harfga sezgir emas. Topilmasa (yoki draft/completed, begona sinf, mos kelmagan sinf darajasi) 404 not_found
+// (matn: "Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz uchun emas.").
 export const getTestByCode = (code, opts) => get(`/tests/by-code/${encodeURIComponent(code)}/`, undefined, opts);
 
 // start: javob statusi (201/200) kerak emas — `attempt.resumed` bor.
@@ -22,6 +23,9 @@ export const saveAnswer = (id, questionId, selectedChoices, { signal } = {}) =>
     .post(`/tests/${id}/save-answer/`, { question_id: questionId, selected_choices: selectedChoices }, { signal, timeout: SAVE_TIMEOUT_MS })
     .then((r) => r.data);
 
+// Oynadan chiqish hodisasi (Bosqich 12b). 200: {tab_switches, limit, remaining, auto_submitted:false} yoki limitga yetganda
+// {detail, tab_switches, limit, remaining:0, auto_submitted:true, result:{...submit javobi, submit_reason:'leave_limit'}} (server urinishni yakunlaydi).
+// Xatolar: 400 already_submitted / no_active_attempt, 409 test_not_active / attempt_taken_over.
 export const registerTabSwitch = (id, { signal } = {}) =>
   client.post(`/tests/${id}/tab-switch/`, undefined, { signal, timeout: SAVE_TIMEOUT_MS }).then((r) => r.data);
 

@@ -16,6 +16,8 @@ const BACKEND_API_ERROR_CODES = [
   'attempt_taken_over', 'invalid_device_id', 'invalid_order', 'invalid_ordering',
   // Bosqich 9b (parolni tiklash, ommaviy yaratish) va nusxalash:
   'cannot_reset_self', 'forbidden', 'import_errors', 'invalid_name_order', 'invalid_response', 'password_change_required', 'too_many_rows', 'user_inactive',
+  // Bosqich 12b (sinf darajasi; by-code 404 kodi):
+  'invalid_grade', 'invalid_grade_level', 'not_found',
 ];
 
 // Maslahat kerak emas (sababi bilan): hozircha bo'sh.

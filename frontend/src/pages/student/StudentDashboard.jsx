@@ -5,6 +5,7 @@ import { listStudentTests } from '../../api/studentTests';
 import MyClasses from '../../components/classes/MyClasses';
 import { EmptyState, ErrorState, PageHeader, PercentBar, Skeleton, StatCard } from '../../components/common';
 import CodeEntryForm from '../../components/exam/CodeEntryForm';
+import GradeNotice from '../../components/grades/GradeNotice';
 import useAsync from '../../hooks/useAsync';
 import useAuth from '../../hooks/useAuth';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
@@ -147,6 +148,8 @@ export default function StudentDashboard() {
           </Link>
         }
       />
+
+      <GradeNotice />
 
       {brandNew && <Onboarding />}
 

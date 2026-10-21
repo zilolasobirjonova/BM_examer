@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { FiArrowLeft } from 'react-icons/fi';
+import Floral from './Floral';
 import './PageHeader.css';
 
 /**
@@ -9,6 +10,7 @@ import './PageHeader.css';
 export default function PageHeader({ title, description, actions = null, back = null }) {
   return (
     <header className="page-header">
+      <Floral name="daisy" className="page-header__floral" />
       <div className="page-header__text">
         {back && (
           <Link to={back.to} className="page-header__back">

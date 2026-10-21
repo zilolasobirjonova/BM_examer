@@ -1,4 +1,4 @@
-# BM Examer — Frontend (Bosqich 11b)
+# BM Examer — Frontend (Bosqich 11b + "Pushti gul" dizayni)
 
 Loyihaning umumiy hujjati: [../README.md](../README.md). React 18 + Vite (JavaScript). Dev server: http://localhost:5173 (port band bo'lsa ishga tushmaydi — `strictPort`).
 
@@ -410,3 +410,49 @@ Yangi: `hooks/useRobots.test`, `utils/{prefetchRoute,toastConfig,codeHints}.test
 
 **Tekshiruv (brauzer, Chromium, haqiqiy backend):** 3 rol x (375/1024) x (Yorug'/Qorong'i) asosiy sahifalarda axe `violations` = 0 (mavjud ma'lumot oz: dev bazada 3 foydalanuvchi, 7 bildirishnoma); Avto'da `resize_window colorScheme` bilan tizim o'zgarishi jonli (eslatma: fon tabda hodisa render'dan keyin keladi); iframe zondi: birinchi ko'rinishdagi `data-theme` darhol to'g'ri (FOUC yo'q: sistem light/Auto, aniq dark, aniq light). Gradient fonlardagi kontrast axe'da `incomplete` (avtomatik hisoblanmaydi) — tokenlar (`--text-muted` va h.k.) 11b da o'zgarmadi.
 
+
+## Pushti gul dizayni
+
+Butun sayt qizlarga mos pushti-olxo'ri palitrasida; mavjud Avto/Yorug'/Qorong'i almashtirgich saqlangan (Yorug' = och pushti/krem + oq kartalar, Qorong'i = chuqur olxo'ri). Faqat vizual o'zgardi: matnlar, shriftlar (Inter) va brend nomi o'z holicha.
+
+**Tokenlar** (`src/styles/index.css`, ikkala temada; mavjud nomlar saqlangan, qiymatlar yangilangan):
+
+| Token | Yorug' | Qorong'i | Vazifa |
+|---|---|---|---|
+| `--bg` / `--surface-solid` | `#fff7fa` / `#fff` | `#1d0f1f` / `#2a1530` | fon / karta |
+| `--text`, `--text-muted` | `#3b1030`, `#6b3a5c` | `#fbe9f3`, `#d7b3c9` | matn |
+| `--primary`, `--primary-text` | `#be185d`, `#9d174d` | `#f472b6`, `#f9a8d4` | aksent, havola, fokus |
+| `--gradient` | `#be185d -> #7e22ce` | xuddi shu | tugma, faol menyu, avatar (oq matn: 6.0 / 7.0) |
+| `--info` | `#7c3aed` (lavanda) | `#a78bfa` | pushti bilan chalkashmaydigan ikkilamchi |
+| `--success/warning/danger` | yashil/amber/qizil | o'zgarmadi mantiq | holat (pushtidan aniq ajraladi) |
+| `--chart-1..6` | pushti, olxo'ri, firuza, amber, indigo, yashil | ochroq variantlar | grafiklar (ma'no yorliq/jadvalda) |
+| `--petal-1..3`, `--leaf` | och pushti, pushti, lavanda, barg | xuddi shu mantiq | gul bezaklari |
+| `--floral-opacity` | 0.7 | 0.5 | bezak shaffofligi |
+| `--bloom-bg` | pushti-lavanda gradient | shaffof pushti-binafsha | `card--accent`, sarlavha kartalari |
+
+**Rang almashtirish:** faqat `index.css` dagi ikki blok (+ `utils/theme.js` `THEME_COLORS`, `public/theme-init.js`, `index.html` `theme-color`, `manifest.webmanifest`, `utils/toastConfig.js` — bular CSS o'qiy olmaydi, bir xil qiymat bo'lishi kerak; testlar tekshiradi).
+
+**Gullar:** `components/common/Floral.jsx` — ilovada bir marta `<FloralSprite />` (`App.jsx`), keyin `<Floral name="rose|daisy|tulip|sprig" className="..." />` (`<use>`, aria-hidden, focusable=false, pointer-events:none). Yangi gul qo'shish: `FloralSprite` ichiga `<symbol id="bm-nom">` (ranglar `var(--petal-N)`/`var(--leaf)`). Qayerda: AuthLayout burchaklari, Logo yonida, `PageHeader` burchagi, `EmptyState` (compact emas), Footer yupqa chiziq (`.floral-line`, CSS mask — rangi tokendan). Imtihon sahifasida gul yo'q (faqat rang).
+
+**Harakat:** AuthLayout dagi gullar asta tebranadi (`.floral--sway`) FAQAT `prefers-reduced-motion: no-preference` da; reduce'da statik.
+
+**Logotip:** `public/logo.svg` (gul + BM), PNG ikonlar (180/192/512/maskable) shundan Edge headless bilan chiqarilgan; `theme_color` `#be185d`, `background_color` `#fff7fa`.
+
+**Kontrast (qo'lda hisoblangan, WCAG):** oq matn gradient chekkalarida `#be185d` 6.04:1, `#7e22ce` 6.98:1; Yorug' `--text` pushti kartada (`#fcdaee`) 12.6:1, `--text-muted` 6.9:1, `--primary-text` 6.2:1; Qorong'i `--text` bloom kartada (`#52284b`) 10.2:1, `--text-muted` 6.3:1, `--primary-text` 6.6:1; `--control-border` yorug' >=3:1; qorong'i aksent `#f472b6` karta fonida 6.35:1.
+
+
+## Bosqich 12b: sinf darajasi (1-11) va oynadan chiqishda avto-yakunlash
+
+Backend kontrakti: `backend/README.md` "Bosqich 12a". Yangi yordamchilar: `src/utils/grades.js` (`formatGrades`, `gradeOptions`, `parseGrade`, `submitReasonInfo`), `src/components/grades/` (`GradePicker`, `TestGradesBadge`/`StudentGradeBadge`, `GradeNotice`), `src/components/results/SubmitReasonBadge.jsx`, `src/components/exam/LeaveOverlays.jsx`.
+
+**1. O'quvchi darajasi.** Register (faqat "O'quvchi" tanlanganda, ixtiyoriy select, "Hozircha tanlamayman") va Profil ("Sinf darajasi" kartasi: alohida Saqlash/Tozalash, `PUT /auth/profile/ {grade_level: n|null}`, `setUser`). Teacher/admin profilida karta yo'q. Darajasi yo'q o'quvchiga StudentTests va Dashboard'da yumshoq banner (yopilsa `localStorage` `bm:grade-notice-dismissed:<id>`, storage xatosiga chidamli). `TestCard`/`StudentTestDetail`da daraja belgisi (`formatGrades`: `[5,6,7]` -> "5–7-sinflar", `[5,7]` -> "5, 7-sinflar", `[]` -> yo'q). StudentTests filtri: "Sinf darajasi bo'yicha" select, URL `?grade=` (yaroqsiz qiymat so'rovga qo'shilmaydi: backend 400 `invalid_grade` bermasin). QAROR: "Mening darajam" tugmasi o'rniga oddiy select — backend ko'rinish qoidasi o'quvchi darajasini o'zi qo'llaydi, filtr esa faqat toraytiradi. By-code 404: backend matni ko'rsatiladi (`CLASS_TEST_NOT_FOUND` zaxira matni yangilandi).
+
+**2. O'qituvchi/admin.** `TestForm`da alohida "Sinf darajalari" bo'limi: 1-11 chip-checkbox (`role="group"`, har chip haqiqiy checkbox, "Hammasi"/"Tozalash", tanlanganlik ✓ + matnli xulosa). QAROR (nega): daraja `TestForm` PUT/POST payloadiga kiradi (`grade_levels`), kirish sozlamasi esa avvalgidek alohida `AccessCard` (`/assign/`) orqali — shunda ikki saqlash bir-birining maydonini bosib ketmaydi (PUT `access` yubormaydi, `/assign/` `grade_levels` ga tegmaydi). Draft va active'da tahrirlanadi (active: "Boshlagan o'quvchilar davom etadi" ogohlantirishi), completed'da faqat o'qish. TeacherTests/AdminTests: "Darajalar" ustuni, TeacherTests'da `?grade=` filtri; TeacherTestDetail/AdminTestDetail'da belgi; ResultsTab/AttemptDetail va sinf a'zolari jadvalida o'quvchi darajasi; AdminUsers: daraja ustuni + tahrirlashda select (faqat o'quvchi, rol o'zgarmagan bo'lsa); UserCreateModal: faqat student roli tanlanganda; BulkStudentsModal: "Sinf darajasi (hammasi uchun)" select -> form `grade_level`, `grade` ustuni izohi.
+
+**3. Avto-yakunlash (`ExamSession`).** Yagona yo'l: `useTabSwitchTracker` (blur/visibilitychange/to'liq ekrandan chiqish; 1.5 s ichidagi hodisalar BIR hisob, shu jumladan "to'liq ekran + blur bir vaqtda") -> `onSwitch` -> navbat (`pumpLeaves`, hodisalar bittadan, parallel emas) -> `POST /tab-switch/`. Javob: limitga yetmagan -> bloklovchi `alertdialog` ("Siz imtihon oynasidan chiqdingiz... Yana N marta..."; fokus "Davom etish"da, orqa fon inert, taymer to'xtamaydi; "Davom etish" talab qilinsa to'liq ekranga qaytishga urinadi); `auto_submitted` -> autosave yopiladi, taymer/avto-submit `endedRef` bilan o'chadi, to'liq ekrandan chiqiladi, "Test avtomatik yakunlandi" oynasi (ball/foiz) -> "Natijani ko'rish" submit bilan bir xil yo'l (`finish(result)`). Xatolar: `already_submitted`/`test_not_active`/`attempt_taken_over`/`no_active_attempt` mavjud oqimlarga; tarmoq/5xx — shu hodisa uchun 1/2/4 s eksponensial, ko'pi bilan 3 qayta urinish, keyin to'xtaydi (loop yo'q), hodisa mahalliy hisobdan olinadi + toast; boshqa xato — qayta urinishsiz toast va hisobdan olinadi. Header chipi "Chiqishlar: N/limit" (limit `attempt.leave_limit`/javobdagi `limit`); limit ma'lum bo'lsa banner sonni takrorlamaydi (bitta joyda). Eski server (`remaining` yo'q) — modal chiqmaydi, avvalgi xatti-harakat.
+
+**4. Yakunlanish sababi.** `SubmitReasonBadge`: "Qo'lda" / "Vaqt tugadi" / "Oynadan chiqdi (avto)" (ogohlantiruvchi: sariq + ikonka) / "Test yakunlandi" (noma'lum qiymat ham); `''` -> ko'rsatilmaydi. Joylar: StudentResult, StudentResults (jadval/karta), ResultsTab, AttemptDetail.
+
+**5. `CODE_HINTS`:** `invalid_grade_level`, `invalid_grade`, `not_found` (backend by-code 404 kodi) qo'shildi; `codeHints.test.js` ro'yxati yangilandi.
+
+**Tekshiruv (brauzer, real backend + Vite):** o'quvchi profilda 5-sinfni tanladi; o'qituvchi UI'da chiplar bilan 5-6 darajali test yaratdi (savollar va faollashtirish API orqali); darajasiz o'quvchiga test ko'rinmadi, kod bilan kirganda yangi xabar; daraja tanlangach ro'yxatda "5–6-sinflar" belgisi bilan chiqdi; imtihonda chiqish `visibilitychange`+`blur` hodisalarini `dispatchEvent` bilan simulyatsiya qilib sinaldi (real alt+tab EMULYATSIYA QILINMAGAN): 1-chiqishda modal + chip 1/2, 2-chiqishda avto-yakunlash oynasi va natija sahifasi; o'qituvchi natijalarida "5-sinf" va "Oynadan chiqdi (avto)". axe (375/1024, Yorug'/Qorong'i; TestForm sozlamalari, natijalar, o'quvchi testlari/profil, ogohlantirish modali): violations 0.

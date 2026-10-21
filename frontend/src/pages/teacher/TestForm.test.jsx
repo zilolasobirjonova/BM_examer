@@ -129,6 +129,7 @@ describe('TestForm: yaratish', () => {
       shuffle_questions: false,
       shuffle_choices: true,
       require_fullscreen: false,
+      grade_levels: [],
       access: 'code',
     });
     expect(await screen.findByText('"Yangi test" testi yaratildi')).toBeInTheDocument();
@@ -277,7 +278,7 @@ describe('TestForm: tahrirlash va qulflar', () => {
     testsApi.updateTest.mockResolvedValue({ ...TEST, status: 'active' });
     renderForm({ test: { ...TEST, status: 'active' }, onSaved: vi.fn() });
     await screen.findByRole('option', { name: 'Fizika' });
-    expect(screen.getByRole('note')).toHaveTextContent(/Test faol: faqat nom, tavsif va natijani ko'rsatish/);
+    expect(screen.getAllByRole('note')[0]).toHaveTextContent(/Test faol: faqat nom, tavsif, sinf darajalari va natijani ko'rsatish/);
     expect(screen.getByLabelText(/^Fan/)).toBeDisabled();
     expect(screen.getByLabelText(/^Fan/)).toHaveAccessibleDescription(/Test faol: bu sozlamani o'zgartirib bo'lmaydi/);
     expect(screen.getByLabelText('Qiyinlik')).toBeDisabled();

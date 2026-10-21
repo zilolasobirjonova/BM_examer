@@ -31,6 +31,7 @@ import {
   label,
 } from '../../utils/labels';
 import './Admin.css';
+import { gradesOrAll } from '../../utils/grades';
 import './AdminTestDetail.css';
 
 function Settings({ test }) {
@@ -40,6 +41,7 @@ function Settings({ test }) {
     ["O'qituvchi", `@${test.created_by_name}`],
     ['Holati', <Badge key="s" variant={STATUS_VARIANTS[test.status]}>{label(STATUS_LABELS, test.status)}</Badge>],
     ['Qiyinlik', <Badge key="d" variant={DIFFICULTY_VARIANTS[test.difficulty]}>{label(DIFFICULTY_LABELS, test.difficulty)}</Badge>],
+    ['Sinf darajalari', gradesOrAll(test.grade_levels)],
     ['Davomiyligi', `${test.duration_minutes} daqiqa`],
     ['Savollar soni', test.questions_count ?? 0],
     ['Urinishlar chegarasi', test.max_attempts === 0 ? 'Cheksiz' : test.max_attempts],

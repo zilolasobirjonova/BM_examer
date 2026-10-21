@@ -8,8 +8,10 @@ import { Button, ConfirmModal, CopyButton, DataTable, FileInput, Modal, RadioGro
 import useAsync from '../../hooks/useAsync';
 import { BULK_MAX_MB, BULK_MAX_ROWS, BULK_TEMPLATE_URL, accountsToCsv, accountsToTsv, validateBulkFile } from '../../utils/bulkStudents';
 import { extractApiError, parseApiError } from '../../utils/extractApiError';
+import { gradeOptions, parseGrade } from '../../utils/grades';
 import './Users.css';
 
+const GRADE_OPTIONS = gradeOptions('Belgilanmagan');
 const NAME_ORDER_OPTIONS = [
   { value: 'last_first', label: 'Familiya Ism', description: 'Masalan: Karimov Azizbek' },
   { value: 'first_last', label: 'Ism Familiya', description: 'Masalan: Azizbek Karimov' },
@@ -49,6 +51,7 @@ export default function BulkStudentsModal({ classId = null, className = '', show
   const [nameOrder, setNameOrder] = useState('last_first');
   const [response, setResponse] = useState('xlsx');
   const [pickedClass, setPickedClass] = useState('');
+  const [gradeLevel, setGradeLevel] = useState('');
   const [phase, setPhase] = useState('form'); // form | busy | json | xlsx | errors
   const [banner, setBanner] = useState(null); // { message, tone: 'error' | 'info' }
   const [result, setResult] = useState(null);
@@ -132,7 +135,7 @@ export default function BulkStudentsModal({ classId = null, className = '', show
     setElapsed(0);
     setPhase('busy');
     try {
-      const res = await bulkCreateStudents({ file, classId: effectiveClass || undefined, nameOrder, response }, { signal: controller.signal });
+      const res = await bulkCreateStudents({ file, classId: effectiveClass || undefined, nameOrder, response, gradeLevel: parseGrade(gradeLevel) ?? undefined }, { signal: controller.signal });
       if (res.kind === 'xlsx') {
         const name = res.filename || `oquvchilar_${today()}.xlsx`;
         saveBlob(res.blob, name);
@@ -310,6 +313,14 @@ export default function BulkStudentsModal({ classId = null, className = '', show
               hint={classes.error ? `Sinflar ro'yxatini yuklab bo'lmadi: ${classes.error.message}` : "Tanlansa, yaratilgan o'quvchilar shu sinfga qo'shiladi."}
             />
           )}
+
+          <Select
+            label="Sinf darajasi (hammasi uchun, ixtiyoriy)"
+            value={gradeLevel}
+            onChange={setGradeLevel}
+            options={GRADE_OPTIONS}
+            hint="Faylda `grade` ustuni (1-11) bo'lsa, qatordagi qiymat ustun turadi; bo'sh qatorlarga shu daraja qo'yiladi."
+          />
 
           <RadioGroup
             legend="Ismlar fayldagi tartibi"

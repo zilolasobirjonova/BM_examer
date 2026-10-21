@@ -38,13 +38,14 @@ export { BULK_MAX_BYTES, BULK_MAX_ROWS, BULK_TEMPLATE_URL };
  * Fayldan o'quvchilar yaratish (admin va teacher). `response`: 'json' (ekranda) | 'xlsx' (fayl).
  * @returns {Promise<{kind:'json', data:{created:number, class_added:number, accounts:Array}}
  *   | {kind:'xlsx', blob:Blob, filename:string|null, created:number|null}>}
- * Xatolar (parseApiError): 400 import_errors ({errors:[{row, errors:[]}]}), too_many_rows, invalid_class, file_required,
+ * `gradeLevel` (1-11, ixtiyoriy) — Bosqich 12b. Xatolar (parseApiError): 400 import_errors ({errors:[{row, errors:[]}]}), too_many_rows, invalid_class, file_required,
  * invalid_file_type, file_too_large, invalid_file, missing_column, empty_file; 409 conflict; 415; 429.
  */
-export async function bulkCreateStudents({ file, classId, nameOrder = 'last_first', response = 'json' }, { signal } = {}) {
+export async function bulkCreateStudents({ file, classId, nameOrder = 'last_first', response = 'json', gradeLevel }, { signal } = {}) {
   const form = new FormData();
   form.append('file', file);
   if (classId) form.append('class_id', String(classId));
+  if (gradeLevel) form.append('grade_level', String(gradeLevel)); // hamma yaratilganlar uchun default daraja (fayldagi `grade` ustuni ustun); 400 invalid_grade_level
   form.append('name_order', nameOrder);
   form.append('response', response);
   const isXlsx = response === 'xlsx';

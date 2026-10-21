@@ -1,0 +1,36 @@
+/* Bosqich 12b: oynadan chiqish (ogohlantirish modali, avto-yakunlash oynasi, header chipi). Faqat mavjud tokenlar. */
+.leave-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.leave-chip--warn {
+  border-color: var(--warning);
+  color: var(--warning-text);
+}
+.leave-chip--danger {
+  border-color: var(--danger);
+  color: var(--danger-text);
+}
+.leave-lock__icon--warn {
+  color: var(--warning-text);
+}
+.leave-lock__icon--danger {
+  color: var(--danger-text);
+}
+.leave-lock__result {
+  margin: 4px 0 0;
+  padding: 10px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-weight: 600;
+}

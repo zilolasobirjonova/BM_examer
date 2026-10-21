@@ -1,15 +1,16 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiAward, FiKey, FiSave, FiSun, FiTrash2, FiUser } from 'react-icons/fi';
+import { FiAward, FiKey, FiLayers, FiSave, FiSun, FiTrash2, FiUser } from 'react-icons/fi';
 import { changePassword, requestTeacher, updateProfile } from '../api/auth';
 import MyClasses from '../components/classes/MyClasses';
 import ThemeRadioGroup from '../components/layout/ThemeRadioGroup';
-import { Avatar, Badge, Button, ConfirmModal, Input, PageHeader } from '../components/common';
+import { Avatar, Badge, Button, ConfirmModal, Input, PageHeader, Select } from '../components/common';
 import useAuth from '../hooks/useAuth';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { AVATAR_TYPES, validateAvatarFile } from '../utils/avatar';
 import { extractApiError, parseApiError } from '../utils/extractApiError';
 import { formatDate } from '../utils/formatDate';
+import { gradeOptions, parseGrade } from '../utils/grades';
 import { fullName } from '../utils/labels';
 import { MIN_PASSWORD_LENGTH, PASSWORD_FIELDS, validatePasswordChange } from '../utils/passwordRules';
 import { ROLE_LABELS } from '../utils/roles';
@@ -188,6 +189,75 @@ function ProfileForm() {
   );
 }
 
+const GRADE_OPTIONS = gradeOptions('Tanlanmagan');
+
+// O'quvchi uchun: sinf darajasi (1-11 yoki tanlanmagan). Alohida kartada va alohida "Saqlash" bilan: shaxsiy ma'lumotlar formasiga
+// (rasm yuklash, multipart) aralashmaydi. Teacher/admin uchun ko'rsatilmaydi (backend ularda null'dan boshqasini rad etadi).
+function GradeCard() {
+  const { user, setUser } = useAuth();
+  const current = parseGrade(user.grade_level);
+  const [value, setValue] = useState(current === null ? '' : String(current));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  if (user.role !== 'student') return null;
+
+  const dirty = value !== (current === null ? '' : String(current));
+  const save = async (next) => {
+    setSaving(true);
+    setError('');
+    try {
+      const updated = await updateProfile({ grade_level: next });
+      setUser(updated);
+      const saved = parseGrade(updated.grade_level);
+      setValue(saved === null ? '' : String(saved));
+      toast.success(saved === null ? 'Sinf darajasi tozalandi' : `Sinf darajasi saqlandi: ${saved}-sinf`);
+    } catch (err) {
+      const parsed = parseApiError(err);
+      setError(parsed.fieldErrors.grade_level || parsed.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const submit = (e) => {
+    e.preventDefault();
+    if (!saving && dirty) save(parseGrade(value));
+  };
+  const clear = () => {
+    setValue('');
+    save(null);
+  };
+
+  return (
+    <section className="card profile-card profile-card--wide" aria-labelledby="profile-grade" id="grade">
+      <h2 id="profile-grade">
+        <FiLayers aria-hidden="true" /> Sinf darajasi
+      </h2>
+      <p className="profile-hint">Faqat sizning darajangizdagi testlar ko&apos;rinadi. Daraja tanlanmagan bo&apos;lsa, darajali testlar ko&apos;rinmaydi.</p>
+      <form className="profile-form" onSubmit={submit} noValidate>
+        <Select
+          label="Sinf darajasi"
+          value={value}
+          onChange={(v) => {
+            setValue(v);
+            setError('');
+          }}
+          options={GRADE_OPTIONS}
+          error={error}
+          disabled={saving}
+        />
+        <div className="profile-form__actions">
+          <Button type="submit" icon={<FiSave aria-hidden="true" />} loading={saving} disabled={!dirty}>
+            Saqlash
+          </Button>
+          <Button variant="ghost" icon={<FiTrash2 aria-hidden="true" />} onClick={clear} disabled={saving || (current === null && !dirty)}>
+            Tozalash
+          </Button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
 function PasswordForm() {
   const [values, setValues] = useState({ old: '', next: '', confirm: '' });
   const [saving, setSaving] = useState(false);
@@ -359,6 +429,7 @@ export default function Profile() {
             <MyClasses />
           </div>
         )}
+        <GradeCard key={`grade-${user.id}-${user.grade_level ?? 'x'}`} />
         <AppearanceCard />
         <TeacherRequestCard />
       </div>

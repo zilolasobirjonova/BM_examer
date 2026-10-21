@@ -26,7 +26,7 @@ describe('toasterProps', () => {
     expect(o.error.ariaProps).toEqual({ role: 'alert', 'aria-live': 'assertive' });
   });
   it('tema ranglari', () => {
-    expect(toasterProps({ isDark: true, isMobile: false }).toastOptions.style.background).toBe('#1b2140');
+    expect(toasterProps({ isDark: true, isMobile: false }).toastOptions.style.background).toBe('#2a1530');
     expect(toasterProps({ isDark: false, isMobile: false }).toastOptions.style.background).toBe('#ffffff');
   });
 });

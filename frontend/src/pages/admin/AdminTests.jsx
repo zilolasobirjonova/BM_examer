@@ -4,6 +4,7 @@ import { FiClipboard } from 'react-icons/fi';
 import { listSubjects } from '../../api/subjects';
 import { listTests } from '../../api/tests';
 import { Badge, DataTable, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select } from '../../components/common';
+import { TestGradesBadge } from '../../components/grades/GradeBadge';
 import useAsync from '../../hooks/useAsync';
 import useUrlFilters from '../../hooks/useUrlFilters';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
@@ -63,6 +64,7 @@ export default function AdminTests() {
     { key: 'test_code', header: 'Kod', render: (t) => <span className="cell-mono">{t.test_code}</span> },
     { key: 'subject_name', header: 'Fan', className: 'wrap' },
     { key: 'created_by_name', header: "O'qituvchi", render: (t) => `@${t.created_by_name}` },
+    { key: 'grade_levels', header: 'Darajalar', className: 'wrap', render: (t) => (t.grade_levels?.length ? <TestGradesBadge levels={t.grade_levels} /> : <span className="cell-sub">Barcha sinflar</span>) },
     { key: 'status', header: 'Holati', render: (t) => <Badge variant={STATUS_VARIANTS[t.status]}>{label(STATUS_LABELS, t.status)}</Badge> },
     { key: 'difficulty', header: 'Qiyinlik', render: (t) => <Badge variant={DIFFICULTY_VARIANTS[t.difficulty]}>{label(DIFFICULTY_LABELS, t.difficulty)}</Badge> },
     { key: 'duration_minutes', header: 'Davomiyligi', sortable: true, className: 'is-num', render: (t) => `${t.duration_minutes} daq` },

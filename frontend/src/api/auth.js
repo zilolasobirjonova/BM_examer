@@ -5,6 +5,7 @@ import tokenStorage from './tokenStorage';
 export const login = (username, password) =>
   client.post('/auth/login/', { username, password }, { skipAuth: true }).then((r) => r.data);
 
+// payload: username, password, role, first_name?, last_name?, email?, phone?, `grade_level?` (1..11; faqat o'quvchi — Bosqich 12b).
 export const register = (payload) => client.post('/auth/register/', payload, { skipAuth: true }).then((r) => r.data);
 
 // Faqat student. Javob: yangilangan profil (teacher_request: 'pending'). 409 already_requested.
@@ -12,7 +13,8 @@ export const requestTeacher = () => client.post('/auth/request-teacher/').then((
 
 export const getProfile = () => client.get('/auth/profile/').then((r) => r.data);
 
-// data — oddiy obyekt (JSON) yoki FormData (avatar yuklash uchun).
+// data — oddiy obyekt (JSON) yoki FormData (avatar yuklash uchun). `grade_level`: 1..11 yoki null (tozalash) — faqat o'quvchi;
+// teacher/admin uchun null'dan boshqa qiymat 400 (maydon xatosi `grade_level`). Backend PUT'ni ham qisman yangilash deb qabul qiladi.
 export const updateProfile = (data) => {
   const isUpload = typeof FormData !== 'undefined' && data instanceof FormData;
   return client.put('/auth/profile/', data, isUpload ? { timeout: UPLOAD_TIMEOUT_MS } : undefined).then((r) => r.data);

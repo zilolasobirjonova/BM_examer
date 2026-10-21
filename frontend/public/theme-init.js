@@ -24,7 +24,7 @@
   if (mode === 'auto') return; // index.html dagi meta'lar allaqachon "auto" holatida
   var scheme = doc.querySelector('meta[name="color-scheme"]');
   if (scheme) scheme.setAttribute('content', mode);
-  var colors = { dark: '#0b1020', light: '#f3f5ff' };
+  var colors = { dark: '#1d0f1f', light: '#fff7fa' };
   var metas = doc.querySelectorAll('meta[name="theme-color"]');
   for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', colors[theme]);
 })();

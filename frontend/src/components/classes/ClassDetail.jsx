@@ -13,6 +13,7 @@ import { formatDate } from '../../utils/formatDate';
 import { STATUS_LABELS, STATUS_VARIANTS, label } from '../../utils/labels';
 import { testsOfClass } from '../../utils/classes';
 import BulkStudentsModal from '../users/BulkStudentsModal';
+import { formatGrade } from '../../utils/grades';
 import ResetPasswordFlow from '../users/ResetPasswordFlow';
 import AddStudentsModal from './AddStudentsModal';
 import ClassFormModal from './ClassFormModal';
@@ -253,6 +254,7 @@ export default function ClassDetail({ mode }) {
         </>
       ),
     },
+    { key: 'grade_level', header: 'Sinf darajasi', render: (s) => formatGrade(s.grade_level) || <span className="cell-muted">Tanlanmagan</span> },
     { key: 'joined_at', header: "Qo'shilgan", sortable: true, render: (s) => formatDate(s.joined_at) },
     { key: 'last_login', header: 'Oxirgi kirish', render: (s) => (s.last_login ? formatDate(s.last_login, { withTime: true }) : <span className="cell-muted">Hali kirmagan</span>) },
     {

@@ -4,9 +4,11 @@ import { listSubjects } from '../../api/subjects';
 import { listStudentTests } from '../../api/studentTests';
 import { EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select, Skeleton } from '../../components/common';
 import CodeEntryForm from '../../components/exam/CodeEntryForm';
+import GradeNotice from '../../components/grades/GradeNotice';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import useUrlFilters from '../../hooks/useUrlFilters';
+import { gradeOptions, parseGrade } from '../../utils/grades';
 import { DIFFICULTY_LABELS } from '../../utils/labels';
 import TestCard from './TestCard';
 import '../admin/Admin.css';
@@ -17,7 +19,8 @@ const ACCESS_FILTER = [
   { value: '', label: 'Barcha testlar' },
   { value: 'classes', label: 'Faqat sinfim testlari' },
 ];
-const DEFAULT_FILTERS = { search: '', subject: '', difficulty: '', access: '', page: 1, pageSize: 12 };
+const GRADE_FILTER = gradeOptions('Barcha darajalar');
+const DEFAULT_FILTERS = { search: '', subject: '', difficulty: '', access: '', grade: '', page: 1, pageSize: 12 };
 const PAGE_SIZES = [6, 12, 24, 48];
 
 function CardSkeletons() {
@@ -47,6 +50,8 @@ export default function StudentTests() {
     subject: filters.subject,
     difficulty: filters.difficulty,
     access: filters.access === 'classes' ? 'classes' : '',
+    // Yaroqsiz ?grade= (masalan 99) so'rovga qo'shilmaydi: backend 400 invalid_grade bermasin.
+    grade: parseGrade(filters.grade) ?? undefined,
   };
   const { data, error, loading, reload } = useAsync((signal) => listStudentTests(params, { signal }), JSON.stringify(params));
   const subjectsState = useAsync((signal) => listSubjects({ page_size: 200, ordering: 'name' }, { signal }), 'student-subject-options');
@@ -57,7 +62,7 @@ export default function StudentTests() {
 
   const rows = data?.results ?? [];
   const count = data?.count ?? 0;
-  const hasFilters = Boolean(filters.search || filters.subject || filters.difficulty || filters.access);
+  const hasFilters = Boolean(filters.search || filters.subject || filters.difficulty || filters.access || params.grade);
 
   const handleRetry = () => {
     if (error?.status === 404 && filters.page > 1) update({ page: 1 });
@@ -67,6 +72,8 @@ export default function StudentTests() {
   return (
     <div className="admin-page student-page">
       <PageHeader title="Testlar" description="Faol testlardan birini tanlang yoki o'qituvchingiz bergan kod bilan kiring." />
+
+      <GradeNotice />
 
       <section className="card code-card" aria-labelledby="code-title">
         <h2 id="code-title">Kod bilan kirish</h2>
@@ -78,6 +85,7 @@ export default function StudentTests() {
         <SearchInput label="Testni qidirish" placeholder="Nomi yoki kodi (BM-…)" value={filters.search} onChange={(search) => update({ search })} />
         <Select label="Fan bo'yicha" hideLabel value={filters.subject} onChange={(subject) => update({ subject })} options={subjectOptions} />
         <Select label="Qiyinlik bo'yicha" hideLabel value={filters.difficulty} onChange={(difficulty) => update({ difficulty })} options={DIFFICULTY_FILTER} />
+        <Select label="Sinf darajasi bo'yicha" hideLabel value={String(params.grade ?? '')} onChange={(grade) => update({ grade })} options={GRADE_FILTER} />
         <Select label="Test turi bo'yicha" hideLabel value={filters.access === 'classes' ? 'classes' : ''} onChange={(access) => update({ access })} options={ACCESS_FILTER} />
       </div>
 

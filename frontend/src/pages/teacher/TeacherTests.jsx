@@ -6,12 +6,14 @@ import { listSubjects } from '../../api/subjects';
 import { deleteTest, listTests } from '../../api/tests';
 import AccessBadge from '../../components/classes/AccessBadge';
 import { Badge, Button, ConfirmModal, CopyButton, DataTable, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select } from '../../components/common';
+import { TestGradesBadge } from '../../components/grades/GradeBadge';
 import DuplicateTestModal from './DuplicateTestModal';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import useUrlFilters from '../../hooks/useUrlFilters';
 import { errorWithHint } from '../../utils/extractApiError';
 import { formatDate } from '../../utils/formatDate';
+import { gradeOptions, parseGrade } from '../../utils/grades';
 import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, STATUS_LABELS, STATUS_VARIANTS, label } from '../../utils/labels';
 import '../admin/Admin.css';
 import './Teacher.css';
@@ -25,7 +27,9 @@ const ACCESS_FILTER = [
   { value: 'classes', label: 'Faqat sinflar' },
 ];
 
-const DEFAULT_FILTERS = { search: '', status: '', subject: '', difficulty: '', access: '', ordering: '-created_at', page: 1, pageSize: 20 };
+const GRADE_FILTER = gradeOptions('Barcha darajalar');
+
+const DEFAULT_FILTERS = { search: '', status: '', subject: '', difficulty: '', access: '', grade: '', ordering: '-created_at', page: 1, pageSize: 20 };
 
 export default function TeacherTests() {
   useDocumentTitle('Testlarim');
@@ -42,6 +46,7 @@ export default function TeacherTests() {
     subject: filters.subject,
     difficulty: filters.difficulty,
     access: filters.access,
+    grade: parseGrade(filters.grade) ?? undefined, // yaroqsiz ?grade= yuborilmaydi (backend 400 invalid_grade)
     ordering: filters.ordering,
   };
   const { data, error, loading, reload } = useAsync((signal) => listTests(params, { signal }), JSON.stringify(params));
@@ -54,7 +59,7 @@ export default function TeacherTests() {
 
   const rows = data?.results ?? [];
   const count = data?.count ?? 0;
-  const hasFilters = Boolean(filters.search || filters.status || filters.subject || filters.difficulty || filters.access);
+  const hasFilters = Boolean(filters.search || filters.status || filters.subject || filters.difficulty || filters.access || params.grade);
 
   const handleRetry = () => {
     if (error?.status === 404 && filters.page > 1) update({ page: 1 });
@@ -97,6 +102,12 @@ export default function TeacherTests() {
     },
     { key: 'subject_name', header: 'Fan', className: 'wrap' },
     { key: 'access', header: 'Kirish', className: 'wrap', render: (t) => <AccessBadge test={t} /> },
+    {
+      key: 'grade_levels',
+      header: 'Darajalar',
+      className: 'wrap',
+      render: (t) => (t.grade_levels?.length ? <TestGradesBadge levels={t.grade_levels} /> : <span className="cell-sub">Barcha sinflar</span>),
+    },
     { key: 'status', header: 'Holati', render: (t) => <Badge variant={STATUS_VARIANTS[t.status]}>{label(STATUS_LABELS, t.status)}</Badge> },
     { key: 'difficulty', header: 'Qiyinlik', render: (t) => <Badge variant={DIFFICULTY_VARIANTS[t.difficulty]}>{label(DIFFICULTY_LABELS, t.difficulty)}</Badge> },
     { key: 'duration_minutes', header: 'Davomiyligi', sortable: true, className: 'is-num', render: (t) => `${t.duration_minutes} daq` },
@@ -164,6 +175,7 @@ export default function TeacherTests() {
         <Select label="Fan bo'yicha" hideLabel value={filters.subject} onChange={(subject) => update({ subject })} options={subjectOptions} />
         <Select label="Qiyinlik bo'yicha" hideLabel value={filters.difficulty} onChange={(difficulty) => update({ difficulty })} options={DIFFICULTY_FILTER} />
         <Select label="Kirish turi bo'yicha" hideLabel value={filters.access} onChange={(access) => update({ access })} options={ACCESS_FILTER} />
+        <Select label="Sinf darajasi bo'yicha" hideLabel value={String(params.grade ?? '')} onChange={(grade) => update({ grade })} options={GRADE_FILTER} />
       </div>
 
       {error ? (

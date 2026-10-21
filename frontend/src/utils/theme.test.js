@@ -32,8 +32,8 @@ describe("public/theme-init.js (birinchi paint'dan oldin)", () => {
     localStorage.clear();
     document.documentElement.removeAttribute('data-theme');
     document.head.innerHTML = `<meta name="color-scheme" content="dark light">
-      <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
-      <meta name="theme-color" content="#f3f5ff" media="(prefers-color-scheme: light)">`;
+      <meta name="theme-color" content="#1d0f1f" media="(prefers-color-scheme: dark)">
+      <meta name="theme-color" content="#fff7fa" media="(prefers-color-scheme: light)">`;
   });
   afterEach(() => {
     window.matchMedia = original;
@@ -55,7 +55,7 @@ describe("public/theme-init.js (birinchi paint'dan oldin)", () => {
     run();
     expect(theme()).toBe('light');
     expect(document.querySelector('meta[name="color-scheme"]').content).toBe('light');
-    expect([...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content)).toEqual(['#f3f5ff', '#f3f5ff']);
+    expect([...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content)).toEqual(['#fff7fa', '#fff7fa']);
   });
   it("noto'g'ri qiymat -> auto; matchMedia yo'q yoki storage xatosi -> dark", () => {
     setSystem(false);

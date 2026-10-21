@@ -1,29 +1,31 @@
-/* ===== Dizayn tokenlari (CSS o'zgaruvchilar) =====
-   Tema data-theme atributi bilan almashadi: dark (default) / light. */
+/* ===== Dizayn tokenlari: "Pushti gul" dizayni (CSS o'zgaruvchilar) =====
+   Tema data-theme atributi bilan almashadi: dark (default) / light.
+   Yorug' = och pushti/krem + oq kartalar; Qorong'i = chuqur olxo'ri/binafsha-pushti.
+   Palitrani o'zgartirish: faqat shu ikki blok (README: "Pushti gul dizayni"). */
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #0b1020;
-  --bg-glow-1: rgba(59, 90, 246, 0.28);
-  --bg-glow-2: rgba(139, 92, 246, 0.24);
+  --bg: #1d0f1f;
+  --bg-glow-1: rgba(244, 114, 182, 0.2);
+  --bg-glow-2: rgba(168, 85, 247, 0.18);
   --surface: rgba(255, 255, 255, 0.05);
-  --surface-hover: rgba(255, 255, 255, 0.1);
-  --surface-solid: #151b35;
-  --glass-bg: rgba(21, 27, 53, 0.72);
+  --surface-hover: rgba(244, 114, 182, 0.12);
+  --surface-solid: #2a1530;
+  --glass-bg: rgba(42, 21, 48, 0.78);
   --input-bg: rgba(255, 255, 255, 0.04);
-  --border: rgba(255, 255, 255, 0.12);
-  --border-strong: rgba(255, 255, 255, 0.24);
-  --overlay: rgba(4, 6, 16, 0.65);
+  --border: rgba(249, 168, 212, 0.18);
+  --border-strong: rgba(249, 168, 212, 0.36);
+  --overlay: rgba(14, 5, 16, 0.7);
 
-  --text: #e8eaf6;
-  --text-muted: #a3abcf;
-  --text-faint: #9ba4cf; /* >=4.5:1 (AA) fon va kartada */
-  --control-border: #6f78a3; /* forma elementlari chegarasi, >=3:1 (WCAG 1.4.11) */
+  --text: #fbe9f3;
+  --text-muted: #d7b3c9;
+  --text-faint: #cda6bf; /* >=4.5:1 (AA) fon va kartada */
+  --control-border: #a77b97; /* forma elementlari chegarasi, >=3:1 (WCAG 1.4.11) */
 
-  --primary: #6366f1;
-  --primary-text: #a5b4fc;
-  --focus-ring: rgba(99, 102, 241, 0.4);
+  --primary: #f472b6;
+  --primary-text: #f9a8d4;
+  --focus-ring: rgba(244, 114, 182, 0.45);
   --danger: #ef4444;
   --danger-solid: #dc2626;
   --danger-text: #fca5a5;
@@ -31,36 +33,46 @@
   --success-text: #86efac;
   --warning: #f59e0b;
   --warning-text: #fcd34d;
-  --info: #3b82f6;
-  --info-text: #93c5fd;
+  --info: #a78bfa; /* lavanda: pushti aksentdan ajraladi */
+  --info-text: #c4b5fd;
   /* RGB tripletlar: color-mix() ni bilmaydigan brauzerlar uchun fallback (rgb(var(--x-rgb) / 12%)) */
-  --primary-rgb: 99 102 241;
+  --primary-rgb: 244 114 182;
   --danger-rgb: 239 68 68;
   --success-rgb: 34 197 94;
   --warning-rgb: 245 158 11;
-  --info-rgb: 59 130 246;
-  --muted-rgb: 163 171 207;
+  --info-rgb: 167 139 250;
+  --muted-rgb: 215 179 201;
 
-  /* Grafik ranglari: #151b35 fonda >=3:1 (WCAG 1.4.11). Ma'no faqat rangga tayanmaydi (yorliq + qiymat bor). */
-  --chart-1: #60a5fa;
-  --chart-2: #a78bfa;
-  --chart-3: #34d399;
-  --chart-4: #fbbf24;
-  --chart-5: #f87171;
-  --chart-6: #22d3ee;
-  --chart-grid: rgba(255, 255, 255, 0.14);
+  /* Grafik ranglari: #2a1530 fonda >=3:1 (WCAG 1.4.11). Ma'no faqat rangga tayanmaydi (yorliq + qiymat bor). */
+  --chart-1: #f472b6; /* pushti */
+  --chart-2: #c084fc; /* binafsha */
+  --chart-3: #2dd4bf; /* firuza */
+  --chart-4: #fbbf24; /* amber */
+  --chart-5: #a5b4fc; /* lavanda-ko'k */
+  --chart-6: #86efac; /* yashil */
+  --chart-grid: rgba(249, 168, 212, 0.18);
 
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.5);
-  --shadow-primary: 0 6px 20px rgba(79, 70, 229, 0.35);
-  --shadow-primary-hover: 0 10px 28px rgba(79, 70, 229, 0.5);
+  /* Gul bezaklari (Floral.jsx): barg/gul rangi. Bezak faqat dekor, matn ostida emas. */
+  --petal-1: #f9a8d4;
+  --petal-2: #f472b6;
+  --petal-3: #c084fc;
+  --leaf: #5eb88a;
+  --floral-opacity: 0.5;
+  /* "Gul" fon: sarlavha kartasi/welcome (matn --text, kontrast >=4.5:1 eng yomon chekkada) */
+  --bloom-bg: linear-gradient(135deg, rgba(244, 114, 182, 0.2), rgba(168, 85, 247, 0.2));
 
-  /* Umumiy */
-  --gradient: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
+  --shadow-sm: 0 2px 10px rgba(10, 2, 14, 0.35);
+  --shadow-lg: 0 22px 54px rgba(10, 2, 14, 0.55);
+  --shadow-primary: 0 6px 20px rgba(190, 24, 93, 0.4);
+  --shadow-primary-hover: 0 10px 28px rgba(190, 24, 93, 0.55);
+
+  /* Umumiy. Gradient chekkalari oq matn bilan >=4.5:1 (#be185d 6.0, #7e22ce 7.0). */
+  --gradient: linear-gradient(135deg, #be185d 0%, #7e22ce 100%);
+  --on-gradient: #ffffff;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
   --t-fast: 0.18s ease;
   --navbar-h: 64px;
   --sidebar-w: 248px;
@@ -70,26 +82,26 @@
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --bg: #f3f5ff;
-  --bg-glow-1: rgba(59, 90, 246, 0.16);
-  --bg-glow-2: rgba(139, 92, 246, 0.14);
-  --surface: rgba(255, 255, 255, 0.7);
-  --surface-hover: rgba(79, 70, 229, 0.08);
+  --bg: #fff7fa;
+  --bg-glow-1: rgba(244, 114, 182, 0.2);
+  --bg-glow-2: rgba(168, 85, 247, 0.12);
+  --surface: rgba(255, 255, 255, 0.75);
+  --surface-hover: rgba(190, 24, 93, 0.08);
   --surface-solid: #ffffff;
-  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-bg: rgba(255, 255, 255, 0.86);
   --input-bg: #ffffff;
-  --border: rgba(27, 31, 59, 0.14);
-  --border-strong: rgba(27, 31, 59, 0.3);
-  --overlay: rgba(20, 24, 50, 0.45);
+  --border: rgba(157, 23, 77, 0.16);
+  --border-strong: rgba(157, 23, 77, 0.34);
+  --overlay: rgba(59, 16, 48, 0.45);
 
-  --text: #1b1f3b;
-  --text-muted: #3d4468; /* gradient kartaning eng quyuq qismida ham >=4.5:1 (AA); #555d85 da 3.82:1 edi */
-  --text-faint: #424a70; /* >=4.5:1 (AA) */
-  --control-border: #7a82a6; /* >=3:1 (WCAG 1.4.11) */
+  --text: #3b1030;
+  --text-muted: #6b3a5c; /* pushti-gradient kartada ham >=4.5:1 (7.3:1) */
+  --text-faint: #70405f; /* >=4.5:1 (AA) */
+  --control-border: #94607f; /* >=3:1 oq va och pushti fonda (WCAG 1.4.11) */
 
-  --primary: #4f46e5;
-  --primary-text: #4338ca;
-  --focus-ring: rgba(79, 70, 229, 0.3);
+  --primary: #be185d;
+  --primary-text: #9d174d;
+  --focus-ring: rgba(190, 24, 93, 0.3);
   --danger: #dc2626;
   --danger-solid: #dc2626;
   --danger-text: #b91c1c;
@@ -97,28 +109,35 @@
   --success-text: #166534;
   --warning: #d97706;
   --warning-text: #92400e;
-  --info: #2563eb;
-  --info-text: #1e40af;
-  --primary-rgb: 79 70 229;
+  --info: #7c3aed;
+  --info-text: #6d28d9;
+  --primary-rgb: 190 24 93;
   --danger-rgb: 220 38 38;
   --success-rgb: 22 163 74;
   --warning-rgb: 217 119 6;
-  --info-rgb: 37 99 235;
-  --muted-rgb: 61 68 104;
+  --info-rgb: 124 58 237;
+  --muted-rgb: 107 58 92;
 
   /* Grafik ranglari: oq/och fonda >=3:1 (WCAG 1.4.11). */
-  --chart-1: #2563eb;
-  --chart-2: #7c3aed;
-  --chart-3: #047857;
+  --chart-1: #be185d;
+  --chart-2: #7e22ce;
+  --chart-3: #0f766e;
   --chart-4: #b45309;
-  --chart-5: #dc2626;
-  --chart-6: #0e7490;
-  --chart-grid: rgba(27, 31, 59, 0.16);
+  --chart-5: #6366f1;
+  --chart-6: #15803d;
+  --chart-grid: rgba(157, 23, 77, 0.16);
 
-  --shadow-sm: 0 2px 8px rgba(27, 31, 59, 0.08);
-  --shadow-lg: 0 20px 50px rgba(27, 31, 59, 0.18);
-  --shadow-primary: 0 6px 20px rgba(79, 70, 229, 0.28);
-  --shadow-primary-hover: 0 10px 28px rgba(79, 70, 229, 0.4);
+  --petal-1: #fbcfe8;
+  --petal-2: #f472b6;
+  --petal-3: #d8b4fe;
+  --leaf: #6dbf94;
+  --floral-opacity: 0.7;
+  --bloom-bg: linear-gradient(135deg, rgba(251, 207, 232, 0.65), rgba(233, 213, 255, 0.6));
+
+  --shadow-sm: 0 2px 10px rgba(157, 23, 77, 0.08);
+  --shadow-lg: 0 20px 50px rgba(124, 34, 100, 0.18);
+  --shadow-primary: 0 6px 20px rgba(190, 24, 93, 0.28);
+  --shadow-primary-hover: 0 10px 28px rgba(190, 24, 93, 0.4);
 }
 
 /* ===== Reset / asos ===== */
@@ -165,6 +184,10 @@ a:hover {
 img,
 svg {
   max-width: 100%;
+}
+
+::selection {
+  background: rgb(var(--primary-rgb) / 28%);
 }
 
 /* Klaviatura fokusi doim ko'rinadi */
@@ -229,7 +252,7 @@ a.card:hover,
   color: var(--text-muted);
 }
 .card--accent {
-  background-image: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(124, 58, 237, 0.16));
+  background-image: var(--bloom-bg);
 }
 
 /* Mobil: fixed fon (har skrollda qayta chizish) va ko'p kartadagi backdrop-filter og'ir; shaffoflik fonda qoladi. */

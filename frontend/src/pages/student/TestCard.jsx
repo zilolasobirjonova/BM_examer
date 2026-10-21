@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { FiArrowRight, FiLock } from 'react-icons/fi';
 import ClassTestBadge from '../../components/classes/ClassTestBadge';
 import { Badge, Button } from '../../components/common';
+import { TestGradesBadge } from '../../components/grades/GradeBadge';
 import { attemptsInfo } from '../../utils/studentTests';
 import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, label } from '../../utils/labels';
 import './Student.css';
@@ -25,6 +26,11 @@ export default function TestCard({ test, headingLevel = 2 }) {
         {test.subject_name}
         {test.created_by_name ? ` · ${test.created_by_name}` : ''}
       </p>
+      {test.grade_levels?.length > 0 && (
+        <p className="test-card__flag">
+          <TestGradesBadge levels={test.grade_levels} />
+        </p>
+      )}
       {test.description && <p className="test-card__desc">{test.description}</p>}
       {test.is_class_test && (
         <p className="test-card__flag">

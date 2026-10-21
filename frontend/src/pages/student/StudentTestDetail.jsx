@@ -4,6 +4,7 @@ import { FiLock, FiPlay } from 'react-icons/fi';
 import { getStudentTest, startTest } from '../../api/studentTests';
 import ClassTestBadge from '../../components/classes/ClassTestBadge';
 import { Badge, Button, ErrorState, PageHeader, Skeleton } from '../../components/common';
+import { TestGradesBadge } from '../../components/grades/GradeBadge';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { beginSession } from '../../utils/examSession';
@@ -98,6 +99,12 @@ export default function StudentTestDetail() {
                 <ClassTestBadge />
               </>
             )}
+            {test.grade_levels?.length > 0 && (
+              <>
+                {' '}
+                <TestGradesBadge levels={test.grade_levels} />
+              </>
+            )}
             {test.require_fullscreen && (
               <>
                 {' '}
@@ -141,7 +148,9 @@ export default function StudentTestDetail() {
               Vaqt <strong>serverda</strong> hisoblanadi: {formatMinutes(test.duration_minutes)}. Boshlaganingizdan so&apos;ng taymer to&apos;xtamaydi — sahifani yopsangiz ham.
             </li>
             <li>Javoblaringiz har tanlovda <strong>avtomatik saqlanadi</strong>.</li>
-            <li>Boshqa oynaga yoki tabga o&apos;tish <strong>qayd etiladi</strong> va o&apos;qituvchiga ko&apos;rinadi.</li>
+            <li>
+              Boshqa oynaga yoki tabga o&apos;tish <strong>qayd etiladi</strong> va o&apos;qituvchiga ko&apos;rinadi. Oynadan chiqishlar soni cheklangan: limitga yetsangiz test <strong>avtomatik yakunlanadi</strong>.
+            </li>
             {test.require_fullscreen && (
               <li>
                 Bu test <strong>to&apos;liq ekranda</strong> yechiladi. To&apos;liq ekrandan chiqsangiz bu ham <strong>qayd etiladi</strong>, va davom etish uchun to&apos;liq ekranga qaytishingiz kerak.

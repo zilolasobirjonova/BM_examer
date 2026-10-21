@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiActivity, FiAlertTriangle, FiAward, FiDownload, FiEyeOff, FiFileText, FiGrid, FiInbox, FiMonitor, FiPercent, FiTrendingDown, FiTrendingUp, FiUsers } from 'react-icons/fi';
+import { StudentGradeBadge } from '../../components/grades/GradeBadge';
 import DeviceSwitches from '../../components/results/DeviceSwitches';
+import SubmitReasonBadge from '../../components/results/SubmitReasonBadge';
 import { DEVICE_SIGNAL_NOTE } from '../../utils/deviceSignal';
 import { downloadFile } from '../../api/download';
 import { listClasses } from '../../api/classes';
@@ -12,6 +14,7 @@ import { Badge, Button, CopyButton, DataTable, EmptyState, ErrorState, Paginatio
 import useAsync from '../../hooks/useAsync';
 import useUrlFilters from '../../hooks/useUrlFilters';
 import { formatDate, formatDuration } from '../../utils/formatDate';
+import { submitReasonInfo } from '../../utils/grades';
 import { DISTRIBUTION_LIMIT, exportErrorMessage, formatScore, percentOrDash, scoreDistribution } from '../../utils/results';
 import '../../components/classes/Classes.css';
 import './Teacher5b.css';
@@ -126,6 +129,7 @@ export default function ResultsTab({ test }) {
             {a.student.full_name}
           </Link>
           <span className="cell-sub">@{a.student.username}</span>
+          <StudentGradeBadge level={a.student.grade_level} />
         </span>
       ),
     },
@@ -147,6 +151,7 @@ export default function ResultsTab({ test }) {
           '0'
         ),
     },
+    { key: 'submit_reason', header: 'Yakunlanishi', className: 'wrap', render: (a) => (submitReasonInfo(a.submit_reason) ? <SubmitReasonBadge reason={a.submit_reason} /> : '—') },
     { key: 'device_switches', header: 'Qurilma almashtirish', className: 'is-num', render: (a) => <DeviceSwitches value={a.device_switches} /> },
     { key: 'finished_at', header: 'Tugagan vaqt', sortable: true, render: (a) => formatDate(a.finished_at, { withTime: true }) },
   ];
