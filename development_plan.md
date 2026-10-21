@@ -502,10 +502,10 @@ BM_Exam_project/
 - [x] PostgreSQL qo'llab-quvvatlash (`DATABASE_URL` muhit o'zgaruvchisi; SQLite default qoladi), docker-compose/nginx namunalari
 - [x] Zaxira nusxa: `manage.py backup_db` (SQLite va PostgreSQL), cron hujjati; yetim (orphan) fayllarni tozalash buyrug'i
 - [x] Xatolarni kuzatish: ixtiyoriy Sentry integratsiyasi (faqat DSN berilsa ishlaydi)
-- [ ] Mavzu: **Avto** (tizim sozlamasi) + Yorug'/Qorong'i uch holatli almashtirgich
-- [ ] Brend: logotip va sayt nomini oson almashtirish (`VITE_APP_NAME`, `public/logo.svg`), README'da ko'rsatma
-- [ ] Kichik qoldiqlar: bildirishnoma ro'yxatida `unread_count`, eksportda savol rasmlari
-- [ ] Hujjat: GitHub'ga yuklash qo'llanmasi (agar kerak bo'lsa), ildiz README va backend/frontend hujjatlarini yangilash
+- [x] Mavzu: **Avto** (tizim sozlamasi) + Yorug'/Qorong'i uch holatli almashtirgich
+- [x] Brend: logotip va sayt nomini oson almashtirish (`VITE_APP_NAME`, `public/logo.svg`), README'da ko'rsatma
+- [x] Kichik qoldiqlar: bildirishnoma ro'yxatida `unread_count`, eksportda savol rasmlari
+- [x] Hujjat: GitHub'ga yuklash qo'llanmasi (agar kerak bo'lsa), ildiz README va backend/frontend hujjatlarini yangilash
 
 > **Tartib:** 8 -> 9 -> 10 -> 11. Har bosqich: backend -> frontend -> mustaqil tekshiruv (testlar, jonli HTTP, brauzer, a11y) -> commit.
 
