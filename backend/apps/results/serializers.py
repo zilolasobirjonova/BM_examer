@@ -16,7 +16,7 @@ class StudentAttemptListSerializer(serializers.ModelSerializer):
     test_title = serializers.CharField(source='test.title', read_only=True)
     test_code = serializers.CharField(source='test.test_code', read_only=True)
     subject_name = serializers.CharField(source='test.subject.name', read_only=True)
-    max_score = serializers.IntegerField(read_only=True)
+    max_score = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True, coerce_to_string=False)
     duration_seconds = serializers.SerializerMethodField()
 
     class Meta:
@@ -65,14 +65,14 @@ class TestResultSerializer(serializers.ModelSerializer):
         s = obj.student
         return {
             'id': s.id, 'username': s.username, 'full_name': s.get_full_name() or s.username,
-            'grade_level': s.grade_level,
+            'grade_level': s.grade_level, 'english_level': s.english_level, 'russian_level': s.russian_level,
         }
 
     def get_rank(self, obj):
         return self.context.get('ranks', {}).get(obj.id)
 
     def get_max_score(self, obj):
-        return self.context.get('max_score')
+        return self.context.get('max_score')  # Decimal; JSON'da raqam
 
     def get_duration_seconds(self, obj):
         return duration_seconds(obj)

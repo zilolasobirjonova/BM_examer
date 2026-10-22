@@ -1,10 +1,18 @@
+from decimal import Decimal
+
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-from apps.accounts.models import GRADE_MAX, GRADE_MIN
+from apps.accounts.models import GRADE_MAX, GRADE_MIN, LANGUAGE_LEVELS  # noqa: F401 (LANGUAGE_LEVELS qayta eksport)
 
 from .utils import generate_test_code
+
+POINTS_MIN, POINTS_MAX = Decimal('0.1'), Decimal('100')  # savol ballari chegarasi (kasr ball)
+
+# Til testlari: Test.language ('' | en | ru); Test.language_level va User.english_level/russian_level uchun
+# daraja ro'yxati (LANGUAGE_LEVELS, accounts.models'da) — tartib muhim (pastdan yuqoriga); '' = belgilanmagan.
+LANGUAGES = ('en', 'ru')
 
 
 class Difficulty(models.TextChoices):
@@ -38,13 +46,23 @@ class Test(models.Model):
     duration_minutes = models.PositiveIntegerField(default=30)
     difficulty = models.CharField(max_length=10, choices=Difficulty.choices, default=Difficulty.MEDIUM)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
-    shuffle_questions = models.BooleanField(default=False)
-    shuffle_choices = models.BooleanField(default=False)
+    # Standart YOQILGAN: har bir urinishga o'z tartibi (urinish id'siga bog'liq, davom ettirganda o'zgarmaydi) —
+    # o'quvchilar bir-biridan ko'chira olmasligi uchun (results.services.attempt_questions).
+    shuffle_questions = models.BooleanField(default=True)
+    shuffle_choices = models.BooleanField(default=True)
     max_attempts = models.PositiveIntegerField(default=1, help_text='0 = cheksiz')
     show_results = models.CharField(
         max_length=20, choices=ShowResults.choices, default=ShowResults.SCORE_ONLY
     )
     require_fullscreen = models.BooleanField(default=False)
+    # Til testi: language ('' | en | ru) va language_level ('' | A1..C1). language_level berilsa language shart.
+    # Daraja bo'lsa test faqat shu tildagi darajasi TENG o'quvchiga ko'rinadi (views.student_visible_q).
+    language = models.CharField(
+        max_length=2, blank=True, default='', choices=[('', "Yo'q"), ('en', 'English'), ('ru', 'Russian')],
+    )
+    language_level = models.CharField(
+        max_length=3, blank=True, default='', choices=[('', "Yo'q"), *[(lv, lv) for lv in LANGUAGE_LEVELS]],
+    )
     # Explicit maydon: sinf o'chirilsa/ajratilsa test tasodifan hammaga ochilib qolmasligi uchun
     access = models.CharField(max_length=10, choices=Access.choices, default=Access.CODE)
     assigned_classes = models.ManyToManyField('classes.SchoolClass', blank=True, related_name='tests')
@@ -55,6 +73,11 @@ class Test(models.Model):
         ordering = ['-created_at']
         constraints = [
             models.CheckConstraint(condition=models.Q(duration_minutes__gte=1), name='test_duration_gte_1'),
+            # language_level berilsa language ham shart
+            models.CheckConstraint(
+                condition=models.Q(language_level='') | ~models.Q(language=''),
+                name='test_language_level_needs_language',
+            ),
         ]
 
     def save(self, *args, **kwargs):
@@ -112,7 +135,12 @@ class Question(models.Model):
     image = models.ImageField(upload_to='questions/', blank=True, null=True)
     has_formula = models.BooleanField(default=False)
     difficulty = models.CharField(max_length=10, choices=Difficulty.choices, default=Difficulty.MEDIUM)
-    points = models.PositiveIntegerField(default=1)
+    # KASR BALL: Decimal (float EMAS) — 0.9 / 1.5 / 2.6 kabi ballar yig'indisi aniq chiqishi uchun.
+    # Diapazon: 0.1 .. 100, 2 ta kasr belgigacha. JSON'da RAQAM (REST_FRAMEWORK COERCE_DECIMAL_TO_STRING=False).
+    points = models.DecimalField(
+        max_digits=6, decimal_places=2, default=Decimal('1'),
+        validators=[MinValueValidator(POINTS_MIN), MaxValueValidator(POINTS_MAX)],
+    )
     order = models.PositiveIntegerField(default=0)
 
     class Meta:
@@ -126,7 +154,7 @@ class Question(models.Model):
                 ),
                 name='question_test_xor_bank',
             ),
-            models.CheckConstraint(condition=models.Q(points__gte=1), name='question_points_gte_1'),
+            models.CheckConstraint(condition=models.Q(points__gte=POINTS_MIN), name='question_points_gte_0_1'),
         ]
 
     def __str__(self):

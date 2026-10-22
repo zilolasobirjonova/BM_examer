@@ -130,12 +130,15 @@ class BulkStudentsTemplateView(APIView):
         wb = Workbook()
         ws = wb.active
         ws.title = "O'quvchilar"
-        ws.append(['full_name', 'username', 'grade'])
-        ws.append(['Karimov Azizbek', '', 7])  # username bo'sh -> avtomatik (karimov.azizbek); grade ixtiyoriy (1-11)
-        ws.append(['Oʻrinova Dilnoza', 'dilnoza.orinova', ''])
+        ws.append(['full_name', 'username', 'grade', 'english_level', 'russian_level'])
+        # username bo'sh -> avtomatik (karimov.azizbek); grade (1-11) va til darajalari ixtiyoriy
+        ws.append(['Karimov Azizbek', '', 7, 'A2', ''])
+        ws.append(['Oʻrinova Dilnoza', 'dilnoza.orinova', '', '', 'B1+'])
         ws.column_dimensions['A'].width = 30
         ws.column_dimensions['B'].width = 26
         ws.column_dimensions['C'].width = 10
+        ws.column_dimensions['D'].width = 14  # english_level (A1..C1, ixtiyoriy)
+        ws.column_dimensions['E'].width = 14  # russian_level (A1..C1, ixtiyoriy)
         buf = io.BytesIO()
         wb.save(buf)
         resp = HttpResponse(buf.getvalue(), content_type=XLSX_TYPE)

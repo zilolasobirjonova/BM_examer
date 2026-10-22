@@ -23,8 +23,8 @@ class QuestionAdmin(admin.ModelAdmin):
 
 @admin.register(Test)
 class TestAdmin(admin.ModelAdmin):
-    list_display = ('title', 'test_code', 'subject', 'created_by', 'status', 'created_at')
-    list_filter = ('status', 'access', 'subject', 'difficulty')
+    list_display = ('title', 'test_code', 'subject', 'language', 'language_level', 'created_by', 'status', 'created_at')
+    list_filter = ('status', 'access', 'subject', 'difficulty', 'language', 'language_level')
     filter_horizontal = ('assigned_classes',)
     search_fields = ('title', 'test_code')
     readonly_fields = ('test_code',)

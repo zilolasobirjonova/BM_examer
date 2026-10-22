@@ -1,11 +1,13 @@
 """
 Natijalar eksporti. `rows` — dict ro'yxati:
-rank, student, username, classes, grade_level, attempt_number, score, max_score, percentage, correct_answers,
+rank, student, username, classes, grade_level, language_level (test tiliga mos o'quvchi darajasi), attempt_number,
+score, max_score, percentage, correct_answers,
 total_questions, duration_seconds, tab_switches, device_switches, submit_reason (xom kod), finished_at
 """
 import io
 import logging
 import os
+from decimal import Decimal
 from xml.sax.saxutils import escape
 
 from django.utils import timezone
@@ -16,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 COLUMNS = [
     ('rank', '#'), ('student', 'O\'quvchi'), ('username', 'Username'), ('classes', 'Sinf'),
-    ('grade_level', 'Sinf darajasi'),
+    ('grade_level', 'Sinf darajasi'), ('language_level', 'Til darajasi'),
     ('attempt_number', 'Urinish'),
     ('score', 'Ball'), ('max_score', 'Maks. ball'), ('percentage', 'Foiz (%)'),
     ('correct_answers', 'To\'g\'ri'), ('total_questions', 'Savollar'),
@@ -32,6 +34,17 @@ SUBMIT_REASON_LABELS = {
 }
 
 
+NUMERIC_KEYS = ('score', 'max_score', 'percentage')  # kasr bo'lishi mumkin: xlsx'da SON hujayra, pdf'da toza matn
+XLSX_NUMBER_FORMAT = '0.0#'  # 5 -> 5.0, 0.9 -> 0.9, 10.65 -> 10.65
+
+
+def format_number(value):
+    """Ball/foiz matni (PDF): ortiqcha nollarsiz — 50.00 -> '50', 5.30 -> '5.3', 0.9 -> '0.9'."""
+    d = Decimal(str(value))
+    text = format(d.quantize(Decimal('0.01')).normalize(), 'f')
+    return text
+
+
 def _fmt(key, value):
     if value is None:
         return ''
@@ -42,6 +55,8 @@ def _fmt(key, value):
         if timezone.is_aware(value):
             value = timezone.localtime(value)
         return value.strftime('%Y-%m-%d %H:%M')
+    if key in NUMERIC_KEYS:
+        return float(Decimal(str(value)))  # Decimal -> float str orqali: 0.9 aynan 0.9 (float shovqini yo'q)
     return value
 
 
@@ -57,8 +72,11 @@ def build_results_xlsx(test, rows):
     ws.append([label for _, label in COLUMNS])
     for cell in ws[2]:
         cell.font = Font(bold=True)
+    numeric_cols = [i for i, (key, _) in enumerate(COLUMNS, start=1) if key in NUMERIC_KEYS]
     for row in rows:
         ws.append([safe_cell(_fmt(key, row.get(key))) for key, _ in COLUMNS])
+        for i in numeric_cols:
+            ws.cell(row=ws.max_row, column=i).number_format = XLSX_NUMBER_FORMAT
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
@@ -141,7 +159,13 @@ def build_results_pdf(test, rows):
 
     data = [[p(label) for _, label in COLUMNS]]
     for row in rows:
-        data.append([p(str(_fmt(key, row.get(key)))) for key, _ in COLUMNS])
+        data.append([
+            p(
+                format_number(row[key]) if key in NUMERIC_KEYS and row.get(key) is not None
+                else str(_fmt(key, row.get(key)))
+            )
+            for key, _ in COLUMNS
+        ])
     table = Table(data, repeatRows=1)
     table.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#e5e7f5')),

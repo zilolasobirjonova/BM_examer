@@ -19,7 +19,8 @@ class TestAttempt(models.Model):
     attempt_number = models.PositiveIntegerField(default=1)
     started_at = models.DateTimeField(auto_now_add=True)
     finished_at = models.DateTimeField(null=True, blank=True)
-    score = models.FloatField(default=0)
+    # Decimal (2 ta kasr belgi): kasr ballar (0.9/1.5/2.6) yig'indisi aniq. JSON'da raqam.
+    score = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     total_questions = models.PositiveIntegerField(default=0)
     correct_answers = models.PositiveIntegerField(default=0)
     percentage = models.FloatField(default=0)
@@ -51,7 +52,7 @@ class Answer(models.Model):
         'tests_app.Choice', through='AnswerChoice', related_name='answers', blank=True
     )
     is_correct = models.BooleanField(default=False)
-    points_earned = models.FloatField(default=0)
+    points_earned = models.DecimalField(max_digits=10, decimal_places=2, default=0)
 
     class Meta:
         constraints = [

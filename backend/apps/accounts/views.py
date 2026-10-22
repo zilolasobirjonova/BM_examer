@@ -302,7 +302,8 @@ class UserViewSet(
     def approve_teacher(self, request, pk=None):
         # QuerySet.update save()'ni chaqirmaydi: o'qituvchiga aylanganda daraja shu yerda tozalanadi
         return self._resolve_teacher_request(
-            role=User.Role.TEACHER, teacher_request=User.TeacherRequest.NONE, grade_level=None
+            role=User.Role.TEACHER, teacher_request=User.TeacherRequest.NONE, grade_level=None,
+            english_level='', russian_level='',
         )
 
     @action(detail=True, methods=['post'], url_path='reject-teacher')

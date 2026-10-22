@@ -15,7 +15,7 @@ from apps.results.models import TestAttempt
 
 from .models import TestGradeLevel
 
-NOT_FOUND_MSG = "Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz uchun emas."
+NOT_FOUND_MSG = "Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz/til darajangiz uchun emas."
 
 
 def set_levels(test, *levels):

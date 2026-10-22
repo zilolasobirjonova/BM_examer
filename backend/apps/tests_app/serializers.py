@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.db import transaction
 from django.db.models import Max
 from rest_framework import serializers
@@ -7,7 +9,7 @@ from apps.accounts.permissions import is_admin, is_teacher
 from apps.accounts.validators import validate_image_file
 
 from . import assignment
-from .models import Choice, Question, Test, TestGradeLevel
+from .models import POINTS_MAX, POINTS_MIN, Choice, Question, Test, TestGradeLevel
 
 MAX_CHOICES = 6
 MIN_CHOICES = 2
@@ -72,7 +74,7 @@ class TestSerializer(serializers.ModelSerializer):
             'shuffle_choices', 'max_attempts', 'show_results', 'require_fullscreen', 'questions_count',
             'my_attempts_count',
             'attempts_count', 'access', 'assigned_classes', 'assigned_classes_info', 'is_class_test',
-            'grade_levels', 'created_at', 'updated_at',
+            'grade_levels', 'language', 'language_level', 'created_at', 'updated_at',
         ]
         # status faqat activate/complete orqali o'zgaradi
         read_only_fields = ['id', 'test_code', 'status', 'created_by', 'created_at', 'updated_at']
@@ -93,6 +95,14 @@ class TestSerializer(serializers.ModelSerializer):
             }
             if changed:
                 raise serializers.ValidationError(changed)
+        # Til: language_level berilsa language ham shart (draft va active testda o'zgartirsa bo'ladi)
+        if 'language' in attrs or 'language_level' in attrs:
+            language = attrs.get('language', inst.language if inst is not None else '')
+            level = attrs.get('language_level', inst.language_level if inst is not None else '')
+            if level and not language:
+                raise serializers.ValidationError(
+                    {'language_level': "Til darajasi berilsa, til (language: en | ru) ham ko'rsatilishi shart."}
+                )
         # access/assigned_classes (draft va active testda o'zgartirish mumkin) — yagona validatsiya
         levels = attrs.pop('grade_levels', None)
         if levels is not None:
@@ -188,7 +198,11 @@ class StudentQuestionSerializer(serializers.ModelSerializer):
 class QuestionSerializer(serializers.ModelSerializer):
     choices = ChoiceSerializer(many=True)
     image = serializers.ImageField(read_only=True)  # rasm: POST /api/questions/{id}/image/
-    points = serializers.IntegerField(min_value=1, max_value=100, required=False, default=1)
+    # KASR BALL: 0.1 .. 100, ko'pi bilan 2 ta kasr belgi ("0.9" va 0.9 ham, "0,9" import faylida). JSON'da raqam.
+    points = serializers.DecimalField(
+        max_digits=6, decimal_places=2, min_value=POINTS_MIN, max_value=POINTS_MAX, required=False,
+        default=Decimal('1'), coerce_to_string=False,
+    )
 
     class Meta:
         model = Question

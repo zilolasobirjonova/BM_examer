@@ -198,6 +198,8 @@ MEDIA_ROOT = BASE_DIR / 'media'
 AUTH_USER_MODEL = 'accounts.User'
 
 REST_FRAMEWORK = {
+    # Decimal (kasr ball: points/score/max_score) JSON'da RAQAM bo'lsin, satr EMAS (frontend uchun)
+    'COERCE_DECIMAL_TO_STRING': False,
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'apps.accounts.authentication.MustChangePasswordJWTAuthentication',
     ),

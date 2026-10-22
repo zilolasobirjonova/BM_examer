@@ -3,6 +3,7 @@
 import io
 import time
 import zipfile
+from decimal import Decimal
 from unittest.mock import patch
 
 from django.core.cache import cache
@@ -133,7 +134,7 @@ class PointsValidationTests(Base):
         return [['single', 'q', 'a', 'b', None, None, 'A', points, 'easy']]
 
     def test_invalid_points_are_row_errors_not_500(self):
-        for bad in ('1e999', 'inf', '-inf', 'nan', '2.7', 2.7, '0', 0, '101', 101, '-3', 'abc', '9' * 400, '1e5', '١٢'):
+        for bad in ('1e999', 'inf', '-inf', 'nan', '2.555', 2.555, '0.05', 0.05, '0,099', '0', 0, '101', 101, '-3', 'abc', '9' * 400, '1e5', '١٢'):
             r = self.imp(build_xlsx(self.row(bad)))
             self.assertEqual(r.status_code, 400, (bad, r.data))
             self.assertEqual(r.data['code'], 'import_errors', bad)
@@ -142,7 +143,7 @@ class PointsValidationTests(Base):
         self.assertFalse(Question.objects.filter(test=self.test).exists())
 
     def test_valid_points(self):
-        for good, expected in (('3', 3), (3, 3), ('2.0', 2), (100, 100), (1, 1), (None, 1)):
+        for good, expected in (('3', 3), (3, 3), ('2.0', 2), (100, 100), (1, 1), (None, 1), ('0.9', Decimal('0.9')), ('0,9', Decimal('0.9')), (2.6, Decimal('2.6')), ('0,1', Decimal('0.1')), ('1,25', Decimal('1.25'))):
             Question.objects.filter(test=self.test).delete()
             r = self.imp(build_xlsx(self.row(good)))
             self.assertEqual(r.status_code, 201, (good, r.data))

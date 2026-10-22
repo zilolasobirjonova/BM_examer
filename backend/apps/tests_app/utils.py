@@ -8,7 +8,7 @@ EXCEL IMPORT FORMATI (1-qator sarlavha, .xlsx, ustun tartibi muhim emas):
     correct      (majburiy)  to'g'ri variant harf(lar)i: "B"  yoki  "A,C" (multiple)
                              true_false da variantlar bo'sh bo'lsa avtomatik "Rost"/"Yolg'on"
                              yaratiladi va correct = A | B | true | false
-    points       ball (bo'sh = 1)
+    points       ball: 0.1 .. 100, ko'pi bilan 2 ta kasr belgi; "0.9" ham, "0,9" ham qabul qilinadi (bo'sh = 1)
     difficulty   easy | medium | hard (bo'sh = medium)
     has_formula  true/false/1/0/yes/no (bo'sh = false)
 """
@@ -17,6 +17,7 @@ import re
 import secrets
 import string
 import zipfile
+from decimal import Decimal, InvalidOperation
 
 CODE_ALPHABET = string.ascii_uppercase + string.digits
 CODE_LENGTH = 6
@@ -26,7 +27,7 @@ MAX_IMPORT_BYTES = 5 * 1024 * 1024
 MAX_IMPORT_ROWS = 1000
 # sarlavha ustunlari 12 ta (type, text, option_a..f, correct, points, difficulty, has_formula) + zaxira
 MAX_IMPORT_COLS = 20
-MIN_POINTS, MAX_POINTS = 1, 100
+MIN_POINTS, MAX_POINTS = Decimal('0.1'), Decimal('100')
 
 # --- .xlsx = zip: "zip-bomb" / DoS himoyasi (parse_questions_workbook ochishdan OLDIN tekshiradi)
 MAX_ZIP_ENTRIES = 200
@@ -39,7 +40,7 @@ MAX_SHEET_CELLS = 100_000
 MAX_SHEET_ROWS = 20_000
 _CELL_TAG = re.compile(rb'<c[ />]')
 _ROW_TAG = re.compile(rb'<row[ />]')
-_POINTS_RE = re.compile(r'[0-9]+(\.0+)?')  # faqat ASCII raqamlar (\d Unicode raqamlarni ham o'tkazadi)
+_POINTS_RE = re.compile(r'[0-9]{1,3}([.,][0-9]{1,6})?')  # faqat ASCII raqamlar (\d Unicode raqamlarni ham o'tkazadi)
 OPTION_LETTERS = 'ABCDEF'
 QUESTION_TYPES = ('single', 'multiple', 'true_false')
 DIFFICULTIES = ('easy', 'medium', 'hard')
@@ -234,16 +235,13 @@ def parse_questions_workbook(file_obj):
             errs.append('"correct" ustuni bo\'sh.')
 
         points_raw = get(row, 'points')
-        points = 1
+        points = Decimal('1')
         if points_raw:
-            # Faqat butun musbat son (2 yoki 2.0): "1e999", "inf", "nan", "2.7" va h.k. qator xatosi
-            if len(points_raw) <= 12 and _POINTS_RE.fullmatch(points_raw) and (
-                MIN_POINTS <= int(points_raw.split('.')[0]) <= MAX_POINTS
-            ):
-                points = int(points_raw.split('.')[0])
-            else:
+            points = parse_points(points_raw)
+            if points is None:
                 errs.append(
-                    f"Ball {MIN_POINTS} dan {MAX_POINTS} gacha butun son bo'lishi kerak: \"{points_raw[:30]}\"."
+                    f"Ball {MIN_POINTS} dan {MAX_POINTS} gacha son bo'lishi kerak (ko'pi bilan 2 ta kasr belgi, "
+                    f"masalan 0.9 yoki 0,9): \"{points_raw[:30]}\"."
                 )
         difficulty = (get(row, 'difficulty') or 'medium').lower()
         if difficulty not in DIFFICULTIES:
@@ -271,6 +269,26 @@ def parse_questions_workbook(file_obj):
     return items, errors
 
 
+def parse_points(raw):
+    """Ball matni -> Decimal | None. "0.9" va "0,9" (vergul), "2", "2.0". 0.1..100, <= 2 ta kasr belgi; aks holda None.
+    "1e999", "inf", "nan", "-1" kabilar None (regex faqat raqam/nuqta/vergul)."""
+    raw = raw.strip()
+    if len(raw) > 12 or not _POINTS_RE.fullmatch(raw):
+        return None
+    try:
+        value = Decimal(raw.replace(',', '.'))
+    except InvalidOperation:
+        return None
+    if value != value.quantize(Decimal('0.01')) or not (MIN_POINTS <= value <= MAX_POINTS):
+        return None
+    return value.quantize(Decimal('0.01'))
+
+
+def format_points(value):
+    """Ball matni (eksport/hujjat): ortiqcha nollarsiz — Decimal('1.00') -> '1', Decimal('0.90') -> '0.9'."""
+    return format(Decimal(value).quantize(Decimal('0.01')).normalize(), 'f')
+
+
 def build_template_xlsx():
     from openpyxl import Workbook
 
@@ -294,7 +312,7 @@ def _question_row(q):
     correct = ','.join(ch for ch, c in zip(letters, choices) if c.is_correct)
     opts = [c.text for c in choices] + [''] * (len(OPTION_LETTERS) - len(choices))
     return [
-        q.question_type, q.text, *opts[: len(OPTION_LETTERS)], correct, q.points, q.difficulty,
+        q.question_type, q.text, *opts[: len(OPTION_LETTERS)], correct, float(q.points), q.difficulty,
         'true' if q.has_formula else 'false',
     ]
 
@@ -348,7 +366,7 @@ def export_questions_docx(test, questions):
     key = []
     images_left = DOCX_MAX_IMAGES
     for n, q in enumerate(questions, start=1):
-        doc.add_paragraph(clean_text(f'{n}. {q.text} ({q.points} ball)'))
+        doc.add_paragraph(clean_text(f'{n}. {q.text} ({format_points(q.points)} ball)'))
         if images_left > 0:
             image = _load_question_image(q)
             if image is not None:

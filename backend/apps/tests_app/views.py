@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -15,7 +15,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.exceptions import ApiError
-from apps.accounts.models import GRADE_MAX, GRADE_MIN
+from apps.accounts.models import GRADE_MAX, GRADE_MIN, LANGUAGE_LEVELS
 from apps.accounts.pagination import QuestionPagination
 from apps.accounts.permissions import IsAdminOrTeacher, IsStudent, is_admin, is_teacher
 from apps.classes.models import ClassMembership
@@ -24,7 +24,7 @@ from apps.results import services
 from apps.results.models import TestAttempt
 
 from . import assignment, duplication
-from .models import Question, Test, TestGradeLevel
+from .models import LANGUAGES, Question, Test, TestGradeLevel
 from .serializers import QuestionImageSerializer, QuestionSerializer, TestSerializer
 from .utils import (
     ImportFileError,
@@ -60,13 +60,20 @@ def student_visible_q(user):
 
     Daraja: testda daraja belgilanmagan bo'lsa — hammaga; belgilangan bo'lsa — faqat o'quvchining `grade_level`i
     ro'yxatda bo'lsa. O'quvchining darajasi yo'q (None) bo'lsa darajali testlar ko'rinmaydi.
+    TIL darajasi: test.language_level bo'sh bo'lsa — hammaga; bo'sh bo'lmasa — o'quvchining shu tildagi darajasi
+    (english_level / russian_level) test.language_level ga TENG bo'lishi shart (tanlanmagan bo'lsa ko'rinmaydi).
     """
     member = ClassMembership.objects.filter(student=user, school_class__tests=OuterRef('pk'))
     levels = TestGradeLevel.objects.filter(test=OuterRef('pk'))
     grade_ok = ~Exists(levels)  # daraja belgilanmagan
     if user.grade_level is not None:
         grade_ok = grade_ok | Exists(levels.filter(level=user.grade_level))
-    return (Q(access=Test.Access.CODE) | Q(Exists(member))) & Q(grade_ok)
+    lang_ok = Q(language_level='')
+    if user.english_level:
+        lang_ok |= Q(language='en', language_level=user.english_level)
+    if user.russian_level:
+        lang_ok |= Q(language='ru', language_level=user.russian_level)
+    return (Q(access=Test.Access.CODE) | Q(Exists(member))) & Q(grade_ok) & lang_ok
 
 
 def parse_grade_param(request):
@@ -77,6 +84,20 @@ def parse_grade_param(request):
     if raw.isascii() and raw.isdigit() and GRADE_MIN <= int(raw) <= GRADE_MAX:
         return int(raw)
     raise ApiError(f"grade {GRADE_MIN} dan {GRADE_MAX} gacha butun son bo'lishi kerak.", 'invalid_grade')
+
+
+def parse_language_params(request):
+    """`?language=en|ru`, `?language_level=A1..C1` -> (language|None, level|None); yaroqsiz: 400."""
+    language = request.query_params.get('language')
+    level = request.query_params.get('language_level')
+    if language not in (None, '') and language not in LANGUAGES:
+        raise ApiError(f"language {' | '.join(LANGUAGES)} dan biri bo'lishi kerak.", 'invalid_language')
+    if level not in (None, '') and level not in LANGUAGE_LEVELS:
+        raise ApiError(
+            f"language_level quyidagilardan biri bo'lishi kerak: {', '.join(LANGUAGE_LEVELS)}.",
+            'invalid_language_level',
+        )
+    return language or None, level or None
 
 
 def ensure_draft(test):
@@ -177,6 +198,11 @@ class TestViewSet(viewsets.ModelViewSet):
         grade = parse_grade_param(self.request)  # ?grade=<1..11>: shu darajani o'z ichiga olgan testlar
         if grade is not None:
             queryset = queryset.filter(Exists(TestGradeLevel.objects.filter(test=OuterRef('pk'), level=grade)))
+        language, language_level = parse_language_params(self.request)
+        if language is not None:
+            queryset = queryset.filter(language=language)
+        if language_level is not None:
+            queryset = queryset.filter(language_level=language_level)
         return queryset
 
     def perform_create(self, serializer):
@@ -207,6 +233,8 @@ class TestViewSet(viewsets.ModelViewSet):
                 )
             if needs_questions and not test.questions.exists():
                 raise ApiError('Savolsiz testni aktivlashtirib bo\'lmaydi.', 'no_questions')
+            if needs_questions and (test.questions.aggregate(s=Sum('points'))['s'] or 0) <= 0:
+                raise ApiError("Testning jami balli 0 dan katta bo'lishi kerak.", 'zero_max_score')
             if (
                 to_status == Test.Status.ACTIVE and test.access == Test.Access.CLASSES
                 and not test.assigned_classes.exists()
@@ -273,7 +301,7 @@ class TestViewSet(viewsets.ModelViewSet):
         if test is None:
             # Mavjud emas / faol emas / begona sinf / mos kelmagan daraja: BIR XIL 404 (mavjudligi oshkor bo'lmaydi)
             raise ApiError(
-                "Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz uchun emas.",
+                "Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz/til darajangiz uchun emas.",
                 'not_found', status=404,
             )
         return Response(self.get_serializer(test).data)

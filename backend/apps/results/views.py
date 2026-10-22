@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.db.models import (
     Avg,
     Count,
@@ -41,8 +43,15 @@ def completed_attempts(test):
     )
 
 
+def student_language_level(student, language):
+    """Test tiliga mos o'quvchi darajasi ('' = test til testi emas yoki daraja tanlanmagan)."""
+    if language == 'en':
+        return student.english_level
+    return student.russian_level if language == 'ru' else ''
+
+
 def test_max_score(test):
-    return Question.objects.filter(test=test).aggregate(s=Sum('points'))['s'] or 0
+    return Question.objects.filter(test=test).aggregate(s=Sum('points'))['s'] or Decimal('0.00')
 
 
 def ranked(test):
@@ -292,6 +301,7 @@ class TestResultsExportView(APIView):
                 'rank': ranks[a.id],
                 'classes': ', '.join(names.get(a.student_id, [])),
                 'grade_level': a.student.grade_level,
+                'language_level': student_language_level(a.student, test.language),
                 'submit_reason': a.submit_reason,
                 'student': a.student.get_full_name() or a.student.username,
                 'username': a.student.username,

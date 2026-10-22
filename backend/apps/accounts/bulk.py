@@ -19,7 +19,7 @@ from django.db.models.functions import Lower
 from apps.tests_app.utils import ImportFileError, check_xlsx_safety, clean_text
 
 from .exceptions import ApiError
-from .models import GRADE_MAX, GRADE_MIN
+from .models import GRADE_MAX, GRADE_MIN, LANGUAGE_LEVEL_ERROR, LANGUAGE_LEVELS
 from .passwords import generate_temp_password
 from .validators import USERNAME_RE
 
@@ -144,7 +144,7 @@ def _read_xlsx_rows(upload):
 
 def read_student_rows(upload):
     """Faylni o'qiydi -> [{'row': N, 'full_name': str, 'username': str, 'grade': str}] (bo'sh qatorlar o'tkaziladi;
-    `grade` — ixtiyoriy ustun, xom matn: validate_rows tekshiradi).
+    `grade`, `english_level`, `russian_level` — ixtiyoriy ustunlar, xom matn: validate_rows tekshiradi).
     Fayl darajasidagi muammo — ApiError (400); qator xatolari validate_rows'da."""
     if upload.size > MAX_FILE_BYTES:
         raise _fail('Fayl hajmi 2 MB dan oshmasligi kerak.', 'file_too_large')
@@ -177,6 +177,7 @@ def read_student_rows(upload):
 
         items.append({
             'row': number, 'full_name': cell('full_name'), 'username': cell('username'), 'grade': cell('grade'),
+            'english_level': cell('english_level'), 'russian_level': cell('russian_level'),
         })
     if header is None:
         raise _fail("Fayl bo'sh.", 'empty_file')
@@ -218,6 +219,15 @@ def validate_rows(items, name_order):
                 item['grade_level'] = int(raw_grade)
             else:
                 err(item, f"grade {GRADE_MIN} dan {GRADE_MAX} gacha butun son bo'lishi kerak.")
+        # ixtiyoriy `english_level` / `russian_level` ustunlari: bo'sh = tanlanmagan; aks holda A1..C1
+        for col in ('english_level', 'russian_level'):
+            raw_level = (item.get(col) or '').strip().upper()
+            if not raw_level:
+                continue
+            if raw_level in LANGUAGE_LEVELS:
+                item[col] = raw_level
+            else:
+                err(item, f"{col}: {LANGUAGE_LEVEL_ERROR}")
 
     # 2) berilgan username'lar: format, fayl ichida takror, DB'da band
     explicit = [i for i in items if i['username'] and not i['username'].startswith(FORMULA_START)]
@@ -270,6 +280,7 @@ def _create(items, hashes, school_class, default_grade=None):
         User(
             username=i['username'], first_name=i['first_name'], last_name=i['last_name'], role=User.Role.STUDENT,
             must_change_password=True, password=h, grade_level=i.get('grade_level') or default_grade,
+            english_level=i.get('english_level', ''), russian_level=i.get('russian_level', ''),
         )
         for i, h in zip(items, hashes, strict=True)
     ]

@@ -23,6 +23,11 @@ def test_link(test_id):
     return f'/student/tests/{test_id}'
 
 
+def language_field(language):
+    """Test tiliga mos User maydoni: en -> english_level, ru -> russian_level."""
+    return 'english_level' if language == 'en' else 'russian_level'
+
+
 def teacher_label(user):
     return user.get_full_name() or user.username
 
@@ -46,6 +51,8 @@ def notify_test_assigned(test, classes):
     ).exclude(pk__in=already)
     if levels:
         recipients = recipients.filter(grade_level__in=levels)
+    if test.language_level:  # til darajali test: o'quvchining shu tildagi darajasi TENG bo'lishi shart
+        recipients = recipients.filter(**{language_field(test.language): test.language_level})
     student_ids = list(recipients.values_list('pk', flat=True).distinct())
     if not student_ids:
         return 0
@@ -75,7 +82,12 @@ def _notify_joined(school_class, new_student_ids):
     if not tests:
         return
     links = {test_link(t.pk): t for t in tests}
-    grades = dict(User.objects.filter(pk__in=new_student_ids).values_list('pk', 'grade_level'))
+    students = {
+        pk: (grade, {'en': en, 'ru': ru})
+        for pk, grade, en, ru in User.objects.filter(pk__in=new_student_ids).values_list(
+            'pk', 'grade_level', 'english_level', 'russian_level'
+        )
+    }
     have = set(
         Notification.objects.filter(
             kind=Notification.Kind.TEST_ASSIGNED, link__in=list(links), user_id__in=new_student_ids
@@ -90,7 +102,9 @@ def _notify_joined(school_class, new_student_ids):
         levels = set(t.grade_level_list())  # darajali test faqat mos darajadagi o'quvchiga ko'rinadi
         pairs.extend(
             (sid, fields) for sid in new_student_ids
-            if (sid, link) not in have and (not levels or grades.get(sid) in levels)
+            if (sid, link) not in have
+            and (not levels or students.get(sid, (None, {}))[0] in levels)
+            and (not t.language_level or students.get(sid, (None, {}))[1].get(t.language) == t.language_level)
         )
     if pairs:
         safe_notify_many(pairs, kind=Notification.Kind.TEST_ASSIGNED)

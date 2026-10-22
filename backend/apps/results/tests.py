@@ -177,6 +177,9 @@ class StartTests(Base):
         self.assertNotEqual(order(r1), order(r3))
 
     def test_no_shuffle_keeps_order(self):
+        type(self.test).objects.filter(pk=self.test.pk).update(
+            shuffle_questions=False, shuffle_choices=False  # standart endi True
+        )
         r = self.start().data
         self.assertEqual([q['id'] for q in r['questions']], [q.id for q in self.test.questions.all()])
 

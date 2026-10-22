@@ -537,3 +537,84 @@ harfsiz). Savollar mazmunini ishlatishdan oldin o'qituvchi ko'zdan kechirgani ma
 cd backend
 .\venv\Scripts\python.exe manage.py seed_sample_tests --teacher oqituvchi --activate
 ```
+
+## Bosqich 13a: kasr ball, til darajasi, aralashtirish standart, olimpiada testlari
+
+### Kasr ball (Decimal)
+
+- `Question.points` — `DecimalField(max_digits=6, decimal_places=2, default=1)`: **0.1 .. 100**, ko'pi bilan 2 ta kasr
+  belgi (DB cheklovi `question_points_gte_0_1` + model validatorlari + serializer: `0.05` -> `400`, `0.955` -> `400`,
+  `0.9` -> `201`). Eski butun ballar saqlangan (`1` -> `1.00`).
+- `TestAttempt.score` va `Answer.points_earned` — `DecimalField(max_digits=10, decimal_places=2)`.
+- Ball hisobi FAQAT `Decimal` arifmetikasi (float YO'Q): `10 x 0.9 + 10 x 1.5 + 10 x 2.6 = 50.00` aynan; 3 ta 0.9 + 1 ta
+  2.6 = `5.30` (float'da `5.300000000000001` chiqardi). `max_score` = savollar ballari yig'indisi (Decimal).
+- `percentage = score / max_score * 100`, `ROUND_HALF_UP` bilan **2 ta kasr belgigacha** (`5.3 / 50 -> 10.6`,
+  `1/3 -> 33.33`). Foiz Decimal'da hisoblanib `FloatField` ga yoziladi (reyting tartibi/agregatlar uchun; mavjud format
+  saqlangan — 1 ta belgiga yaxlitlanmaydi).
+- **JSON'da ball RAQAM** (satr emas): `REST_FRAMEWORK['COERCE_DECIMAL_TO_STRING'] = False` (butun loyihada izchil).
+  DRF JSON kodlovchisi `Decimal` ni `float(Decimal)` qiladi; `Decimal` (2 belgigacha) -> float -> JSON aylanishi
+  `0.9`, `1.5`, `2.6`, `5.3` ni aynan shunday beradi (`0.9000000001` kabi shovqin yo'q — testlar tekshiradi).
+  Butun qiymat `50.0` yoki `50` bo'lib kelishi mumkin — JS uchun farqi yo'q (`50.0 === 50`).
+- Ta'sirlangan javoblar: savol `points`; `start` savollari; natija (`score`, `max_score`, `points`, `points_earned`);
+  `/results/my/`, `/results/test/{id}/` (`summary.max_score`), leaderboard `score`, savollar statistikasi
+  (`points`, `avg_points`).
+- Test faollashtirilganda jami ball `> 0` bo'lishi shart (aks holda `400 zero_max_score`; amalda savol min. 0.1).
+- Excel natijalar eksporti: `Ball` / `Maks. ball` / `Foiz (%)` — SON hujayralar (`float`), format `0.0#`.
+  PDF: ortiqcha nollarsiz matn (`50`, `5.3`). Savollar eksporti (xlsx) `points` — son; Word: `(0.9 ball)`.
+- Savollar importi (Excel): `points` ustuni `0.9` ham, `0,9` (vergul) ham, `2`/`2.0` ham qabul qiladi (0.1..100,
+  <= 2 ta kasr belgi); `1e5`, `inf`, `nan`, `0.05`, `2.555` — qator xatosi.
+- Seed (`seed_sample_tests`) `points=1` bilan ishlaydi.
+
+### Til darajasi (A1..C1)
+
+`LANGUAGE_LEVELS = ('A1', 'A1+', 'A2', 'A2+', 'B1', 'B1+', 'B2', 'B2+', 'C1')` (tartib shu; `apps.accounts.models`).
+Frontend uchun alohida GET endpoint YO'Q — ro'yxat doimiy, mijozda saqlanadi.
+
+- `Test.language` (`''` | `en` | `ru`) va `Test.language_level` (`''` yoki yuqoridagi daraja). Qoida: `language_level`
+  berilsa `language` ham shart (aks holda `400`, maydon `language_level`); DB cheklovi
+  `test_language_level_needs_language`. Draft va active testda o'zgartirsa bo'ladi, completed -> `400`. Nusxalanadi.
+- `User.english_level` / `User.russian_level` (`''` = tanlanmagan): faqat `role='student'` uchun ma'noli;
+  `User.save()` boshqa rolda tozalaydi. Profil (`PATCH /auth/profile/`), ro'yxatdan o'tish, admin `PATCH/POST /users/`,
+  login/profil javobi: o'qish+yozish; yaroqsiz qiymat -> `400` maydon xatosi; `''` bilan tozalanadi; teacher/admin
+  uchun `''` dan boshqa qiymat `400`.
+- KO'RINISH QOIDASI (`student_visible_q`): mavjud qoidalarga QO'SHIMCHA — `test.language_level` bo'sh bo'lmasa,
+  o'quvchining shu tildagi darajasi (`en` -> `english_level`, `ru` -> `russian_level`) unga TENG bo'lishi shart
+  (yuqori daraja ham ko'rmaydi). Daraja tanlanmagan o'quvchiga darajali til testlari ko'rinmaydi. Ro'yxat, `by-code`,
+  retrieve, `start`; ruxsatsiz -> `404`; `by-code` matni: "Bunday kodli faol test topilmadi yoki u sizning
+  sinfingiz/sinf darajangiz/til darajangiz uchun emas." Ochiq urinishi bor o'quvchi daraja o'zgartirsa ham davom etadi.
+- Filtrlar: `GET /api/tests/?language=en|ru` (`400 invalid_language`), `?language_level=A1..C1`
+  (`400 invalid_language_level`; katta-kichik harf farqlanadi).
+- Bildirishnomalar (`test_assigned`): daraja bo'yicha mos o'quvchilargagina (sinfga tayinlash, faollashtirish,
+  sinfga qo'shilish).
+- Natijalar (staff): `student.english_level` va `student.russian_level` (natijalar ro'yxati, urinish tafsiloti);
+  eksportda "Til darajasi" ustuni (test tiliga mos o'quvchi darajasi; til testi bo'lmasa bo'sh).
+- Ommaviy import: ixtiyoriy `english_level`, `russian_level` ustunlari (katta-kichik harfsiz; yaroqsiz -> qator xatosi);
+  shablonda bor. Django admin: ikkala maydon (ro'yxat, filtr, forma) va `Test.language/language_level`.
+
+### Aralashtirish standart
+
+`Test.shuffle_questions` va `shuffle_choices` default `True`. Mavjud xatti-harakat saqlangan: tartib har urinishga
+o'ziniki (`random.Random(f'q:{attempt.id}')` / `f'c:{attempt.id}:{question.id}'`), davom ettirganda (resume) o'zgarmaydi,
+`true_false` variantlari aralashmaydi. Data-migratsiya `0007_aralashtirish_standart_data`: faqat `draft` YOKI
+urinishi yo'q `active` testlarda `True` qiladi; urinish ketayotgan/o'tgan va `completed` testlarga TEGMAYDI.
+
+### Olimpiada testlari: `manage.py seed_olympiad_tests [--teacher oqituvchi] [--activate] [--only math|english|russian]`
+
+Ma'lumot (faqat Python): `apps/tests_app/olympiad_data/{math,english,russian}.py` — `MATH = {1..11: [30 item]}`,
+`ENGLISH`/`RUSSIAN = {'A1', 'A1+', ..., 'C1': [30 item]}`. Item: `{'text', 'choices': [4 ta], 'answer': 0..3,
+'formula': bool (ixtiyoriy)}`; tartib: 1-10 oson, 11-20 o'rta, 21-30 qiyin.
+
+- Har sinf/daraja uchun bitta test: "Olimpiada: Matematika (N-sinf)" (`grade_levels=[N]`), "Olimpiada: Ingliz tili (B1+)"
+  (`language='en'`, `language_level`), "Olimpiada: Rus tili (A2)". Savol turi `single`; ball 1-10: **0.9**,
+  11-20: **1.5**, 21-30: **2.6** -> jami aynan **50.00** (seed ichida tekshiriladi, aks holda tranzaksiya
+  qaytariladi). 60 daqiqa, `difficulty='hard'`, `max_attempts=1`, `require_fullscreen=True`, aralashtirish (standart),
+  `access='code'`, `draft` (`--activate` bilan yangi yaratilganlari faol). IDEMPOTENT: (`title`, o'qituvchi).
+- Avval BARCHA ma'lumot tekshiriladi (`apps/tests_app/olympiad_validation.py`: 30 item, 4 ta bo'sh bo'lmagan
+  takrorlanmaydigan variant, `answer` 0..3, matnlar takrorlanmaydi, kalitlar to'liq); xato bo'lsa nima
+  yaratilmaydi va qaysi kalit/savol ekani aytiladi. To'g'ri javob indekslari notekis bo'lsa (har indeks < 4 marta)
+  OGOHLANTIRISH chiqadi (xato emas). O'qituvchi: `--teacher`, aks holda `oqituvchi`, aks holda birinchi faol.
+
+```powershell
+cd backend
+.\venv\Scripts\python.exe manage.py seed_olympiad_tests --teacher oqituvchi --only math
+```

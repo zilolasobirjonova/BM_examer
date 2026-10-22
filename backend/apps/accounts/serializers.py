@@ -6,7 +6,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed, ErrorDetail
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
 
-from .models import GRADE_MAX, GRADE_MIN
+from .models import GRADE_MAX, GRADE_MIN, LANGUAGE_LEVEL_ERROR, LANGUAGE_LEVELS
 from .validators import validate_image_file, validate_username_format
 
 User = get_user_model()
@@ -23,6 +23,26 @@ def run_password_validators(password, user=None):
 def grade_level_field():
     """Sinf darajasi (1-11, ixtiyoriy; null = tozalash)."""
     return serializers.IntegerField(min_value=GRADE_MIN, max_value=GRADE_MAX, required=False, allow_null=True)
+
+
+LEVEL_FIELDS = ('english_level', 'russian_level')
+NOT_STUDENT_LEVEL = "Til darajasi faqat o'quvchi uchun belgilanadi."
+
+
+def language_level_field():
+    """Til darajasi (A1..C1; '' = tanlanmagan/tozalash)."""
+    return serializers.ChoiceField(
+        choices=LANGUAGE_LEVELS, allow_blank=True, required=False,
+        error_messages={'invalid_choice': LANGUAGE_LEVEL_ERROR},
+    )
+
+
+def reject_levels_for_non_student(attrs, role):
+    """Admin/teacher uchun '' dan boshqa til darajasi -> 400 (maydon xatosi)."""
+    if role != 'student':
+        errors = {f: NOT_STUDENT_LEVEL for f in LEVEL_FIELDS if attrs.get(f)}
+        if errors:
+            raise serializers.ValidationError(errors)
 
 
 NOT_STUDENT_GRADE = "Sinf darajasi faqat o'quvchi uchun belgilanadi."
@@ -62,12 +82,14 @@ class RegisterSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, style={'input_type': 'password'})
     # Ixtiyoriy: ro'yxatdan o'tgan akkaunt har doim STUDENT bo'ladi, shuning uchun 'teacher' so'ralganda ham saqlanadi
     grade_level = grade_level_field()
+    english_level = language_level_field()
+    russian_level = language_level_field()
 
     class Meta:
         model = User
         fields = [
             'id', 'username', 'email', 'password', 'first_name', 'last_name', 'role', 'phone', 'teacher_request',
-            'grade_level',
+            'grade_level', 'english_level', 'russian_level',
         ]
         read_only_fields = ['id', 'teacher_request']
         # UniqueValidator (katta-kichik harfga sezgir, inglizcha xabar) o'rniga UniqueIdentityMixin.validate_username
@@ -97,12 +119,14 @@ class ProfileSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
     avatar = serializers.ImageField(required=False, allow_null=True, validators=[validate_image_file])
     # O'quvchi o'zi tanlaydi/o'zgartiradi (null — tozalash); admin/teacher uchun null dan boshqa qiymat 400
     grade_level = grade_level_field()
+    english_level = language_level_field()
+    russian_level = language_level_field()
 
     class Meta:
         model = User
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name', 'role', 'teacher_request', 'phone', 'avatar',
-            'grade_level', 'created_at', 'must_change_password',
+            'grade_level', 'english_level', 'russian_level', 'created_at', 'must_change_password',
         ]
         # role / username / teacher_request o'zgarmaydi (teacher_request: '' | 'pending' | 'rejected')
         read_only_fields = ['id', 'username', 'role', 'teacher_request', 'created_at', 'must_change_password']
@@ -111,6 +135,11 @@ class ProfileSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
         if value is not None and self.instance is not None and self.instance.role != User.Role.STUDENT:
             raise serializers.ValidationError(NOT_STUDENT_GRADE, code='not_student')
         return value
+
+    def validate(self, attrs):
+        if self.instance is not None:
+            reject_levels_for_non_student(attrs, self.instance.role)
+        return attrs
 
 
 class ChangePasswordSerializer(serializers.Serializer):
@@ -136,12 +165,15 @@ class UserAdminSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
     # Faqat admin ko'radigan endpoint: parolni kim tiklagani (username; foydalanuvchi o'chirilgan bo'lsa null)
     password_reset_by = serializers.SlugRelatedField(slug_field='username', read_only=True)
     grade_level = grade_level_field()
+    english_level = language_level_field()
+    russian_level = language_level_field()
 
     class Meta:
         model = User
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name', 'role', 'teacher_request', 'phone', 'avatar',
-            'grade_level', 'is_active', 'created_at', 'last_login', 'must_change_password', 'password_reset_at',
+            'grade_level', 'english_level', 'russian_level', 'is_active', 'created_at', 'last_login',
+            'must_change_password', 'password_reset_at',
             'password_reset_by',
         ]
         read_only_fields = [
@@ -155,6 +187,7 @@ class UserAdminSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
             validated_data['teacher_request'] = User.TeacherRequest.NONE
             if validated_data['role'] != User.Role.STUDENT:  # daraja faqat o'quvchiga tegishli
                 validated_data['grade_level'] = None
+                validated_data.update({f: '' for f in LEVEL_FIELDS})
         return super().update(instance, validated_data)
 
     def validate(self, attrs):
@@ -168,6 +201,8 @@ class UserAdminSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
         if inst is not None and attrs.get('grade_level') is not None:
             if attrs.get('role', inst.role) != User.Role.STUDENT:
                 raise serializers.ValidationError({'grade_level': NOT_STUDENT_GRADE})
+        if inst is not None:
+            reject_levels_for_non_student(attrs, attrs.get('role', inst.role))
         return attrs
 
 
@@ -180,16 +215,22 @@ class UserCreateSerializer(UniqueIdentityMixin, serializers.ModelSerializer):
         write_only=True, required=False, allow_blank=False, trim_whitespace=False, style={'input_type': 'password'}
     )
     grade_level = grade_level_field()
+    english_level = language_level_field()
+    russian_level = language_level_field()
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'first_name', 'last_name', 'email', 'phone', 'role', 'grade_level', 'password']
+        fields = [
+            'id', 'username', 'first_name', 'last_name', 'email', 'phone', 'role', 'grade_level', 'english_level',
+            'russian_level', 'password',
+        ]
         read_only_fields = ['id']
         extra_kwargs = {'username': {'validators': [validate_username_format]}}
 
     def validate(self, attrs):
         if attrs.get('grade_level') is not None and attrs.get('role') != User.Role.STUDENT:
             raise serializers.ValidationError({'grade_level': NOT_STUDENT_GRADE})
+        reject_levels_for_non_student(attrs, attrs.get('role'))
         if 'password' in attrs:
             candidate = User(
                 username=attrs.get('username', ''), email=attrs.get('email', ''),

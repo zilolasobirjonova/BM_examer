@@ -567,3 +567,10 @@ BM_Exam_project/
 - [x] Backend: imtihon oynasidan chiqish (blur/tab/fullscreen chiqish) — 1-chiqishda ogohlantirish, 2-chiqishda server tomonida avtomatik yakunlash (javoblar saqlanadi, natija hisoblanadi, `auto_submitted` belgisi, o'qituvchi natijasida sabab ko'rinadi)
 - [x] Backend: `manage.py seed_sample_tests` — turli fan va darajalar uchun ko'p namunaviy testlar (idempotent)
 - [x] Frontend: profil/ro'yxatdan o'tishda daraja tanlash; test formasida daraja tanlash; o'quvchi ro'yxatida daraja belgisi/filtr; imtihonda chiqish ogohlantirishi va avto-yakunlash oynasi; natijada "avto-yakunlandi" belgisi
+
+### 📌 Bosqich 13: Olimpiada testlari, kasr ball, til darajasi (A1-C1), aralashtirish
+- [ ] Backend: ball kasr son (0.9 / 1.5 / 2.6), Decimal hisob, JSON raqam; aralashtirish standart YOQILGAN (har urinishga o'z tartibi)
+- [ ] Backend: til darajasi (Test.language/language_level, User.english_level/russian_level) va ko'rinish qoidasi; `seed_olympiad_tests`
+- [ ] Ma'lumot: Matematika 1-11 sinf (11 x 30), Ingliz tili A1-C1 (9 x 30), Rus tili A1-C1 (9 x 30); har test 30 savol: 10 x 0,9 + 10 x 1,5 + 10 x 2,6 = 50 ball
+- [ ] Frontend: kasr ball ko'rinishi va kiritish; profil/banner/test formasida til darajasi; olimpiada belgisi; PNG ikonlar och pushti
+- [ ] Yakuniy regressiya, hujjatlar, zaxira, savollar tekshiruv ro'yxati

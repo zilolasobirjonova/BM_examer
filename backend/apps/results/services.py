@@ -8,7 +8,10 @@ QOIDALAR
 - Scoring: javob to'g'ri <=> tanlangan variantlar to'plami to'g'ri variantlar to'plamiga TENG
   (single/true_false uchun: to'g'ri variant tanlangan; multiple uchun: qisman javob = 0 ball).
   To'g'ri bo'lsa savolning to'liq `points`i, aks holda 0. Javobsiz savol = 0.
-- percentage = score / (savollar ballari yig'indisi) * 100.
+- KASR BALL: savol balli Decimal (0.1..100, 2 ta kasr belgi). Ball hisobi FAQAT Decimal arifmetikasi (float yo'q):
+  10 x 0.9 + 10 x 1.5 + 10 x 2.6 = aynan 50.00. score/points_earned Decimal(2 belgi), JSON'da raqam.
+- percentage = score / (savollar ballari yig'indisi) * 100, ROUND_HALF_UP bilan 2 ta kasr belgigacha
+  (Decimal'da hisoblanib FloatField'ga yoziladi: 5.3/50 -> 10.6, 1/3 -> 33.33).
 - Test "complete" qilinganda shu testning HAMMA ochiq urinishlari avtomatik topshiriladi (close_open_attempts):
   saqlangan javoblari hisoblanadi, finished_at = min(hozir, deadline). Shundan keyin save-answer / submit /
   tab-switch rad etiladi
@@ -31,6 +34,7 @@ import random
 import re
 from collections import defaultdict
 from datetime import timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
@@ -43,6 +47,7 @@ from apps.tests_app.serializers import StudentQuestionSerializer
 
 from .models import Answer, AnswerChoice, SubmitReason, TestAttempt
 
+SCORE_QUANT = Decimal('0.01')  # ball va foiz aniqligi: 2 ta kasr belgi
 GRACE_SECONDS = 30
 MAX_TAB_SWITCHES = 1000  # hisob yuqori chegarasi (suiiste'molga qarshi)
 
@@ -96,6 +101,13 @@ def within_grace(attempt, now=None):
 
 # ----------------------------------------------------------------- scoring
 
+def compute_percentage(score, max_score):
+    """foiz = score / max_score * 100, 2 ta kasr belgigacha (ROUND_HALF_UP), Decimal'da hisoblanadi -> float."""
+    if not max_score:
+        return 0.0
+    return float((Decimal(score) / Decimal(max_score) * 100).quantize(SCORE_QUANT, rounding=ROUND_HALF_UP))
+
+
 def finalize_attempt(attempt_id, finished_at=None, device_id=NO_DEVICE_CHECK, reason=''):
     """Urinishni hisoblab yopadi. Idempotent: yopilgan bo'lsa o'zgartirmaydi.
 
@@ -115,8 +127,8 @@ def finalize_attempt(attempt_id, finished_at=None, device_id=NO_DEVICE_CHECK, re
         ):
             selected[ans_id].add(choice_id)
 
-        score = 0.0
-        total_points = 0
+        score = Decimal('0')
+        total_points = Decimal('0')
         correct_count = 0
         to_update, to_create = [], []
         for q in questions:
@@ -125,12 +137,12 @@ def finalize_attempt(attempt_id, finished_at=None, device_id=NO_DEVICE_CHECK, re
             ans = answers.get(q.id)
             chosen = selected.get(ans.id, set()) if ans else set()
             ok = bool(chosen) and chosen == correct_ids
-            earned = float(q.points) if ok else 0.0
+            earned = q.points if ok else Decimal('0')
             if ok:
                 correct_count += 1
                 score += earned
             if ans is None:
-                to_create.append(Answer(attempt=attempt, question=q, is_correct=False, points_earned=0.0))
+                to_create.append(Answer(attempt=attempt, question=q, is_correct=False, points_earned=Decimal('0')))
             else:
                 ans.is_correct, ans.points_earned = ok, earned
                 to_update.append(ans)
@@ -139,10 +151,10 @@ def finalize_attempt(attempt_id, finished_at=None, device_id=NO_DEVICE_CHECK, re
         if to_create:
             Answer.objects.bulk_create(to_create)
 
-        attempt.score = score
+        attempt.score = score.quantize(SCORE_QUANT)
         attempt.total_questions = len(questions)
         attempt.correct_answers = correct_count
-        attempt.percentage = round(score / total_points * 100, 2) if total_points else 0.0
+        attempt.percentage = compute_percentage(score, total_points)
         attempt.finished_at = finished_at or timezone.now()
         attempt.is_completed = True
         attempt.submit_reason = reason
@@ -475,7 +487,7 @@ def build_attempt_result(attempt, level, request=None, staff=False):
         if not answers_revealed(test, done):
             level, locked = 'score_only', True
     questions = list(Question.objects.filter(test_id=attempt.test_id).prefetch_related('choices'))
-    max_score = sum(q.points for q in questions)
+    max_score = sum((q.points for q in questions), Decimal('0')).quantize(SCORE_QUANT)
     duration = (
         int((attempt.finished_at - attempt.started_at).total_seconds()) if attempt.finished_at else None
     )
@@ -504,7 +516,7 @@ def build_attempt_result(attempt, level, request=None, staff=False):
         s = attempt.student
         data['student'] = {
             'id': s.id, 'username': s.username, 'full_name': s.get_full_name() or s.username,
-            'grade_level': s.grade_level,
+            'grade_level': s.grade_level, 'english_level': s.english_level, 'russian_level': s.russian_level,
         }
         data['tab_switches'] = attempt.tab_switches
         data['device_switches'] = attempt.device_switches  # faqat teacher/admin (student'ga ko'rsatilmaydi)
@@ -528,7 +540,7 @@ def build_attempt_result(attempt, level, request=None, staff=False):
             'text': q.text,
             'question_type': q.question_type,
             'points': q.points,
-            'points_earned': ans.points_earned if ans else 0.0,
+            'points_earned': ans.points_earned if ans else Decimal('0.00'),
             'is_correct': bool(ans.is_correct) if ans else False,
             'selected_choices': sorted(chosen),
             'correct_choices': [{'id': c.id, 'text': c.text} for c in choices if c.is_correct],

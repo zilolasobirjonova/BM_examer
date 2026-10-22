@@ -6,3 +6,7 @@ select = ["E", "F", "W", "I"]
 
 [lint.isort]
 known-first-party = ["apps", "config"]
+
+[lint.per-file-ignores]
+# Olimpiada ma'lumot fayllari (savol matnlari) uzun qatorlardan iborat
+"apps/tests_app/olympiad_data/*.py" = ["E501"]

@@ -6,6 +6,10 @@ from django.db.models import Q
 from django.db.models.functions import Lower
 
 GRADE_MIN, GRADE_MAX = 1, 11  # maktab sinf darajalari (1-11)
+# Til darajalari (tartib bilan; pastdan yuqoriga). '' = tanlanmagan.
+LANGUAGE_LEVELS = ('A1', 'A1+', 'A2', 'A2+', 'B1', 'B1+', 'B2', 'B2+', 'C1')
+LANGUAGE_LEVEL_CHOICES = [('', 'Tanlanmagan'), *[(lv, lv) for lv in LANGUAGE_LEVELS]]
+LANGUAGE_LEVEL_ERROR = f"Til darajasi quyidagilardan biri bo'lishi kerak: {', '.join(LANGUAGE_LEVELS)} (yoki bo'sh)."
 GRADE_ERROR = "Sinf darajasi 1 dan 11 gacha butun son bo'lishi kerak."
 
 
@@ -42,6 +46,10 @@ class User(AbstractUser):
     grade_level = models.PositiveSmallIntegerField(
         null=True, blank=True, validators=[MinValueValidator(GRADE_MIN), MaxValueValidator(GRADE_MAX)],
     )
+    # Til darajalari (A1..C1; '' = tanlanmagan): faqat role='student' uchun ma'noli (save() boshqa rolda tozalaydi).
+    # Til darajali testlar (Test.language_level) faqat shu tildagi darajasi testnikiga TENG o'quvchiga ko'rinadi.
+    english_level = models.CharField(max_length=3, blank=True, default='', choices=LANGUAGE_LEVEL_CHOICES)
+    russian_level = models.CharField(max_length=3, blank=True, default='', choices=LANGUAGE_LEVEL_CHOICES)
 
     class Meta(AbstractUser.Meta):
         constraints = [
@@ -63,6 +71,13 @@ class User(AbstractUser):
             fields = kwargs.get('update_fields')
             if fields is not None and 'grade_level' not in fields:
                 kwargs['update_fields'] = [*fields, 'grade_level']
+        if self.role != self.Role.STUDENT:  # til darajalari ham faqat o'quvchiga tegishli
+            cleared = [f for f in ('english_level', 'russian_level') if getattr(self, f)]
+            for f in cleared:
+                setattr(self, f, '')
+            fields = kwargs.get('update_fields')
+            if cleared and fields is not None:
+                kwargs['update_fields'] = [*fields, *(f for f in cleared if f not in fields)]
         super().save(*args, **kwargs)
 
     def __str__(self):
