@@ -577,15 +577,13 @@ Frontend uchun alohida GET endpoint YO'Q — ro'yxat doimiy, mijozda saqlanadi.
   `User.save()` boshqa rolda tozalaydi. Profil (`PATCH /auth/profile/`), ro'yxatdan o'tish, admin `PATCH/POST /users/`,
   login/profil javobi: o'qish+yozish; yaroqsiz qiymat -> `400` maydon xatosi; `''` bilan tozalanadi; teacher/admin
   uchun `''` dan boshqa qiymat `400`.
-- KO'RINISH QOIDASI (`student_visible_q`): mavjud qoidalarga QO'SHIMCHA — `test.language_level` bo'sh bo'lmasa,
-  o'quvchining shu tildagi darajasi (`en` -> `english_level`, `ru` -> `russian_level`) unga TENG bo'lishi shart
-  (yuqori daraja ham ko'rmaydi). Daraja tanlanmagan o'quvchiga darajali til testlari ko'rinmaydi. Ro'yxat, `by-code`,
-  retrieve, `start`; ruxsatsiz -> `404`; `by-code` matni: "Bunday kodli faol test topilmadi yoki u sizning
-  sinfingiz/sinf darajangiz/til darajangiz uchun emas." Ochiq urinishi bor o'quvchi daraja o'zgartirsa ham davom etadi.
+- QAROR (2026-10-24): til darajasi KO'RINISHNI CHEKLAMAYDI. O'quvchi darajani tanlashi shart emas: olimpiada testlari
+  (Ingliz/Rus tili A1..C1) hamma o'quvchiga ko'rinadi, daraja esa faqat test belgisi va filtri (`?language_level=`).
+  `User.english_level/russian_level` maydonlari qoladi (admin ko'radi), lekin ko'rinish va bildirishnomaga ta'sir
+  qilmaydi. `by-code` 404 matni: "Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz uchun emas."
 - Filtrlar: `GET /api/tests/?language=en|ru` (`400 invalid_language`), `?language_level=A1..C1`
   (`400 invalid_language_level`; katta-kichik harf farqlanadi).
-- Bildirishnomalar (`test_assigned`): daraja bo'yicha mos o'quvchilargagina (sinfga tayinlash, faollashtirish,
-  sinfga qo'shilish).
+- Bildirishnomalar (`test_assigned`): sinf darajasi (`grade_level`) bo'yicha filtrlanadi, til darajasi bo'yicha EMAS.
 - Natijalar (staff): `student.english_level` va `student.russian_level` (natijalar ro'yxati, urinish tafsiloti);
   eksportda "Til darajasi" ustuni (test tiliga mos o'quvchi darajasi; til testi bo'lmasa bo'sh).
 - Ommaviy import: ixtiyoriy `english_level`, `russian_level` ustunlari (katta-kichik harfsiz; yaroqsiz -> qator xatosi);

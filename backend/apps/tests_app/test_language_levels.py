@@ -28,7 +28,7 @@ from apps.results.models import TestAttempt
 
 from .models import Test
 
-NOT_FOUND_MSG = "Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz/til darajangiz uchun emas."
+NOT_FOUND_MSG = "Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz uchun emas."
 
 
 class Base(TestCase):
@@ -225,40 +225,31 @@ class VisibilityTests(Base):
         self.free_en = self.active('EN-any', 'en', '')  # til bor, daraja yo'q -> hammaga
 
     def test_list(self):
-        self.assertEqual(self.titles(self.en_b1), {'EN-B1', 'Plain', 'EN-any'})
-        self.assertEqual(self.titles(self.ru_b1), {'RU-B1', 'Plain', 'EN-any'})
-        self.assertEqual(self.titles(self.en_a1), {'Plain', 'EN-any'})
-        self.assertEqual(self.titles(self.none), {'Plain', 'EN-any'})  # daraja yo'q -> darajali testlar yo'q
-        self.assertEqual(self.titles(self.teacher), {'EN-B1', 'RU-B1', 'Plain', 'EN-any'})
+        # Til darajasi ko'rinishni CHEKLAMAYDI: o'quvchi darajani tanlamagan bo'lsa ham hamma til testlari ko'rinadi.
+        everything = {'EN-B1', 'RU-B1', 'Plain', 'EN-any'}
+        for user in (self.en_b1, self.ru_b1, self.en_a1, self.none):
+            self.assertEqual(self.titles(user), everything, user.username)
+        self.assertEqual(self.titles(self.teacher), everything)
 
-    def test_level_must_be_equal_not_higher(self):
+    def test_user_level_does_not_matter(self):
         higher = make_user('hi', 'student', english_level='C1')
-        self.assertNotIn('EN-B1', self.titles(higher))
-        self.assertIn('EN-B1', self.titles(make_user('plus', 'student', english_level='B1')))
-        self.assertNotIn('EN-B1', self.titles(make_user('plus2', 'student', english_level='B1+')))
+        self.assertIn('EN-B1', self.titles(higher))
+        self.assertIn('EN-B1', self.titles(make_user('plus2', 'student', english_level='B1+')))
 
-    def test_language_field_of_other_language_does_not_count(self):
-        both = make_user('both', 'student', english_level='A1', russian_level='B1')
-        self.assertEqual(self.titles(both), {'RU-B1', 'Plain', 'EN-any'})
-
-    def test_filter_applies_on_top_of_visibility(self):
-        self.assertEqual(self.titles(self.en_a1, '?language=en'), {'EN-any'})
+    def test_filters_narrow_the_list(self):
+        self.assertEqual(self.titles(self.none, '?language=en'), {'EN-B1', 'EN-any'})
+        self.assertEqual(self.titles(self.none, '?language=ru&language_level=B1'), {'RU-B1'})
+        self.assertEqual(self.titles(self.none, '?language_level=A1'), set())
 
     def test_retrieve_by_code_and_start(self):
-        for user, ok in ((self.en_b1, True), (self.en_a1, False), (self.none, False), (self.ru_b1, False)):
+        for user in (self.en_b1, self.en_a1, self.none, self.ru_b1):
             c = client_for(user)
-            self.assertEqual(c.get(f'/api/tests/{self.en_test.id}/').status_code, 200 if ok else 404, user.username)
-            r = c.get(f'/api/tests/by-code/{self.en_test.test_code}/')
-            self.assertEqual(r.status_code, 200 if ok else 404, user.username)
-            if not ok:
-                self.assertEqual(r.data['detail'], NOT_FOUND_MSG)
-                self.assertEqual(c.post(f'/api/tests/{self.en_test.id}/start/').status_code, 404)
-            else:
-                self.assertEqual(c.post(f'/api/tests/{self.en_test.id}/start/').status_code, 201)
-        # mavjud bo'lmagan kod bilan bir xil javob
+            self.assertEqual(c.get(f'/api/tests/{self.en_test.id}/').status_code, 200, user.username)
+            self.assertEqual(c.get(f'/api/tests/by-code/{self.en_test.test_code}/').status_code, 200, user.username)
+        self.assertEqual(client_for(self.none).post(f'/api/tests/{self.en_test.id}/start/').status_code, 201)
+        # mavjud bo'lmagan kod: 404
         r = client_for(self.en_a1).get('/api/tests/by-code/BM-NOPE00/')
-        self.assertEqual(r.data['detail'], NOT_FOUND_MSG)
-
+        self.assertEqual((r.status_code, r.data['detail']), (404, NOT_FOUND_MSG))
     def test_student_sees_language_fields(self):
         r = client_for(self.en_b1).get(f'/api/tests/{self.en_test.id}/')
         self.assertEqual((r.data['language'], r.data['language_level']), ('en', 'B1'))
@@ -305,12 +296,13 @@ class NotificationTests(Base):
             .values_list('user__username', flat=True)
         )
 
-    def test_assign_notifies_only_matching_level(self):
+    def test_assign_notifies_everyone_in_class(self):
+        # Til darajasi bildirishnomani ham cheklamaydi (faqat sinf a'zolari oladi).
         t = make_test(self.teacher, self.subject, 'active', language='en', language_level='B1', access='classes')
         add_question(t)
         t.assigned_classes.add(self.klass)
         class_services.notify_test_assigned(t, [self.klass])
-        self.assertEqual(self.recipients(t), {'enb1'})
+        self.assertEqual(self.recipients(t), {'enb1', 'ena1', 'rub1', 'none'})
 
     def test_non_language_test_notifies_everyone(self):
         t = make_test(self.teacher, self.subject, 'active', access='classes')
@@ -318,15 +310,14 @@ class NotificationTests(Base):
         class_services.notify_test_assigned(t, [self.klass])
         self.assertEqual(self.recipients(t), {'enb1', 'ena1', 'rub1', 'none'})
 
-    def test_joining_class_notifies_by_level(self):
+    def test_joining_class_notifies_regardless_of_language_level(self):
         t = make_test(self.teacher, self.subject, 'active', language='ru', language_level='B1', access='classes')
         add_question(t)
         t.assigned_classes.add(self.klass)
         Notification.objects.all().delete()
         newcomers = [make_user('n_ru', 'student', russian_level='B1'), make_user('n_en', 'student', english_level='B1')]
         class_services.add_students(self.klass, usernames=[u.username for u in newcomers])
-        self.assertEqual(self.recipients(t), {'n_ru'})
-
+        self.assertEqual(self.recipients(t), {'n_ru', 'n_en'})
 
 class ResultsTests(Base):
     def test_staff_sees_levels_and_export_column(self):
@@ -419,3 +410,4 @@ class BulkImportTests(Base):
         r = client_for(self.admin).get('/api/users/bulk-students/template/')
         ws = load_workbook(io.BytesIO(r.content)).active
         self.assertEqual([c.value for c in ws[1]], ['full_name', 'username', 'grade', 'english_level', 'russian_level'])
+

@@ -60,20 +60,14 @@ def student_visible_q(user):
 
     Daraja: testda daraja belgilanmagan bo'lsa — hammaga; belgilangan bo'lsa — faqat o'quvchining `grade_level`i
     ro'yxatda bo'lsa. O'quvchining darajasi yo'q (None) bo'lsa darajali testlar ko'rinmaydi.
-    TIL darajasi: test.language_level bo'sh bo'lsa — hammaga; bo'sh bo'lmasa — o'quvchining shu tildagi darajasi
-    (english_level / russian_level) test.language_level ga TENG bo'lishi shart (tanlanmagan bo'lsa ko'rinmaydi).
+    TIL darajasi (A1..C1) ko'rinishni CHEKLAMAYDI: u faqat test belgisi/filtri (o'quvchi darajani tanlashi shart emas).
     """
     member = ClassMembership.objects.filter(student=user, school_class__tests=OuterRef('pk'))
     levels = TestGradeLevel.objects.filter(test=OuterRef('pk'))
     grade_ok = ~Exists(levels)  # daraja belgilanmagan
     if user.grade_level is not None:
         grade_ok = grade_ok | Exists(levels.filter(level=user.grade_level))
-    lang_ok = Q(language_level='')
-    if user.english_level:
-        lang_ok |= Q(language='en', language_level=user.english_level)
-    if user.russian_level:
-        lang_ok |= Q(language='ru', language_level=user.russian_level)
-    return (Q(access=Test.Access.CODE) | Q(Exists(member))) & Q(grade_ok) & lang_ok
+    return (Q(access=Test.Access.CODE) | Q(Exists(member))) & Q(grade_ok)
 
 
 def parse_grade_param(request):
@@ -301,7 +295,7 @@ class TestViewSet(viewsets.ModelViewSet):
         if test is None:
             # Mavjud emas / faol emas / begona sinf / mos kelmagan daraja: BIR XIL 404 (mavjudligi oshkor bo'lmaydi)
             raise ApiError(
-                "Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz/til darajangiz uchun emas.",
+                "Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz uchun emas.",
                 'not_found', status=404,
             )
         return Response(self.get_serializer(test).data)
