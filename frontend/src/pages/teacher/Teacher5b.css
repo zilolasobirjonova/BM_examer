@@ -317,3 +317,12 @@
   text-decoration: line-through;
   text-decoration-thickness: 1px;
 }
+
+/* Jami ball (Bosqich 13b) */
+.total-points {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+}
+.total-points strong {
+  color: var(--text);
+}

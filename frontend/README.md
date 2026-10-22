@@ -436,7 +436,7 @@ Butun sayt qizlarga mos pushti-olxo'ri palitrasida; mavjud Avto/Yorug'/Qorong'i 
 
 **Harakat:** AuthLayout dagi gullar asta tebranadi (`.floral--sway`) FAQAT `prefers-reduced-motion: no-preference` da; reduce'da statik.
 
-**Logotip:** `public/logo.svg` (gul + BM), PNG ikonlar (180/192/512/maskable) shundan Edge headless bilan chiqarilgan; `theme_color` `#f472b6`, `background_color` `#fff7fa`. Eslatma: PNG ikonlar hali to'q pushti versiyadan (logo.svg och pushtiga yangilangan; PNG ni qayta chiqarish kerak bo'lsa Edge headless bilan).
+**Logotip:** `public/logo.svg` (gul + BM), PNG ikonlar (180/192/512/maskable) shundan Edge headless bilan chiqarilgan; `theme_color` `#f472b6`, `background_color` `#fff7fa`. PNG ikonlar Bosqich 13b da och pushti `logo.svg` dan qayta chiqarilgan (qarang "Bosqich 13b", 5-band).
 
 **Kontrast (qo'lda hisoblangan, WCAG):** oq matn gradient chekkalarida `#be185d` 6.04:1, `#7e22ce` 6.98:1; Yorug' `--text` pushti kartada (`#fcdaee`) 12.6:1, `--text-muted` 6.9:1, `--primary-text` 6.2:1; Qorong'i `--text` bloom kartada (`#52284b`) 10.2:1, `--text-muted` 6.3:1, `--primary-text` 6.6:1; `--control-border` yorug' >=3:1; qorong'i aksent `#f472b6` karta fonida 6.35:1.
 
@@ -456,3 +456,27 @@ Backend kontrakti: `backend/README.md` "Bosqich 12a". Yangi yordamchilar: `src/u
 **5. `CODE_HINTS`:** `invalid_grade_level`, `invalid_grade`, `not_found` (backend by-code 404 kodi) qo'shildi; `codeHints.test.js` ro'yxati yangilandi.
 
 **Tekshiruv (brauzer, real backend + Vite):** o'quvchi profilda 5-sinfni tanladi; o'qituvchi UI'da chiplar bilan 5-6 darajali test yaratdi (savollar va faollashtirish API orqali); darajasiz o'quvchiga test ko'rinmadi, kod bilan kirganda yangi xabar; daraja tanlangach ro'yxatda "5–6-sinflar" belgisi bilan chiqdi; imtihonda chiqish `visibilitychange`+`blur` hodisalarini `dispatchEvent` bilan simulyatsiya qilib sinaldi (real alt+tab EMULYATSIYA QILINMAGAN): 1-chiqishda modal + chip 1/2, 2-chiqishda avto-yakunlash oynasi va natija sahifasi; o'qituvchi natijalarida "5-sinf" va "Oynadan chiqdi (avto)". axe (375/1024, Yorug'/Qorong'i; TestForm sozlamalari, natijalar, o'quvchi testlari/profil, ogohlantirish modali): violations 0.
+
+
+## Bosqich 13b: kasr ball, til darajasi (A1..C1), olimpiada belgisi, PNG ikonlar
+
+Backend kontrakti: `backend/README.md` "Bosqich 13a". Yangi yordamchilar: `src/utils/formatScore.js`, `src/utils/languageLevels.js`, `src/components/language/` (`LanguageBadge`, `LanguageLevelFields`, `LanguageNotice`), `src/pages/teacher/TotalPoints.jsx`.
+
+**1. Kasr ball.** Hamma joyda yagona util: `formatPoints(n)` (2 kasr belgigacha yaxlitlaydi, ortiqcha nolsiz: `0.9`, `50`, `0.1+0.2 -> 0.3`, `5.300000000000001 -> 5.3`), `formatScore(score, max)` -> `"37.6 / 50"`, `sumPoints(list)` (yuzliklarga o'tkazib yig'adi: 10x0.9 + 10x1.5 + 10x2.6 = 50 aniq), `parsePoints(text)` (0.1..100, <= 2 kasr belgi, vergul ham). Eski `results.formatScore` va `questionStats.formatPoints` olib tashlandi, ularning hamma ishlatilishi shu utilga o'tdi (natijalar, imtihon savol belgisi, AttemptDetail, ResultsTab, leaderboard, savollar tahlili, AdminTestDetail, bank, QuestionCard).
+- QAROR (o'nlik ajratgich): ko'rsatishda NUQTA (`0.9`, `37.6 / 50`) — mavjud foiz formati (`83.3%`) bilan izchil, bitta util. Kiritishda vergul ham, nuqta ham qabul qilinadi (`0,9` -> `0.9`).
+- QAROR (ball maydoni): `type="number"` EMAS, `type="text" inputMode="decimal"`: brauzer `type=number` da vergulni (`0,9`) tilga qarab rad etadi/'' qaytaradi. Mijozda tekshiruv (0.1..100, <= 2 kasr, o'zbekcha xato), payloadda RAQAM.
+- "Jami ball": `TotalPoints` savollar ro'yxatidan (filtrsiz, `fetchAll`) hisoblab, TeacherTestDetail "Savollar" tabida va AdminTestDetail'da ko'rsatadi. `fetchAll` endi sahifa to'liq bo'lmasa to'xtaydi (mock/eski serverda aylanib qolmasin).
+- Import/eksport izohi: "ball kasr bo'lishi mumkin (0,9)".
+
+**2. Til darajasi.** `languageLevels.js`: `LANGUAGE_LEVELS` (backend tartibida doimiy), til nomlari, `formatLanguage('en','B1') -> "Ingliz tili · B1"`, `userLevelFor`, `isOlympiad(test)` (`title` "Olimpiada" bilan boshlansa).
+- O'quvchi: Profil "Til darajasi" kartasi (ikkita select + Saqlash/Tozalash, `PUT /auth/profile/`), Register (faqat o'quvchi, ixtiyoriy), tez-tanlash banneri `LanguageNotice` (StudentTests va Dashboard; ikkala daraja bo'sh bo'lsa; ikkita select + Saqlash, `setUser` dan keyin banner yo'qoladi; yopish `bm:language-notice-dismissed:<id>`, storage xatosiga chidamli). QAROR: sinf banneri bilan birlashtirilmadi, ketma-ket ikkita ixcham banner (sinf banneri o'zgarmadi, har biri o'z kaliti bilan yopiladi; birlashgan banner sinf banneri testlarini va yopish mantiqini buzardi). StudentTests ro'yxati kaliti o'quvchi darajalarini o'z ichiga oladi: daraja o'zgarsa ro'yxat qayta yuklanadi.
+- TestCard/StudentTestDetail: "Ingliz tili · B1" va "Olimpiada" belgisi. Filtrlar: "Til bo'yicha" (`?language=en|ru`, yaroqsiz qiymat yuborilmaydi), "Olimpiada bo'yicha" (`?olympiad=only`). Backend'da olimpiada filtri yo'q: "faqat olimpiadalar" = `search=Olimpiada`; foydalanuvchi o'z qidiruvini yozsa u ustun va natija sahifada mijozda toraytiriladi (sahifalash soni taxminiy).
+- O'qituvchi/admin: TestForm "Til va daraja" (Til: Yo'q/Ingliz/Rus; tanlansa Daraja majburiy; draft va active'da tahrirlanadi, completed faqat o'qish; til olib tashlansa daraja tozalanadi; payload `language`/`language_level`). TeacherTests: belgi + `?language=` filtri; TeacherTestDetail/AdminTests/AdminTestDetail belgisi; ResultsTab va AttemptDetail'da o'quvchining test tiliga mos darajasi (AttemptDetail test tilini bilish uchun `getTest` ni qo'shimcha chaqiradi, xatoda jim). AdminUsers: "Til darajasi" ustuni + tahrirlashda ikkita select (faqat o'quvchi); UserCreateModal (faqat student); BulkStudentsModal: shablondagi `english_level`/`russian_level` izohi.
+- Aralashtirish standart YOQILGAN (`EMPTY_TEST_FORM`), izohlar "bir-biridan ko'chirib bo'lmaydi".
+
+**3. `CODE_HINTS`:** `invalid_language`, `invalid_language_level`, `zero_max_score`; `CLASS_TEST_NOT_FOUND` matni "...sinf darajangiz/til darajangiz uchun emas." ga yangilandi.
+
+**4. PNG ikonlar.** `public/icons/{apple-touch-icon-180,icon-192,icon-512,maskable-512}.png` och pushti `logo.svg` dan Edge headless bilan qayta chiqarilgan (`msedge --headless --screenshot --default-background-color=00000000`; maskable-512: to'liq gradient fon, belgi 70% safe-zone ichida). Manifest va `index.html` havolalari o'zgarmadi.
+
+**Tekshiruv (brauzer, real backend, Chromium):** o'quvchi bannerdan Ingliz tili B1 ni saqladi; o'qituvchi UI'da "Olimpiada: Ingliz tili (B1)" (en/B1) yaratdi, 4 savol (0,9 / 1,5 / 2,6 / 0,9 — savol formasida vergul bilan) qo'shib faollashtirdi ("Jami ball: 5.9"); B1 o'quvchi ko'rdi ("Ingliz tili · B1", "Olimpiada"), darajasiz va A1 o'quvchi ko'rmadi (ro'yxat bo'sh, by-code 404 yangi matn bilan); topshirilgan natija "5 / 5.9 ball", 84.8%; o'qituvchida "Ingliz tili darajasi: B1". axe (375/1024, Yorug'/Qorong'i): banner, Profil, o'quvchi/o'qituvchi/admin sahifalari, TestForm, test tafsiloti, natija, AdminUsers tahrirlash modali — 0 violation, gorizontal skroll yo'q. Tozalandi (test, urinish, o'quvchi darajalari).
+

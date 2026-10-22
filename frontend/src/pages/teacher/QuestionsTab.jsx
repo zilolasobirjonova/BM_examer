@@ -14,6 +14,7 @@ import ImportModal from './ImportModal';
 import QuestionCard from './QuestionCard';
 import QuestionEditorModal from './QuestionEditorModal';
 import QuestionReorder from './QuestionReorder';
+import TotalPoints from './TotalPoints';
 import './Teacher5b.css';
 
 const TYPE_FILTER = [{ value: '', label: 'Barcha turlar' }, ...Object.entries(QUESTION_TYPE_LABELS).map(([value, text]) => ({ value, label: text }))];
@@ -51,7 +52,9 @@ export default function QuestionsTab({ test, onChanged }) {
   const hasFilters = Boolean(filters.search || filters.type || filters.difficulty);
   const offset = (filters.page - 1) * filters.pageSize;
 
+  const [pointsVersion, setPointsVersion] = useState(0);
   const refresh = useCallback(() => {
+    setPointsVersion((v) => v + 1);
     reload();
     onChanged?.();
   }, [reload, onChanged]);
@@ -149,6 +152,14 @@ export default function QuestionsTab({ test, onChanged }) {
           <FiLock aria-hidden="true" />
           <span>Savollarni faqat qoralama holatidagi testda o&apos;zgartirish mumkin. Tartiblash va nusxalash ham faqat qoralamada ishlaydi.</span>
         </p>
+      )}
+
+      {data && count > 0 && (
+        <TotalPoints
+          testId={test.id}
+          version={`${pointsVersion}:${test.questions_count}`}
+          known={!hasFilters && count === rows.length ? rows : undefined}
+        />
       )}
 
       <div className="q-actions">

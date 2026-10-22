@@ -24,13 +24,6 @@ export function scoreDistribution(attempts) {
   return BUCKET_NAMES.map((name, i) => ({ name: `${name}%`, value: counts[i] }));
 }
 
-/** 12 -> "12", 12.5 -> "12.5", 7.333333 -> "7.33" */
-export function formatScore(value) {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return '—';
-  return String(Math.round(n * 100) / 100);
-}
-
 /** Urinish yo'q (0) bo'lsa summary foizlari ma'noga ega emas -> "—". */
 export function percentOrDash(value, attempts) {
   return attempts > 0 ? `${Math.round(Number(value) * 10) / 10}%` : '—';

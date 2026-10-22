@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiActivity, FiAlertTriangle, FiAward, FiDownload, FiEyeOff, FiFileText, FiGrid, FiInbox, FiMonitor, FiPercent, FiTrendingDown, FiTrendingUp, FiUsers } from 'react-icons/fi';
 import { StudentGradeBadge } from '../../components/grades/GradeBadge';
+import { StudentLevelBadge } from '../../components/language/LanguageBadge';
+import { userLevelFor } from '../../utils/languageLevels';
 import DeviceSwitches from '../../components/results/DeviceSwitches';
 import SubmitReasonBadge from '../../components/results/SubmitReasonBadge';
 import { DEVICE_SIGNAL_NOTE } from '../../utils/deviceSignal';
@@ -15,7 +17,8 @@ import useAsync from '../../hooks/useAsync';
 import useUrlFilters from '../../hooks/useUrlFilters';
 import { formatDate, formatDuration } from '../../utils/formatDate';
 import { submitReasonInfo } from '../../utils/grades';
-import { DISTRIBUTION_LIMIT, exportErrorMessage, formatScore, percentOrDash, scoreDistribution } from '../../utils/results';
+import { DISTRIBUTION_LIMIT, exportErrorMessage, percentOrDash, scoreDistribution } from '../../utils/results';
+import { formatPoints } from '../../utils/formatScore';
 import '../../components/classes/Classes.css';
 import './Teacher5b.css';
 
@@ -130,11 +133,12 @@ export default function ResultsTab({ test }) {
           </Link>
           <span className="cell-sub">@{a.student.username}</span>
           <StudentGradeBadge level={a.student.grade_level} />
+          {test.language && <StudentLevelBadge level={userLevelFor(a.student, test.language)} />}
         </span>
       ),
     },
     { key: 'attempt_number', header: 'Urinish', sortable: true, className: 'is-num', render: (a) => `${a.attempt_number}-urinish` },
-    { key: 'score', header: 'Ball', sortable: true, className: 'is-num', render: (a) => `${formatScore(a.score)} / ${formatScore(a.max_score ?? maxScore)}` },
+    { key: 'score', header: 'Ball', sortable: true, className: 'is-num', render: (a) => `${formatPoints(a.score)} / ${formatPoints(a.max_score ?? maxScore)}` },
     { key: 'percentage', header: 'Natija', sortable: true, render: (a) => <PercentBar value={a.percentage} /> },
     { key: 'correct_answers', header: "To'g'ri / jami", className: 'is-num', render: (a) => `${a.correct_answers} / ${a.total_questions}` },
     { key: 'duration', header: 'Davomiyligi', sortable: true, className: 'is-num', render: (a) => (a.duration_seconds == null ? '—' : formatDuration(a.duration_seconds)) },

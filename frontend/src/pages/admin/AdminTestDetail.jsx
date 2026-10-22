@@ -31,7 +31,10 @@ import {
   label,
 } from '../../utils/labels';
 import './Admin.css';
+import { formatPoints, formatScore } from '../../utils/formatScore';
+import TotalPoints from '../teacher/TotalPoints';
 import { gradesOrAll } from '../../utils/grades';
+import { formatLanguage } from '../../utils/languageLevels';
 import './AdminTestDetail.css';
 
 function Settings({ test }) {
@@ -42,6 +45,7 @@ function Settings({ test }) {
     ['Holati', <Badge key="s" variant={STATUS_VARIANTS[test.status]}>{label(STATUS_LABELS, test.status)}</Badge>],
     ['Qiyinlik', <Badge key="d" variant={DIFFICULTY_VARIANTS[test.difficulty]}>{label(DIFFICULTY_LABELS, test.difficulty)}</Badge>],
     ['Sinf darajalari', gradesOrAll(test.grade_levels)],
+    ['Til va daraja', formatLanguage(test.language, test.language_level) || "Yo'q"],
     ['Davomiyligi', `${test.duration_minutes} daqiqa`],
     ['Savollar soni', test.questions_count ?? 0],
     ['Urinishlar chegarasi', test.max_attempts === 0 ? 'Cheksiz' : test.max_attempts],
@@ -80,6 +84,7 @@ function QuestionsSection({ testId }) {
       <h2 id="sec-questions" className="admin-section__title">
         Savollar {data ? <span className="count-chip">{data.count}</span> : null}
       </h2>
+      {data && data.count > 0 && <TotalPoints testId={testId} known={data.count === rows.length ? rows : undefined} />}
       {error ? (
         <ErrorState message={error.message} onRetry={reload} />
       ) : loading && !data ? (
@@ -101,7 +106,7 @@ function QuestionsSection({ testId }) {
                 <div className="question__meta">
                   <Badge variant="primary">{label(QUESTION_TYPE_LABELS, q.question_type)}</Badge>
                   <Badge variant={DIFFICULTY_VARIANTS[q.difficulty]}>{label(DIFFICULTY_LABELS, q.difficulty)}</Badge>
-                  <span className="question__points">{q.points} ball</span>
+                  <span className="question__points">{formatPoints(q.points)} ball</span>
                 </div>
                 <MathRenderer as="div" className="question__text" text={q.text} />
                 {q.image && <img className="question__image" src={q.image} alt="Savolga ilova qilingan rasm" loading="lazy" decoding="async" />}
@@ -150,7 +155,7 @@ function ResultsSection({ testId }) {
       ),
     },
     { key: 'attempt_number', header: 'Urinish', sortable: true, className: 'is-num' },
-    { key: 'score', header: 'Ball', sortable: true, className: 'is-num', render: (r) => `${r.score} / ${r.max_score}` },
+    { key: 'score', header: 'Ball', sortable: true, className: 'is-num', render: (r) => formatScore(r.score, r.max_score) },
     { key: 'percentage', header: 'Foiz', sortable: true, className: 'is-num', render: (r) => <strong>{formatPercent(r.percentage)}</strong> },
     { key: 'correct_answers', header: "To'g'ri", className: 'is-num', render: (r) => `${r.correct_answers} / ${r.total_questions}` },
     { key: 'duration', header: 'Vaqt', sortable: true, className: 'is-num', render: (r) => formatSeconds(r.duration_seconds) },

@@ -1,6 +1,6 @@
 # BM_examer — loyiha holati (sessiya yozuvi)
 
-Oxirgi yangilanish: 2026-10-22.
+Oxirgi yangilanish: 2026-10-24.
 
 ## Bajarilgan (commit qilingan)
 - Bosqich 1–7: asosiy platforma (rollar, testlar, imtihon, natijalar, admin, SEO/PWA-lite).
@@ -10,28 +10,21 @@ Oxirgi yangilanish: 2026-10-22.
 - Bosqich 11: PostgreSQL (`DATABASE_URL`), `backup_db`, `cleanup_media`, Sentry (ixtiyoriy), `unread_count`, deploy namunalari, Avto/Yorug'/Qorong'i tema, brend sozlamasi.
 - Bosqich 12: sinf darajasi (1–11), oynadan chiqishda avto-yakunlash (2-chiqishda), `seed_sample_tests` (24 namunaviy test), pushti gulli OCH PUSHTI dizayn.
 
-## Bu sessiyada qo'shilgan, lekin commit qilinmagan holda qolgan: Bosqich 13
-**Backend 13a (tekshirilgan: 639 test OK, ruff/check toza) — commit qilinadi:**
-- Ball kasr son (`Decimal`, JSON'da raqam): 0.9 / 1.5 / 2.6; foiz 2 belgigacha.
-- Til darajasi: `Test.language` / `Test.language_level`, `User.english_level` / `User.russian_level` (A1, A1+, A2, A2+, B1, B1+, B2, B2+, C1); o'quvchi ko'rinish qoidasi.
-- Savollarni aralashtirish STANDART yoqilgan (`shuffle_questions`, `shuffle_choices` = True); har urinishga o'z tartibi.
-- Olimpiada ma'lumotlari: `backend/apps/tests_app/olympiad_data/{math,english,russian}.py` — matematika 1–11-sinf (330), ingliz tili va rus tili A1–C1 (270 + 270); validatordan o'tgan.
-- `manage.py seed_olympiad_tests [--teacher oqituvchi] [--activate] [--only math|english|russian]` — har test 30 savol, 10x0,9 + 10x1,5 + 10x2,6 = 50 ball, 60 daq, 1 urinish.
-- Django-admin orqali sinf o'chirish endi `class_in_use` himoyasiga bo'ysunadi.
+## Bosqich 13 (YAKUNLANGAN, commit qilingan)
+- Backend: kasr ball (Decimal; JSON raqam), til darajasi A1-C1 (`Test.language/language_level`, `User.english_level/russian_level`), aralashtirish STANDART yoqilgan (har urinishga o'z tartibi), `seed_olympiad_tests` (29 test: matematika 1-11-sinf, ingliz va rus tili A1-C1; 30 savol, 10x0,9 + 10x1,5 + 10x2,6 = 50 ball, 60 daq, 1 urinish, to'liq ekran). Backend 639 test.
+- Frontend: kasr ball ko'rinishi va kiritish (`utils/formatScore.js`), til darajasi UI (profil, tez-tanlash banneri, test formasi, filtrlar, belgilar), "Olimpiada" belgisi, och pushti PNG ikonlar. Frontend 1830 test (to'liq yurishda 1-2 ta tasodifiy timeout, alohida yurganda o'tadi).
+- Dev bazaga 29 ta olimpiada testi yuklangan (faol). Jonli tekshiruv: darajasiz o'quvchi ko'rmaydi, B1 faqat B1 ni ko'radi, to'liq to'g'ri javobda 50/50, ikki o'quvchida savol tartibi turlicha, 2-urinish taqiqlangan.
+- Odam tekshiruvi uchun hujjat: `OLIMPIADA_SAVOLLARI_TEKSHIRUV.docx` (har test, savol, variantlar, to'g'ri javob belgilangan).
 
-**Frontend 13b — YARIM, tekshirilmagan, commit QILINMAGAN:** agent to'xtatilgan (foydalanuvchi so'rovi). `frontend/` ichida o'zgarishlar bor (ball formatlash, til kartalari...), lekin lint/test/build o'tkazilmagan. Davom ettirish yoki `git checkout -- frontend` bilan bekor qilish kerak.
-
-## Keyingi sessiya uchun (tartib bilan)
-1. Frontend 13b ni tugatish (kasr ball ko'rinishi/kiritishi, til darajasi UI, olimpiada belgisi, PNG ikonlarni och pushtida qayta chiqarish, `codeHints` ga `invalid_language`, `invalid_language_level`, `zero_max_score`), to'liq `npm test`.
-2. `seed_olympiad_tests --teacher oqituvchi --activate` ni dev bazaga yurgizish (hali yurgizilmagan).
-3. Olimpiada savollarini odam tekshiruvi (ayniqsa ingliz tili B2/B2+/C1 va rus tili savollari; agent o'zi belgilagan shubhali joylar: B2 "demanded that ... be submitted", B2 "asked whether ... could meet", B2+ dangling modifier, rus tili "килограмм яблок", "жилом/жилищном доме", ударение savollari).
-4. Yakuniy regressiya (backend 639+, frontend ~1730+ test), zaxira bundle yangilash.
-
+## Keyingi sessiya uchun
+1. Olimpiada savollarini fan o'qituvchilari tekshirsin (hujjat tayyor); xato topilsa `backend/apps/tests_app/olympiad_data/*.py` ni tuzatib, testlarni qayta yaratish (mavjud testlarni o'chirib `seed_olympiad_tests` ni qayta yurgizish).
+2. Real fullscreen, alt+tab, telefon, Firefox/Safari sinovi.
+3. Prod: server, PostgreSQL, HTTPS (`deploy/README.md`), tashqi zaxira.
+4. Ixtiyoriy yaxshilash: backend `total_points` maydoni va `?olympiad=` filtri.
 ## Ma'lum cheklovlar
 - Real fullscreen / alt+tab / Firefox / Safari sinalmagan; PostgreSQL, Docker, nginx, Sentry real muhitda sinalmagan.
 - Oynadan chiqish faqat shu qurilmadagi oyna/tab/fullscreenni aniqlaydi; telefon yoki AI vositalarini aniqlab bo'lmaydi.
 - Ommaviy import 100 qator/so'rov (parol hashlash sekin; prodda server timeout 300 s).
-- PNG ikonlar hali to'q pushti (logo.svg och pushti).
 - Namunaviy va olimpiada savollari agent tomonidan yozilgan: faqat tuzilma avtomatik tekshirilgan, faktlar odam tomonidan emas.
 
 ## Demo

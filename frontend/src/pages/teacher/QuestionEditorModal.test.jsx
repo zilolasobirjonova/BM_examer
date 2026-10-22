@@ -164,6 +164,38 @@ describe('QuestionEditorModal: validatsiya', () => {
     expect(api.createQuestion).not.toHaveBeenCalled();
   });
 
+  it.each([['0,9', 0.9], ['0.9', 0.9], ['2.6', 2.6], ['1,5', 1.5], ['50', 50]])('ball %s kasr qabul qilinadi -> payload RAQAM %s', async (typed, expected) => {
+    const user = userEvent.setup();
+    api.createQuestion.mockResolvedValue(SAVED);
+    open();
+    await fillSingle(user);
+    await user.type(screen.getByLabelText('C varianti'), 'Samarqand');
+    await user.type(screen.getByLabelText('D varianti'), 'Xiva');
+    const input = screen.getByLabelText(/^Ball/);
+    await user.clear(input);
+    await user.type(input, typed);
+    await save(user);
+    await waitFor(() => expect(onSaved).toHaveBeenCalled(), { timeout: 5000 });
+    expect(api.createQuestion.mock.calls[0][1].points).toBe(expected);
+  });
+
+  it.each([['0.05', /0\.1 dan 100 gacha/], ['101', /0\.1 dan 100 gacha/], ['0.955', /ko'pi bilan 2 ta kasr/]])('ball %s rad etiladi (mijozda, o‘zbekcha xato)', async (typed, msg) => {
+    const user = userEvent.setup();
+    open();
+    await fillSingle(user);
+    const input = screen.getByLabelText(/^Ball/);
+    await user.clear(input);
+    await user.type(input, typed);
+    await save(user);
+    expect(await screen.findByText(msg)).toBeInTheDocument();
+    expect(api.createQuestion).not.toHaveBeenCalled();
+  });
+
+  it('mavjud kasr ball tahrirlashda "0.9" bo‘lib ochiladi', () => {
+    open({ ...EXISTING, points: 0.9 });
+    expect(screen.getByLabelText(/^Ball/)).toHaveValue('0.9');
+  });
+
   it.each([['0'], ['101']])('ball %s rad etiladi', async (points) => {
     const user = userEvent.setup();
     open();
@@ -172,7 +204,7 @@ describe('QuestionEditorModal: validatsiya', () => {
     await user.clear(input);
     await user.type(input, points);
     await save(user);
-    expect(await screen.findByText(/Ball 1 dan 100 gacha/)).toBeInTheDocument();
+    expect(await screen.findByText(/Ball 0.1 dan 100 gacha/)).toBeInTheDocument();
     expect(api.createQuestion).not.toHaveBeenCalled();
   });
 });

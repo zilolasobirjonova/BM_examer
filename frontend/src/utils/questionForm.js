@@ -1,10 +1,11 @@
-// Savol muharriri mantig'i (backend QuestionSerializer qoidalari bilan bir xil).
+import { POINTS_MAX, POINTS_MIN, formatPoints, parsePoints } from './formatScore';
+
+// Savol muharriri mantig'i (backend QuestionSerializer qoidalari bilan bir xil). Ball kasr bo'lishi mumkin (0.1..100, <= 2 kasr belgi).
 
 export const MIN_CHOICES = 2;
 export const MAX_CHOICES = 6;
 export const CHOICE_MAX_LENGTH = 500; // Choice.text CharField(max_length=500)
-export const POINTS_MIN = 1;
-export const POINTS_MAX = 100;
+export { POINTS_MAX, POINTS_MIN };
 export const TRUE_FALSE_TEXTS = ['Rost', "Yolg'on"];
 
 let seq = 0;
@@ -42,7 +43,7 @@ export function questionToForm(q) {
     type: q.question_type,
     text: q.text ?? '',
     difficulty: q.difficulty ?? 'medium',
-    points: String(q.points ?? 1),
+    points: formatPoints(q.points ?? 1),
     choices: choices.length ? choices : blankChoices(),
     customChoices: null,
     hasFormula: Boolean(q.has_formula),
@@ -92,10 +93,8 @@ export function validateQuestionForm(form) {
 
   if (!form.text.trim()) fields.text = "Savol matni bo'sh bo'lishi mumkin emas.";
 
-  const points = String(form.points).trim();
-  if (!/^\d+$/.test(points) || Number(points) < POINTS_MIN || Number(points) > POINTS_MAX) {
-    fields.points = `Ball ${POINTS_MIN} dan ${POINTS_MAX} gacha butun son bo'lishi kerak.`;
-  }
+  const parsedPoints = parsePoints(form.points);
+  if (parsedPoints.error) fields.points = parsedPoints.error;
 
   const { choices } = form;
   const correct = choices.filter((c) => c.correct).length;
@@ -123,7 +122,7 @@ export function formToPayload(form) {
     text: form.text.trim(),
     has_formula: effectiveHasFormula(form),
     difficulty: form.difficulty,
-    points: Number(form.points),
+    points: parsePoints(form.points).value, // RAQAM (kasr bo'lishi mumkin: 0.9); vergul ham qabul qilingan
     choices: form.choices.map((c, i) => ({ text: c.text.trim(), is_correct: Boolean(c.correct), order: i })),
   };
 }

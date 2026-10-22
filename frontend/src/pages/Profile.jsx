@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiAward, FiKey, FiLayers, FiSave, FiSun, FiTrash2, FiUser } from 'react-icons/fi';
+import { FiAward, FiGlobe, FiKey, FiLayers, FiSave, FiSun, FiTrash2, FiUser } from 'react-icons/fi';
 import { changePassword, requestTeacher, updateProfile } from '../api/auth';
 import MyClasses from '../components/classes/MyClasses';
 import ThemeRadioGroup from '../components/layout/ThemeRadioGroup';
@@ -11,6 +11,8 @@ import { AVATAR_TYPES, validateAvatarFile } from '../utils/avatar';
 import { extractApiError, parseApiError } from '../utils/extractApiError';
 import { formatDate } from '../utils/formatDate';
 import { gradeOptions, parseGrade } from '../utils/grades';
+import { parseLanguageLevel } from '../utils/languageLevels';
+import LanguageLevelFields from '../components/language/LanguageLevelFields';
 import { fullName } from '../utils/labels';
 import { MIN_PASSWORD_LENGTH, PASSWORD_FIELDS, validatePasswordChange } from '../utils/passwordRules';
 import { ROLE_LABELS } from '../utils/roles';
@@ -258,6 +260,81 @@ function GradeCard() {
   );
 }
 
+// O'quvchi uchun: Ingliz va Rus tili darajasi (A1..C1 yoki tanlanmagan). Sinf darajasi kabi alohida kartada va alohida "Saqlash" bilan.
+function LanguageCard() {
+  const { user, setUser } = useAuth();
+  const current = { english_level: parseLanguageLevel(user.english_level), russian_level: parseLanguageLevel(user.russian_level) };
+  const [values, setValues] = useState(current);
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [message, setMessage] = useState('');
+  if (user.role !== 'student') return null;
+
+  const dirty = values.english_level !== current.english_level || values.russian_level !== current.russian_level;
+  const hasAny = Boolean(current.english_level || current.russian_level);
+  const save = async (next, okText) => {
+    setSaving(true);
+    setErrors({});
+    setMessage('');
+    try {
+      const updated = await updateProfile(next);
+      setUser(updated);
+      setValues({ english_level: parseLanguageLevel(updated.english_level), russian_level: parseLanguageLevel(updated.russian_level) });
+      toast.success(okText);
+    } catch (err) {
+      const parsed = parseApiError(err);
+      setErrors(parsed.fieldErrors);
+      if (Object.keys(parsed.fieldErrors).length === 0) setMessage(parsed.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const submit = (e) => {
+    e.preventDefault();
+    if (!saving && dirty) save(values, 'Til darajasi saqlandi');
+  };
+  const clear = () => {
+    setValues({ english_level: '', russian_level: '' });
+    save({ english_level: '', russian_level: '' }, 'Til darajasi tozalandi');
+  };
+
+  return (
+    <section className="card profile-card profile-card--wide" aria-labelledby="profile-language" id="language">
+      <h2 id="profile-language">
+        <FiGlobe aria-hidden="true" /> Til darajasi
+      </h2>
+      <p className="profile-hint">Faqat sizning darajangizdagi til testlari ko&apos;rinadi. Daraja tanlanmagan bo&apos;lsa, darajali til testlari ko&apos;rinmaydi.</p>
+      {message && (
+        <p className="form-banner" role="alert">
+          {message}
+        </p>
+      )}
+      <form className="profile-form" onSubmit={submit} noValidate>
+        <div className="form-grid">
+          <LanguageLevelFields
+            idPrefix="profile"
+            values={values}
+            errors={errors}
+            disabled={saving}
+            onChange={(name, v) => {
+              setValues((prev) => ({ ...prev, [name]: v }));
+              setErrors((prev) => ({ ...prev, [name]: undefined }));
+            }}
+          />
+        </div>
+        <div className="profile-form__actions">
+          <Button type="submit" icon={<FiSave aria-hidden="true" />} loading={saving} disabled={!dirty}>
+            Saqlash
+          </Button>
+          <Button variant="ghost" icon={<FiTrash2 aria-hidden="true" />} onClick={clear} disabled={saving || (!hasAny && !dirty)}>
+            Tozalash
+          </Button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
 function PasswordForm() {
   const [values, setValues] = useState({ old: '', next: '', confirm: '' });
   const [saving, setSaving] = useState(false);
@@ -430,6 +507,7 @@ export default function Profile() {
           </div>
         )}
         <GradeCard key={`grade-${user.id}-${user.grade_level ?? 'x'}`} />
+        <LanguageCard key={`lang-${user.id}-${user.english_level ?? ''}-${user.russian_level ?? ''}`} />
         <AppearanceCard />
         <TeacherRequestCard />
       </div>

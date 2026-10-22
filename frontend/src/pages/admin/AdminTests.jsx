@@ -5,6 +5,7 @@ import { listSubjects } from '../../api/subjects';
 import { listTests } from '../../api/tests';
 import { Badge, DataTable, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select } from '../../components/common';
 import { TestGradesBadge } from '../../components/grades/GradeBadge';
+import { OlympiadBadge, TestLanguageBadge } from '../../components/language/LanguageBadge';
 import useAsync from '../../hooks/useAsync';
 import useUrlFilters from '../../hooks/useUrlFilters';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
@@ -65,6 +66,7 @@ export default function AdminTests() {
     { key: 'subject_name', header: 'Fan', className: 'wrap' },
     { key: 'created_by_name', header: "O'qituvchi", render: (t) => `@${t.created_by_name}` },
     { key: 'grade_levels', header: 'Darajalar', className: 'wrap', render: (t) => (t.grade_levels?.length ? <TestGradesBadge levels={t.grade_levels} /> : <span className="cell-sub">Barcha sinflar</span>) },
+    { key: 'language', header: 'Til', className: 'wrap', render: (t) => (t.language ? <><OlympiadBadge test={t} /> <TestLanguageBadge language={t.language} level={t.language_level} /></> : <OlympiadBadge test={t} />) },
     { key: 'status', header: 'Holati', render: (t) => <Badge variant={STATUS_VARIANTS[t.status]}>{label(STATUS_LABELS, t.status)}</Badge> },
     { key: 'difficulty', header: 'Qiyinlik', render: (t) => <Badge variant={DIFFICULTY_VARIANTS[t.difficulty]}>{label(DIFFICULTY_LABELS, t.difficulty)}</Badge> },
     { key: 'duration_minutes', header: 'Davomiyligi', sortable: true, className: 'is-num', render: (t) => `${t.duration_minutes} daq` },

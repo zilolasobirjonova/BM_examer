@@ -64,12 +64,28 @@ describe('payload va forma almashtirish', () => {
       difficulty: 'medium',
       max_attempts: 0,
       show_results: 'detailed',
-      shuffle_questions: false,
+      shuffle_questions: true,
       shuffle_choices: true,
       require_fullscreen: false,
       grade_levels: [],
+      language: '',
+      language_level: '',
       access: 'code',
     });
+  });
+
+  it('til/daraja: til yo‘q bo‘lsa ikkalasi bo‘sh; yaroqsiz qiymat tashlanadi; validatsiya; testToForm', () => {
+    expect(formToPayload(valid({ language: 'en', languageLevel: 'B1' }))).toMatchObject({ language: 'en', language_level: 'B1' });
+    expect(formToPayload(valid({ language: '', languageLevel: 'B1' }))).toMatchObject({ language: '', language_level: '' });
+    expect(validateTestForm(valid({ language: 'ru', languageLevel: '' })).languageLevel).toMatch(/darajani ham tanlang/);
+    expect(validateTestForm(valid({ language: 'ru', languageLevel: 'C1' })).languageLevel).toBeUndefined();
+    expect(validateTestForm(valid({ language: '' })).languageLevel).toBeUndefined();
+    expect(testToForm({ language: 'ru', language_level: 'A2+' })).toMatchObject({ language: 'ru', languageLevel: 'A2+' });
+    expect(testToForm({ language: '', language_level: 'B1' }).languageLevel).toBe('');
+    expect(testToForm(null).shuffleQuestions).toBe(true);
+    expect(testToForm(null).shuffleChoices).toBe(true);
+    expect(lockedFields('active').has('language')).toBe(false);
+    expect(lockedFields('completed').has('languageLevel')).toBe(true);
   });
 
   it('grade_levels: saralangan, takrorsiz butun sonlar; testToForm o‘qiydi; includeAccess=false da ham yuboriladi', () => {

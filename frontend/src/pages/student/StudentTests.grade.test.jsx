@@ -157,7 +157,7 @@ describe('StudentTestDetail: daraja belgisi', () => {
 });
 
 describe('Kod bilan kirish: by-code 404 (yangi backend matni)', () => {
-  const NEW_TEXT = 'Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz uchun emas.';
+  const NEW_TEXT = 'Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz/til darajangiz uchun emas.';
   const enter = async () => {
     const user = userEvent.setup();
     renderPage(<CodeEntryForm />, { user: grade6 });

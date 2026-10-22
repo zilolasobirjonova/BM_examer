@@ -6,12 +6,13 @@ import MyClasses from '../../components/classes/MyClasses';
 import { EmptyState, ErrorState, PageHeader, PercentBar, Skeleton, StatCard } from '../../components/common';
 import CodeEntryForm from '../../components/exam/CodeEntryForm';
 import GradeNotice from '../../components/grades/GradeNotice';
+import LanguageNotice from '../../components/language/LanguageNotice';
 import useAsync from '../../hooks/useAsync';
 import useAuth from '../../hooks/useAuth';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { formatDate } from '../../utils/formatDate';
 import { formatPercent, fullName } from '../../utils/labels';
-import { formatScore } from '../../utils/results';
+import { formatPoints } from '../../utils/formatScore';
 import TestCard from './TestCard';
 import '../admin/Admin.css';
 import './Student.css';
@@ -63,7 +64,7 @@ function RecentResults({ state }) {
               </div>
               <div>
                 <span className="cell-sub">
-                  {formatScore(r.score)} / {formatScore(r.max_score)} ball
+                  {formatPoints(r.score)} / {formatPoints(r.max_score)} ball
                 </span>
                 <PercentBar value={r.percentage} />
               </div>
@@ -150,6 +151,7 @@ export default function StudentDashboard() {
       />
 
       <GradeNotice />
+      <LanguageNotice />
 
       {brandNew && <Onboarding />}
 

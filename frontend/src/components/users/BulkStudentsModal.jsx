@@ -321,6 +321,9 @@ export default function BulkStudentsModal({ classId = null, className = '', show
             options={GRADE_OPTIONS}
             hint="Faylda `grade` ustuni (1-11) bo'lsa, qatordagi qiymat ustun turadi; bo'sh qatorlarga shu daraja qo'yiladi."
           />
+          <p className="field__hint">
+            Shablonda ixtiyoriy <code>english_level</code> va <code>russian_level</code> ustunlari ham bor (A1, A1+, A2, A2+, B1, B1+, B2, B2+, C1); bo&apos;sh qoldirsangiz daraja tanlanmagan bo&apos;ladi.
+          </p>
 
           <RadioGroup
             legend="Ismlar fayldagi tartibi"

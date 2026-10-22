@@ -112,3 +112,36 @@
   align-items: center;
   gap: 8px;
 }
+
+/* Til darajasi (Bosqich 13b): bannerdagi tez tanlash formasi */
+.language-banner {
+  align-items: flex-start;
+}
+.language-banner__form {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.language-banner__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+}
+.language-banner__fields .field {
+  flex: 1 1 160px;
+  min-width: 140px;
+}
+.language-banner__form .grade-banner__text {
+  flex: none; /* ustunli forma ichida flex-basis balandlikka ta'sir qilmasin */
+}
+@media (max-width: 520px) {
+  .language-banner__fields .field {
+    flex: 1 1 100%;
+  }
+  .language-banner__fields .btn {
+    flex: 1 1 100%;
+  }
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { apiError } from '../test/renderPage';
-import { bucketIndex, exportErrorMessage, formatScore, percentOrDash, percentTone, scoreDistribution } from './results';
+import { bucketIndex, exportErrorMessage, percentOrDash, percentTone, scoreDistribution } from './results';
 
 describe('bucketIndex / scoreDistribution (backend /results/stats/ bilan bir xil chegaralar)', () => {
   it.each([
@@ -21,11 +21,6 @@ describe('bucketIndex / scoreDistribution (backend /results/stats/ bilan bir xil
 });
 
 describe('format yordamchilari', () => {
-  it('formatScore', () => {
-    expect(formatScore(12)).toBe('12');
-    expect(formatScore(7.3333)).toBe('7.33');
-    expect(formatScore('x')).toBe('—');
-  });
   it('percentOrDash: urinish yo‘q -> "—"', () => {
     expect(percentOrDash(0, 0)).toBe('—');
     expect(percentOrDash(66.666, 3)).toBe('66.7%');

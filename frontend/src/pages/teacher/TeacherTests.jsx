@@ -7,6 +7,8 @@ import { deleteTest, listTests } from '../../api/tests';
 import AccessBadge from '../../components/classes/AccessBadge';
 import { Badge, Button, ConfirmModal, CopyButton, DataTable, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select } from '../../components/common';
 import { TestGradesBadge } from '../../components/grades/GradeBadge';
+import { OlympiadBadge, TestLanguageBadge } from '../../components/language/LanguageBadge';
+import { LANGUAGE_LABELS, isOlympiad, parseLanguage } from '../../utils/languageLevels';
 import DuplicateTestModal from './DuplicateTestModal';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
@@ -28,8 +30,9 @@ const ACCESS_FILTER = [
 ];
 
 const GRADE_FILTER = gradeOptions('Barcha darajalar');
+const LANGUAGE_FILTER = [{ value: '', label: 'Barcha tillar' }, ...Object.entries(LANGUAGE_LABELS).map(([value, text]) => ({ value, label: text }))];
 
-const DEFAULT_FILTERS = { search: '', status: '', subject: '', difficulty: '', access: '', grade: '', ordering: '-created_at', page: 1, pageSize: 20 };
+const DEFAULT_FILTERS = { search: '', status: '', subject: '', difficulty: '', access: '', grade: '', language: '', ordering: '-created_at', page: 1, pageSize: 20 };
 
 export default function TeacherTests() {
   useDocumentTitle('Testlarim');
@@ -47,6 +50,7 @@ export default function TeacherTests() {
     difficulty: filters.difficulty,
     access: filters.access,
     grade: parseGrade(filters.grade) ?? undefined, // yaroqsiz ?grade= yuborilmaydi (backend 400 invalid_grade)
+    language: parseLanguage(filters.language) || undefined, // yaroqsiz ?language= yuborilmaydi (backend 400 invalid_language)
     ordering: filters.ordering,
   };
   const { data, error, loading, reload } = useAsync((signal) => listTests(params, { signal }), JSON.stringify(params));
@@ -59,7 +63,7 @@ export default function TeacherTests() {
 
   const rows = data?.results ?? [];
   const count = data?.count ?? 0;
-  const hasFilters = Boolean(filters.search || filters.status || filters.subject || filters.difficulty || filters.access || params.grade);
+  const hasFilters = Boolean(filters.search || filters.status || filters.subject || filters.difficulty || filters.access || params.grade || params.language);
 
   const handleRetry = () => {
     if (error?.status === 404 && filters.page > 1) update({ page: 1 });
@@ -92,6 +96,11 @@ export default function TeacherTests() {
             {t.title}
           </Link>
           <span className="cell-sub cell-mono">{t.test_code}</span>
+          {(t.language || isOlympiad(t)) && (
+            <span className="cell-sub">
+              <OlympiadBadge test={t} /> <TestLanguageBadge language={t.language} level={t.language_level} />
+            </span>
+          )}
           {t.require_fullscreen && (
             <span className="cell-sub">
               <Badge variant="info">To&apos;liq ekran</Badge>
@@ -176,6 +185,7 @@ export default function TeacherTests() {
         <Select label="Qiyinlik bo'yicha" hideLabel value={filters.difficulty} onChange={(difficulty) => update({ difficulty })} options={DIFFICULTY_FILTER} />
         <Select label="Kirish turi bo'yicha" hideLabel value={filters.access} onChange={(access) => update({ access })} options={ACCESS_FILTER} />
         <Select label="Sinf darajasi bo'yicha" hideLabel value={String(params.grade ?? '')} onChange={(grade) => update({ grade })} options={GRADE_FILTER} />
+        <Select label="Til bo'yicha" hideLabel value={params.language ?? ''} onChange={(language) => update({ language })} options={LANGUAGE_FILTER} />
       </div>
 
       {error ? (

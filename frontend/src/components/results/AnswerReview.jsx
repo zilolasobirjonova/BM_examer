@@ -3,7 +3,7 @@ import { FiCheck, FiInfo, FiX } from 'react-icons/fi';
 import { Badge, Switch } from '../common';
 import MathRenderer from '../common/MathRenderer';
 import { QUESTION_TYPE_LABELS, label } from '../../utils/labels';
-import { formatScore } from '../../utils/results';
+import { formatPoints } from '../../utils/formatScore';
 import { ResultBadge } from './ResultBadge';
 import './Results.css';
 
@@ -69,7 +69,7 @@ const ReviewQuestion = memo(function ReviewQuestion({ item, number }) {
         <Badge variant="primary">{label(QUESTION_TYPE_LABELS, item.question_type)}</Badge>
         <ResultBadge correct={item.is_correct} />
         <span className="rv-earned">
-          {formatScore(item.points_earned)} / {formatScore(item.points)} ball
+          {formatPoints(item.points_earned)} / {formatPoints(item.points)} ball
         </span>
       </div>
       <MathRenderer as="div" className="rv-text" text={item.text} />

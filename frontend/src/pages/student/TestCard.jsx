@@ -4,6 +4,8 @@ import { FiArrowRight, FiLock } from 'react-icons/fi';
 import ClassTestBadge from '../../components/classes/ClassTestBadge';
 import { Badge, Button } from '../../components/common';
 import { TestGradesBadge } from '../../components/grades/GradeBadge';
+import { OlympiadBadge, TestLanguageBadge } from '../../components/language/LanguageBadge';
+import { isOlympiad } from '../../utils/languageLevels';
 import { attemptsInfo } from '../../utils/studentTests';
 import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, label } from '../../utils/labels';
 import './Student.css';
@@ -26,8 +28,9 @@ export default function TestCard({ test, headingLevel = 2 }) {
         {test.subject_name}
         {test.created_by_name ? ` · ${test.created_by_name}` : ''}
       </p>
-      {test.grade_levels?.length > 0 && (
+      {(test.grade_levels?.length > 0 || test.language || isOlympiad(test)) && (
         <p className="test-card__flag">
+          <OlympiadBadge test={test} /> <TestLanguageBadge language={test.language} level={test.language_level} />{' '}
           <TestGradesBadge levels={test.grade_levels} />
         </p>
       )}

@@ -13,7 +13,7 @@ import useUrlFilters from '../../hooks/useUrlFilters';
 import { formatDate } from '../../utils/formatDate';
 import { submitReasonInfo } from '../../utils/grades';
 import { formatPercent, formatSeconds } from '../../utils/labels';
-import { formatScore } from '../../utils/results';
+import { formatPoints } from '../../utils/formatScore';
 import {
   CHART_MAX_POINTS,
   DEFAULT_RESULT_ORDERING,
@@ -53,7 +53,7 @@ function buildColumns() {
       ),
     },
     { key: 'attempt_number', header: 'Urinish', render: (r) => `${r.attempt_number}-urinish` },
-    { key: 'score', header: 'Ball', sortable: true, render: (r) => `${formatScore(r.score)} / ${formatScore(r.max_score)}` },
+    { key: 'score', header: 'Ball', sortable: true, render: (r) => `${formatPoints(r.score)} / ${formatPoints(r.max_score)}` },
     { key: 'percentage', header: 'Natija', sortable: true, render: (r) => <PercentBar value={r.percentage} /> },
     {
       key: 'correct_answers',
@@ -125,7 +125,7 @@ function ResultCards({ rows, loading, emptyContent }) {
               <div>
                 <dt>Ball</dt>
                 <dd>
-                  {formatScore(r.score)} / {formatScore(r.max_score)}
+                  {formatPoints(r.score)} / {formatPoints(r.max_score)}
                 </dd>
               </div>
               <div>

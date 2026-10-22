@@ -6,7 +6,7 @@ export async function fetchAll(fetchPage, { pageSize = 200, maxPages = 50 } = {}
     const data = await fetchPage(page, pageSize);
     const results = data?.results ?? [];
     out.push(...results);
-    if (results.length === 0 || out.length >= (data?.count ?? out.length)) break;
+    if (results.length === 0 || results.length < pageSize || out.length >= (data?.count ?? out.length)) break;
   }
   return out;
 }

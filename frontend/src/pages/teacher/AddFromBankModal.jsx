@@ -7,6 +7,7 @@ import MathRenderer from '../../components/common/MathRenderer';
 import useAsync from '../../hooks/useAsync';
 import { errorWithHint } from '../../utils/extractApiError';
 import { QUESTION_TYPE_LABELS, label } from '../../utils/labels';
+import { formatPoints } from '../../utils/formatScore';
 import './Teacher5b.css';
 
 const PAGE_SIZE = 10;
@@ -152,7 +153,7 @@ export default function AddFromBankModal({ test, onClose, onAdded }) {
                       label={<MathRenderer text={q.text} />}
                       checked={selected.has(q.id)}
                       onChange={() => toggle(q.id)}
-                      hint={`${label(QUESTION_TYPE_LABELS, q.question_type)} • ${q.points} ball`}
+                      hint={`${label(QUESTION_TYPE_LABELS, q.question_type)} • ${formatPoints(q.points)} ball`}
                     />
                   </li>
                 ))}

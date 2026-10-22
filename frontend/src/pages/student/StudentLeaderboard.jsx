@@ -8,7 +8,7 @@ import useDocumentTitle from '../../hooks/useDocumentTitle';
 import useMediaQuery from '../../hooks/useMediaQuery';
 import useUrlFilters from '../../hooks/useUrlFilters';
 import { formatSeconds } from '../../utils/labels';
-import { formatScore } from '../../utils/results';
+import { formatPoints } from '../../utils/formatScore';
 import '../admin/Admin.css';
 import './Student.css';
 
@@ -36,7 +36,7 @@ const COLUMNS = [
     ),
   },
   { key: 'percentage', header: 'Natija', render: (r) => <PercentBar value={r.percentage} /> },
-  { key: 'score', header: 'Ball', render: (r) => formatScore(r.score) },
+  { key: 'score', header: 'Ball', render: (r) => formatPoints(r.score) },
   { key: 'duration_seconds', header: 'Vaqt', render: (r) => formatSeconds(r.duration_seconds) },
   { key: 'attempt_number', header: 'Urinish', render: (r) => `${r.attempt_number}-urinish` },
 ];
@@ -77,7 +77,7 @@ function LeaderCards({ rows, loading, emptyContent }) {
           <dl className="rcard__facts rcard__facts--3">
             <div>
               <dt>Ball</dt>
-              <dd>{formatScore(r.score)}</dd>
+              <dd>{formatPoints(r.score)}</dd>
             </div>
             <div>
               <dt>Vaqt</dt>

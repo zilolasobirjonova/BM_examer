@@ -100,7 +100,7 @@ export default function ImportModal({ testId, bankId, onClose, onImported }) {
           Savollarni <strong>.xlsx</strong> faylda tayyorlang va yuklang. Majburiy ustunlar: <code>text</code> (savol matni) va{' '}
           <code>correct</code> (to&apos;g&apos;ri variant harfi, masalan <code>B</code> yoki ko&apos;p javobli uchun <code>A,C</code>).
           Ixtiyoriy: <code>type</code>, <code>option_a</code> … <code>option_f</code>, <code>points</code>, <code>difficulty</code>,{' '}
-          <code>has_formula</code>.
+          <code>has_formula</code>. Ball (<code>points</code>) kasr bo&apos;lishi mumkin (<code>0,9</code> yoki <code>0.9</code>): 0.1 dan 100 gacha, ko&apos;pi bilan 2 ta kasr belgi.
         </p>
         <p>Biror qatorda xato bo&apos;lsa, hech bir savol qo&apos;shilmaydi: avval xatolarni tuzatib, faylni qayta yuklang.</p>
         <Button variant="secondary" size="sm" icon={<FiDownload aria-hidden="true" />} onClick={downloadTemplate} loading={downloading}>

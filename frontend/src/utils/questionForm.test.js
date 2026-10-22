@@ -55,7 +55,7 @@ describe('validateQuestionForm', () => {
     expect(hasQuestionErrors(e)).toBe(true);
   });
 
-  it.each([['0', true], ['101', true], ['', true], ['1', false], ['100', false]])('ball %j -> xato=%s', (points, bad) => {
+  it.each([['0', true], ['101', true], ['', true], ['1', false], ['100', false], ['0.05', true], ['0.1', false], ['0,9', false], ['2.555', true], ['abc', true]])('ball %j -> xato=%s', (points, bad) => {
     const e = validateQuestionForm(form('single', [['a', true], ['b', false]], { points }));
     expect(Boolean(e.fields.points)).toBe(bad);
   });

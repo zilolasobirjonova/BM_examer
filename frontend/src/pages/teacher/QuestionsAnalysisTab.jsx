@@ -8,7 +8,8 @@ import useAsync from '../../hooks/useAsync';
 import useUrlFilters from '../../hooks/useUrlFilters';
 import { QUESTION_TYPE_LABELS, label } from '../../utils/labels';
 import { plainMathLabel } from '../../utils/plainMath';
-import { DIFFICULTY_FILL, ORDERING_OPTIONS, apiOrderingOf, normalizeOrdering, orderQuestions, formatPoints, questionLabel } from '../../utils/questionStats';
+import { DIFFICULTY_FILL, ORDERING_OPTIONS, apiOrderingOf, normalizeOrdering, orderQuestions, questionLabel } from '../../utils/questionStats';
+import { formatPoints } from '../../utils/formatScore';
 import './QuestionsAnalysis.css';
 
 const DEFAULT_FILTERS = { class: '', ordering: '-error_rate' };

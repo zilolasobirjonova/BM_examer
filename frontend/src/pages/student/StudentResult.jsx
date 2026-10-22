@@ -13,7 +13,7 @@ import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { formatDate } from '../../utils/formatDate';
 import { submitReasonInfo } from '../../utils/grades';
 import { formatPercent, formatSeconds } from '../../utils/labels';
-import { formatScore } from '../../utils/results';
+import { formatPoints } from '../../utils/formatScore';
 import { lockInfo, neighbours, OVERVIEW_LIMIT } from '../../utils/studentResults';
 import '../admin/Admin.css';
 import './Student.css';
@@ -127,7 +127,7 @@ export default function StudentResult() {
               {formatPercent(result.percentage)}
             </p>
             <p className="result-hero__score">
-              {formatScore(result.score)} / {formatScore(result.max_score)} ball
+              {formatPoints(result.score)} / {formatPoints(result.max_score)} ball
             </p>
           </div>
           <div className="result-hero__bar">

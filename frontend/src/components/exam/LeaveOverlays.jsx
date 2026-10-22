@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { FiAlertTriangle, FiLogOut, FiMaximize, FiPlayCircle } from 'react-icons/fi';
 import useInertOthers from '../../hooks/useInertOthers';
 import { formatPercent } from '../../utils/labels';
-import { formatScore } from '../../utils/results';
+import { formatPoints } from '../../utils/formatScore';
 import Button from '../common/Button';
 import './LeaveOverlays.css';
 
@@ -84,8 +84,8 @@ export function AutoSubmittedOverlay({ result, count, limit, onView }) {
         </p>
         {hasScore && (
           <p className="leave-lock__result">
-            Natija: {formatScore(result.score)}
-            {result.max_score != null ? ` / ${formatScore(result.max_score)}` : ''} ball · {formatPercent(result.percentage)}
+            Natija: {formatPoints(result.score)}
+            {result.max_score != null ? ` / ${formatPoints(result.max_score)}` : ''} ball · {formatPercent(result.percentage)}
           </p>
         )}
         <Button ref={buttonRef} variant="primary" onClick={onView}>

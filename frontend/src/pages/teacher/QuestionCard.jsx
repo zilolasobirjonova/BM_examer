@@ -3,6 +3,7 @@ import { FiCheck, FiCopy, FiEdit2, FiTrash2 } from 'react-icons/fi';
 import { Badge, Button } from '../../components/common';
 import MathRenderer from '../../components/common/MathRenderer';
 import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, QUESTION_TYPE_LABELS, label } from '../../utils/labels';
+import { formatPoints } from '../../utils/formatScore';
 
 /**
  * Savol kartasi. To'g'ri variant FAQAT rang bilan emas: belgi (✓) + "To'g'ri javob" matni + rangli ramka.
@@ -16,7 +17,7 @@ function QuestionCard({ question, number, editable, onEdit, onDelete, onDuplicat
         <span className="qcard__number">{number}.</span>
         <Badge variant="primary">{label(QUESTION_TYPE_LABELS, q.question_type)}</Badge>
         <Badge variant={DIFFICULTY_VARIANTS[q.difficulty]}>{label(DIFFICULTY_LABELS, q.difficulty)}</Badge>
-        <span className="qcard__points">{q.points} ball</span>
+        <span className="qcard__points">{formatPoints(q.points)} ball</span>
       </div>
       <MathRenderer as="div" className="qcard__text" text={q.text} />
       {q.image && <img className="qcard__image" src={q.image} alt="Savolga ilova qilingan rasm" loading="lazy" decoding="async" />}

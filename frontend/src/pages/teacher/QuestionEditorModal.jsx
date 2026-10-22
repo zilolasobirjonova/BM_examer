@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { FiPlus, FiTrash2 } from 'react-icons/fi';
 import { createBankQuestion } from '../../api/banks';
 import { createQuestion, deleteQuestionImage, updateQuestion, uploadQuestionImage } from '../../api/questions';
-import { Button, ConfirmModal, FileInput, Input, Modal, NumberInput, RadioGroup, Select, Switch, Textarea } from '../../components/common';
+import { Button, ConfirmModal, FileInput, Input, Modal, RadioGroup, Select, Switch, Textarea } from '../../components/common';
 import MathRenderer from '../../components/common/MathRenderer';
 import { errorWithHint, parseApiError } from '../../utils/extractApiError';
 import { IMAGE_TYPES, validateImageFile } from '../../utils/image';
@@ -301,17 +301,21 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
           />
 
           <div className="form-grid">
-            <NumberInput
+            {/* type="text" + inputMode="decimal": type="number" vergulni ("0,9") qabul qilmaydi (brauzer tiliga bog'liq). */}
+            <Input
               label="Ball"
               required
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              maxLength={6}
               value={form.points}
-              onChange={(value) => {
-                patch({ points: value });
+              onChange={(e) => {
+                patch({ points: e.target.value.replace(/[^\d.,]/g, '') });
                 clearError('fields', 'points');
               }}
               error={errors.fields.points}
-              maxDigits={3}
-              hint={`${POINTS_MIN} dan ${POINTS_MAX} gacha`}
+              hint={`${POINTS_MIN} dan ${POINTS_MAX} gacha; kasr bo'lishi mumkin (masalan 0,9 yoki 2.5)`}
             />
             <Select label="Qiyinlik" value={form.difficulty} onChange={(difficulty) => patch({ difficulty })} options={DIFFICULTY_OPTIONS} />
           </div>

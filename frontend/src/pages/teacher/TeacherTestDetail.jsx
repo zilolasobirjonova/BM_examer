@@ -5,6 +5,7 @@ import { FiCheckCircle, FiCopy, FiPlay, FiTrash2 } from 'react-icons/fi';
 import { activateTest, completeTest, deleteTest, getTest } from '../../api/tests';
 import AccessBadge from '../../components/classes/AccessBadge';
 import { TestGradesBadge } from '../../components/grades/GradeBadge';
+import { OlympiadBadge, TestLanguageBadge } from '../../components/language/LanguageBadge';
 import AccessCard from '../../components/classes/AccessCard';
 import { Badge, Button, ConfirmModal, CopyButton, ErrorState, PageHeader, Skeleton, Tabs } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
@@ -12,6 +13,7 @@ import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { classNamesText } from '../../utils/classes';
 import { errorWithHint, parseApiError } from '../../utils/extractApiError';
 import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, STATUS_LABELS, STATUS_VARIANTS, label } from '../../utils/labels';
+import { isOlympiad } from '../../utils/languageLevels';
 import QuestionsTab from './QuestionsTab';
 import DuplicateTestModal from './DuplicateTestModal';
 import QuestionsAnalysisTab from './QuestionsAnalysisTab';
@@ -37,6 +39,11 @@ function TestSummary({ test }) {
       {test.grade_levels?.length > 0 && (
         <li>
           <TestGradesBadge levels={test.grade_levels} />
+        </li>
+      )}
+      {(test.language || isOlympiad(test)) && (
+        <li>
+          <OlympiadBadge test={test} /> <TestLanguageBadge language={test.language} level={test.language_level} />
         </li>
       )}
       <li>{test.subject_name}</li>

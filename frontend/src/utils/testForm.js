@@ -1,3 +1,5 @@
+import { parseLanguage, parseLanguageLevel } from './languageLevels';
+
 // Test formasi mantig'i (backend qoidalari bilan bir xil): boshlang'ich qiymatlar, validatsiya, payload, qulflar.
 
 export const TITLE_MAX = 200;
@@ -18,14 +20,18 @@ export const EMPTY_TEST_FORM = Object.freeze({
   attemptsMode: '1',
   attemptsCustom: '5',
   showResults: 'score_only',
-  shuffleQuestions: false,
-  shuffleChoices: false,
+  // Bosqich 13b: aralashtirish standart YOQILGAN (backend default True): har o'quvchiga tartib turlicha, ko'chirib bo'lmaydi.
+  shuffleQuestions: true,
+  shuffleChoices: true,
   requireFullscreen: false,
   // Bosqich 8: kimlar yecha oladi. 'code' — kod bilan hammaga; 'classes' — faqat tanlangan sinflar (classIds: matn id'lar).
   access: 'code',
   classIds: [],
   // Bosqich 12b: sinf darajalari (saralangan butun sonlar; [] = cheklanmagan). Draft VA active testda o'zgaradi (PUT), completed'da yo'q.
   gradeLevels: [],
+  // Bosqich 13b: til va daraja (ixtiyoriy). language: ''|'en'|'ru'; languageLevel: ''|A1..C1 (til tanlansa majburiy).
+  language: '',
+  languageLevel: '',
 });
 
 export function attemptsToMode(maxAttempts) {
@@ -50,6 +56,8 @@ export function testToForm(test) {
     access: test.access === 'classes' ? 'classes' : 'code',
     classIds: (test.assigned_classes ?? []).map(String),
     gradeLevels: [...new Set((test.grade_levels ?? []).map(Number))].sort((a, b) => a - b),
+    language: parseLanguage(test.language),
+    languageLevel: parseLanguage(test.language) ? parseLanguageLevel(test.language_level) : '',
   };
 }
 
@@ -81,6 +89,9 @@ export function formToPayload(values, { includeAccess = true } = {}) {
     require_fullscreen: Boolean(values.requireFullscreen),
     // Daraja PUT/POST bilan saqlanadi (tayinlash esa alohida /assign/ kartasida): ikkalasi bir-birini bosib ketmaydi.
     grade_levels: [...new Set((values.gradeLevels ?? []).map(Number))].sort((a, b) => a - b),
+    // Til yo'q bo'lsa ikkalasi ham '' (backend: language_level uchun language shart).
+    language: parseLanguage(values.language),
+    language_level: parseLanguage(values.language) ? parseLanguageLevel(values.languageLevel) : '',
   };
   if (includeAccess) {
     payload.access = values.access === 'classes' ? 'classes' : 'code';
@@ -109,6 +120,7 @@ export function validateTestForm(values) {
       errors.attemptsCustom = `Urinishlar soni ${ATTEMPTS_MIN} dan ${ATTEMPTS_MAX} gacha butun son bo'lishi kerak (cheksiz uchun "Cheksiz"ni tanlang).`;
     }
   }
+  if (parseLanguage(values.language) && !parseLanguageLevel(values.languageLevel)) errors.languageLevel = 'Til tanlangan: darajani ham tanlang (A1 dan C1 gacha).';
   if (values.access === 'classes' && (values.classIds ?? []).length === 0) errors.classIds = 'Kamida bitta sinfni tanlang.';
   return errors;
 }
@@ -127,6 +139,8 @@ export const TEST_FIELD_MAP = Object.freeze({
   shuffle_choices: 'shuffleChoices',
   assigned_classes: 'classIds',
   grade_levels: 'gradeLevels',
+  language: 'language',
+  language_level: 'languageLevel',
 });
 
 /** Holat bo'yicha o'zgartirib bo'lmaydigan forma maydonlari (backend LOCKED_WHEN_NOT_DRAFT bilan mos). */

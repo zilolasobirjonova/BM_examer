@@ -4,12 +4,14 @@ import { createUser } from '../../api/users';
 import { Button, Input, Modal, Select } from '../common';
 import { parseApiError } from '../../utils/extractApiError';
 import { gradeOptions, parseGrade } from '../../utils/grades';
+import { parseLanguageLevel } from '../../utils/languageLevels';
+import LanguageLevelFields from '../language/LanguageLevelFields';
 import { validateNewUser } from '../../utils/userErrors';
 import { ROLE_LABELS } from '../../utils/roles';
 import './Users.css';
 
 const ROLE_OPTIONS = ['student', 'teacher', 'admin'].map((value) => ({ value, label: ROLE_LABELS[value] }));
-const FIELDS = ['username', 'first_name', 'last_name', 'email', 'phone', 'role', 'grade_level'];
+const FIELDS = ['username', 'first_name', 'last_name', 'email', 'phone', 'role', 'grade_level', 'english_level', 'russian_level'];
 const GRADE_OPTIONS = gradeOptions('Tanlanmagan');
 /**
  * Admin: yangi foydalanuvchi. QAROR: parol maydoni YO'Q — backend parol qabul qilsa ham UI faqat avtomatik vaqtinchalik
@@ -17,7 +19,7 @@ const GRADE_OPTIONS = gradeOptions('Tanlanmagan');
  * ((user.temporary_password) bilan) — chaqiruvchi natija oynasini ko'rsatadi.
  */
 export default function UserCreateModal({ onClose, onCreated }) {
-  const [values, setValues] = useState({ username: '', first_name: '', last_name: '', email: '', phone: '', role: 'student', grade_level: '' });
+  const [values, setValues] = useState({ username: '', first_name: '', last_name: '', email: '', phone: '', role: 'student', grade_level: '', english_level: '', russian_level: '' });
   const [errors, setErrors] = useState({});
   const [banner, setBanner] = useState('');
   const [saving, setSaving] = useState(false);
@@ -47,6 +49,12 @@ export default function UserCreateModal({ onClose, onCreated }) {
     // Daraja faqat o'quvchi uchun (backend boshqa rolda 400 beradi).
     const grade = values.role === 'student' ? parseGrade(values.grade_level) : null;
     if (grade !== null) payload.grade_level = grade;
+    if (values.role === 'student') {
+      for (const k of ['english_level', 'russian_level']) {
+        const lvl = parseLanguageLevel(values[k]);
+        if (lvl) payload[k] = lvl;
+      }
+    }
     try {
       const created = await createUser(payload);
       if (!created?.temporary_password) throw new Error('Server vaqtinchalik parol qaytarmadi.');
@@ -123,6 +131,14 @@ export default function UserCreateModal({ onClose, onCreated }) {
             options={GRADE_OPTIONS}
             error={errors.grade_level}
             hint="Darajali testlar faqat mos darajadagi o'quvchilarga ko'rinadi."
+          />
+        )}
+        {values.role === 'student' && (
+          <LanguageLevelFields
+            idPrefix="create"
+            values={values}
+            errors={errors}
+            onChange={(name, v) => setValues((prev) => ({ ...prev, [name]: v }))}
           />
         )}
         <p className="span-2 users-note" role="note">

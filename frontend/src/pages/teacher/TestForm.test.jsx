@@ -53,12 +53,12 @@ async function fillValid(user) {
 }
 
 describe('TestForm: yaratish', () => {
-  it('boshlang‘ich qiymatlar: 30 daqiqa, 1 marta, Faqat ball, aralashtirish o‘chiq; to‘g‘ri javoblar hint\'i', async () => {
+  it('boshlang‘ich qiymatlar: 30 daqiqa, 1 marta, Faqat ball, aralashtirish YOQILGAN (standart); to‘g‘ri javoblar hint\'i', async () => {
     renderForm();
     expect(screen.getByLabelText(/Davomiyligi/)).toHaveValue('30');
     expect(screen.getByRole('radio', { name: '1 marta' })).toBeChecked();
     expect(screen.getByRole('radio', { name: /Faqat ball/ })).toBeChecked();
-    expect(screen.getByRole('switch', { name: /Savollar tartibini/ })).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: /Savollar tartibini/ })).toBeChecked();
     expect(screen.getByText(/to'g'ri javoblar o'quvchiga darhol ochilmaydi/i)).toBeInTheDocument();
     // har bir variant ostida tavsif
     expect(screen.getByRole('radio', { name: /Batafsil/ })).toHaveAccessibleDescription(/batafsil tahlil/i);
@@ -126,10 +126,12 @@ describe('TestForm: yaratish', () => {
       difficulty: 'hard',
       max_attempts: 0,
       show_results: 'detailed',
-      shuffle_questions: false,
-      shuffle_choices: true,
+      shuffle_questions: true, // standart YOQILGAN (Bosqich 13b)
+      shuffle_choices: false, // yuqorida qo'lda o'chirildi
       require_fullscreen: false,
       grade_levels: [],
+      language: '',
+      language_level: '',
       access: 'code',
     });
     expect(await screen.findByText('"Yangi test" testi yaratildi')).toBeInTheDocument();
@@ -278,7 +280,7 @@ describe('TestForm: tahrirlash va qulflar', () => {
     testsApi.updateTest.mockResolvedValue({ ...TEST, status: 'active' });
     renderForm({ test: { ...TEST, status: 'active' }, onSaved: vi.fn() });
     await screen.findByRole('option', { name: 'Fizika' });
-    expect(screen.getAllByRole('note')[0]).toHaveTextContent(/Test faol: faqat nom, tavsif, sinf darajalari va natijani ko'rsatish/);
+    expect(screen.getAllByRole('note')[0]).toHaveTextContent(/Test faol: faqat nom, tavsif, sinf darajalari, til\/daraja va natijani ko'rsatish/);
     expect(screen.getByLabelText(/^Fan/)).toBeDisabled();
     expect(screen.getByLabelText(/^Fan/)).toHaveAccessibleDescription(/Test faol: bu sozlamani o'zgartirib bo'lmaydi/);
     expect(screen.getByLabelText('Qiyinlik')).toBeDisabled();

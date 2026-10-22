@@ -8,6 +8,7 @@ import AccessPicker from '../../components/classes/AccessPicker';
 import GradePicker from '../../components/grades/GradePicker';
 import { Button, Input, NumberInput, RadioGroup, Select, Switch, Textarea } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
+import { languageLevelOptions, languageOptions, parseLanguage } from '../../utils/languageLevels';
 import { parseApiError } from '../../utils/extractApiError';
 import { DIFFICULTY_LABELS, SHOW_RESULTS_DESCRIPTIONS, SHOW_RESULTS_LABELS } from '../../utils/labels';
 import {
@@ -30,6 +31,8 @@ const SHOW_RESULTS_OPTIONS = Object.entries(SHOW_RESULTS_LABELS).map(([value, te
   label: text,
   description: SHOW_RESULTS_DESCRIPTIONS[value],
 }));
+const LANGUAGE_OPTIONS = languageOptions("Yo'q (til testi emas)");
+const LEVEL_OPTIONS = languageLevelOptions('Darajani tanlang…');
 const ATTEMPT_OPTIONS = [
   { value: '1', label: '1 marta' },
   { value: '2', label: '2 marta' },
@@ -148,7 +151,7 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
             <span>
               {completed
                 ? "Test yakunlangan: sozlamalarni o'zgartirib bo'lmaydi."
-                : "Test faol: faqat nom, tavsif, sinf darajalari va natijani ko'rsatish usulini o'zgartirish mumkin. Qolgan sozlamalar qulflangan."}
+                : "Test faol: faqat nom, tavsif, sinf darajalari, til/daraja va natijani ko'rsatish usulini o'zgartirish mumkin. Qolgan sozlamalar qulflangan."}
             </span>
           </p>
         )}
@@ -251,6 +254,42 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
           )}
         </section>
 
+        <section className="card test-form__section" aria-labelledby="tf-language">
+          <h2 id="tf-language">Til va daraja</h2>
+          <div className="form-grid">
+            <Select
+              label="Til"
+              value={values.language}
+              onChange={(v) => {
+                set('language')(v);
+                if (!v) set('languageLevel')('');
+              }}
+              options={LANGUAGE_OPTIONS}
+              error={errors.language}
+              disabled={lockedBy('language')}
+              hint={lockedBy('language') ? lockHint : "Ixtiyoriy. Til testlari uchun (Ingliz yoki Rus tili)."}
+            />
+            {parseLanguage(values.language) && (
+              <Select
+                label="Daraja"
+                required
+                value={values.languageLevel}
+                onChange={set('languageLevel')}
+                options={LEVEL_OPTIONS}
+                error={errors.languageLevel}
+                disabled={lockedBy('languageLevel')}
+                hint={lockedBy('languageLevel') ? lockHint : "Test faqat shu tildagi darajasi aynan shunga teng o'quvchilarga ko'rinadi."}
+              />
+            )}
+          </div>
+          {status === 'active' && (
+            <p className="form-note-box" role="note">
+              <FiAlertTriangle aria-hidden="true" />
+              <span>Test faol: til yoki daraja o&apos;zgarsa, mos kelmagan o&apos;quvchilarga test ko&apos;rinmay qoladi (urinishi ochiq bo&apos;lganlar davom etadi).</span>
+            </p>
+          )}
+        </section>
+
         <section className="card test-form__section" aria-labelledby="tf-time">
           <h2 id="tf-time">Vaqt va urinishlar</h2>
           <div className="form-grid">
@@ -317,14 +356,14 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
           <div className="test-form__switches">
             <Switch
               label="Savollar tartibini aralashtirish"
-              hint={lockedBy('shuffleQuestions') ? lockHint : "Har bir o'quvchiga savollar turli tartibda chiqadi."}
+              hint={lockedBy('shuffleQuestions') ? lockHint : "Har bir o'quvchiga savollar turli tartibda chiqadi (bir-biridan ko'chirib bo'lmaydi)."}
               checked={values.shuffleQuestions}
               onChange={set('shuffleQuestions')}
               disabled={lockedBy('shuffleQuestions')}
             />
             <Switch
               label="Variantlar tartibini aralashtirish"
-              hint={lockedBy('shuffleChoices') ? lockHint : 'Har bir savolda javob variantlari aralashtiriladi.'}
+              hint={lockedBy('shuffleChoices') ? lockHint : "Har bir savolda javob variantlari har o'quvchiga turlicha tartibda chiqadi (bir-biridan ko'chirib bo'lmaydi)."}
               checked={values.shuffleChoices}
               onChange={set('shuffleChoices')}
               disabled={lockedBy('shuffleChoices')}

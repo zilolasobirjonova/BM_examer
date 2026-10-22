@@ -5,11 +5,14 @@ import { listStudentTests } from '../../api/studentTests';
 import { EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select, Skeleton } from '../../components/common';
 import CodeEntryForm from '../../components/exam/CodeEntryForm';
 import GradeNotice from '../../components/grades/GradeNotice';
+import LanguageNotice from '../../components/language/LanguageNotice';
+import useAuth from '../../hooks/useAuth';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import useUrlFilters from '../../hooks/useUrlFilters';
 import { gradeOptions, parseGrade } from '../../utils/grades';
 import { DIFFICULTY_LABELS } from '../../utils/labels';
+import { LANGUAGE_LABELS, isOlympiad, parseLanguage } from '../../utils/languageLevels';
 import TestCard from './TestCard';
 import '../admin/Admin.css';
 import './Student.css';
@@ -20,7 +23,13 @@ const ACCESS_FILTER = [
   { value: 'classes', label: 'Faqat sinfim testlari' },
 ];
 const GRADE_FILTER = gradeOptions('Barcha darajalar');
-const DEFAULT_FILTERS = { search: '', subject: '', difficulty: '', access: '', grade: '', page: 1, pageSize: 12 };
+const LANGUAGE_FILTER = [{ value: '', label: 'Barcha tillar' }, ...Object.entries(LANGUAGE_LABELS).map(([value, text]) => ({ value, label: text }))];
+const OLYMPIAD_FILTER = [
+  { value: '', label: 'Olimpiada: hammasi' },
+  { value: 'only', label: 'Faqat olimpiadalar' },
+];
+const OLYMPIAD_SEARCH = 'Olimpiada';
+const DEFAULT_FILTERS = { search: '', subject: '', difficulty: '', access: '', grade: '', language: '', olympiad: '', page: 1, pageSize: 12 };
 const PAGE_SIZES = [6, 12, 24, 48];
 
 function CardSkeletons() {
@@ -42,27 +51,38 @@ function CardSkeletons() {
 export default function StudentTests() {
   useDocumentTitle('Testlar');
   const [filters, update] = useUrlFilters(DEFAULT_FILTERS);
+  const { user } = useAuth();
+  const onlyOlympiads = filters.olympiad === 'only';
+  const language = parseLanguage(filters.language);
 
   const params = {
     page: filters.page,
     page_size: filters.pageSize,
-    search: filters.search,
+    // Backend'da olimpiada filtri yo'q: faqat olimpiadalar = nomi bo'yicha qidiruv. Foydalanuvchi o'z qidiruvini yozsa, u ustun va natija mijozda toraytiriladi.
+    search: filters.search || (onlyOlympiads ? OLYMPIAD_SEARCH : ''),
     subject: filters.subject,
     difficulty: filters.difficulty,
     access: filters.access === 'classes' ? 'classes' : '',
     // Yaroqsiz ?grade= (masalan 99) so'rovga qo'shilmaydi: backend 400 invalid_grade bermasin.
     grade: parseGrade(filters.grade) ?? undefined,
+    // Yaroqsiz ?language= so'rovga qo'shilmaydi (backend 400 invalid_language bermasin).
+    language: language || undefined,
   };
-  const { data, error, loading, reload } = useAsync((signal) => listStudentTests(params, { signal }), JSON.stringify(params));
+  const { data, error, loading, reload } = useAsync(
+    (signal) => listStudentTests(params, { signal }),
+    // O'quvchi til/sinf darajasi o'zgarsa (banner/profil) ro'yxat qayta yuklanadi: ko'rinish qoidasi shunga bog'liq.
+    `${JSON.stringify(params)}|${user?.english_level ?? ''}|${user?.russian_level ?? ''}|${user?.grade_level ?? ''}`,
+  );
   const subjectsState = useAsync((signal) => listSubjects({ page_size: 200, ordering: 'name' }, { signal }), 'student-subject-options');
   const subjectOptions = useMemo(
     () => [{ value: '', label: 'Barcha fanlar' }, ...(subjectsState.data?.results ?? []).map((s) => ({ value: String(s.id), label: s.name }))],
     [subjectsState.data],
   );
 
-  const rows = data?.results ?? [];
-  const count = data?.count ?? 0;
-  const hasFilters = Boolean(filters.search || filters.subject || filters.difficulty || filters.access || params.grade);
+  const clientFiltered = onlyOlympiads && Boolean(filters.search);
+  const rows = clientFiltered ? (data?.results ?? []).filter(isOlympiad) : (data?.results ?? []);
+  const count = clientFiltered ? rows.length : (data?.count ?? 0);
+  const hasFilters = Boolean(filters.search || filters.subject || filters.difficulty || filters.access || params.grade || language || onlyOlympiads);
 
   const handleRetry = () => {
     if (error?.status === 404 && filters.page > 1) update({ page: 1 });
@@ -74,6 +94,7 @@ export default function StudentTests() {
       <PageHeader title="Testlar" description="Faol testlardan birini tanlang yoki o'qituvchingiz bergan kod bilan kiring." />
 
       <GradeNotice />
+      <LanguageNotice />
 
       <section className="card code-card" aria-labelledby="code-title">
         <h2 id="code-title">Kod bilan kirish</h2>
@@ -86,6 +107,8 @@ export default function StudentTests() {
         <Select label="Fan bo'yicha" hideLabel value={filters.subject} onChange={(subject) => update({ subject })} options={subjectOptions} />
         <Select label="Qiyinlik bo'yicha" hideLabel value={filters.difficulty} onChange={(difficulty) => update({ difficulty })} options={DIFFICULTY_FILTER} />
         <Select label="Sinf darajasi bo'yicha" hideLabel value={String(params.grade ?? '')} onChange={(grade) => update({ grade })} options={GRADE_FILTER} />
+        <Select label="Til bo'yicha" hideLabel value={language} onChange={(v) => update({ language: v })} options={LANGUAGE_FILTER} />
+        <Select label="Olimpiada bo'yicha" hideLabel value={onlyOlympiads ? 'only' : ''} onChange={(v) => update({ olympiad: v })} options={OLYMPIAD_FILTER} />
         <Select label="Test turi bo'yicha" hideLabel value={filters.access === 'classes' ? 'classes' : ''} onChange={(access) => update({ access })} options={ACCESS_FILTER} />
       </div>
 

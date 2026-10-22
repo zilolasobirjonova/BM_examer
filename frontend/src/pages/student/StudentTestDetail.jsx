@@ -5,6 +5,7 @@ import { getStudentTest, startTest } from '../../api/studentTests';
 import ClassTestBadge from '../../components/classes/ClassTestBadge';
 import { Badge, Button, ErrorState, PageHeader, Skeleton } from '../../components/common';
 import { TestGradesBadge } from '../../components/grades/GradeBadge';
+import { OlympiadBadge, TestLanguageBadge } from '../../components/language/LanguageBadge';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { beginSession } from '../../utils/examSession';
@@ -103,6 +104,16 @@ export default function StudentTestDetail() {
               <>
                 {' '}
                 <TestGradesBadge levels={test.grade_levels} />
+              </>
+            )}
+            <>
+              {' '}
+              <OlympiadBadge test={test} />
+            </>
+            {test.language && (
+              <>
+                {' '}
+                <TestLanguageBadge language={test.language} level={test.language_level} />
               </>
             )}
             {test.require_fullscreen && (

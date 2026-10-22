@@ -23,4 +23,3 @@ export const DIFFICULTY_FILL = Object.freeze({
 });
 
 export const questionLabel = (q) => q.order;
-export const formatPoints = (v) => `${Math.round(Number(v ?? 0) * 100) / 100}`;

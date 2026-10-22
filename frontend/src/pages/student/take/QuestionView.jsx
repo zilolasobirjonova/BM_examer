@@ -4,6 +4,7 @@ import { Badge, Button, Modal } from '../../../components/common';
 import MathRenderer from '../../../components/common/MathRenderer';
 import ChoiceGroup from '../../../components/exam/ChoiceGroup';
 import SaveStatus from '../../../components/exam/SaveStatus';
+import { formatPoints } from '../../../utils/formatScore';
 
 const TYPE_LABELS = { single: 'Bitta javob', multiple: "Bir nechta javob — barcha to'g'rilarini tanlang", true_false: "Rost / Yolg'on" };
 const LEGENDS = {
@@ -69,7 +70,7 @@ const QuestionView = forwardRef(function QuestionView(
           Savol {number} / {total}
         </h2>
         <div className="qview__meta">
-          <Badge variant="info">{question.points} ball</Badge>
+          <Badge variant="info">{formatPoints(question.points)} ball</Badge>
           <Badge variant={multiple ? 'warning' : 'neutral'}>{TYPE_LABELS[type]}</Badge>
         </div>
       </header>
