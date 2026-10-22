@@ -1,12 +1,10 @@
 // Til darajasi (A1..C1) yordamchilari (Bosqich 13b). Backend: Test.language ''|'en'|'ru', Test.language_level ''|daraja,
-// User.english_level / User.russian_level ''|daraja. Ro'yxat doimiy (backend `LANGUAGE_LEVELS` tartibida) — GET endpoint yo'q.
+// (User.english_level/russian_level backendda qoladi, lekin o'quvchi UI'da tanlamaydi — qaror.) Ro'yxat doimiy (backend `LANGUAGE_LEVELS` tartibida) — GET endpoint yo'q.
 
 export const LANGUAGE_LEVELS = Object.freeze(['A1', 'A1+', 'A2', 'A2+', 'B1', 'B1+', 'B2', 'B2+', 'C1']);
 
 export const LANGUAGES = Object.freeze(['en', 'ru']);
 export const LANGUAGE_LABELS = Object.freeze({ en: 'Ingliz tili', ru: 'Rus tili' });
-// Foydalanuvchi maydoni nomi: til -> User.<field>
-export const LEVEL_FIELD_BY_LANGUAGE = Object.freeze({ en: 'english_level', ru: 'russian_level' });
 
 /** 'en' -> "Ingliz tili"; noma'lum/bo'sh -> "". */
 export const languageName = (language) => LANGUAGE_LABELS[language] || '';
@@ -33,12 +31,6 @@ export function formatLanguage(language, level) {
   if (!name) return '';
   const lvl = parseLanguageLevel(level);
   return lvl ? `${name} · ${lvl}` : name;
-}
-
-/** Foydalanuvchining shu tildagi darajasi ('' = yo'q yoki til noma'lum). */
-export function userLevelFor(user, language) {
-  const field = LEVEL_FIELD_BY_LANGUAGE[language];
-  return field ? parseLanguageLevel(user?.[field]) : '';
 }
 
 /** Olimpiada testi belgisi: title "Olimpiada" bilan boshlansa (backend seed nomlari: "Olimpiada: ..."). */

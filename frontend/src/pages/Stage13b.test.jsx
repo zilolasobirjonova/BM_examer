@@ -181,7 +181,7 @@ describe('TeacherTests: til filtri va belgisi', () => {
   });
 });
 
-describe('AdminUsers: til darajalari', () => {
+describe('AdminUsers: til darajasi UI olib tashlangan', () => {
   const U = (id, username, role, extra = {}) => ({
     id,
     username,
@@ -205,54 +205,44 @@ describe('AdminUsers: til darajalari', () => {
     usersApi.listUsers.mockImplementation(() => Promise.resolve(page(ROWS)));
   });
 
-  it('ustun "Ingliz: B1, Rus: A2+"', async () => {
+  it('jadvalda "Til darajasi" ustuni yo‘q (qaror: o‘quvchi til darajasini tanlamaydi)', async () => {
     renderPage(<AdminUsers />);
     const table = await screen.findByRole('table', { name: "Foydalanuvchilar ro'yxati" });
-    expect(within(within(table).getByRole('row', { name: /@ali/ })).getByText('Ingliz: B1, Rus: A2+')).toBeInTheDocument();
+    expect(within(table).queryByRole('columnheader', { name: 'Til darajasi' })).toBeNull();
+    expect(within(table).queryByText('Ingliz: B1, Rus: A2+')).toBeNull();
   });
 
-  it('tahrirlash: selectlar joriy qiymat bilan, PUT english_level/russian_level; tozalash ""', async () => {
+  it('tahrirlash: til darajasi selectlari yo‘q va PUT da english_level/russian_level yuborilmaydi', async () => {
     const user = userEvent.setup();
     usersApi.updateUser.mockResolvedValue(ROWS[0]);
     renderPage(<AdminUsers />);
     await user.click(await screen.findByRole('button', { name: 'Tahrirlash: @ali' }));
     const dialog = screen.getByRole('dialog', { name: 'Tahrirlash: @ali' });
-    expect(within(dialog).getByLabelText('Ingliz tili darajasi')).toHaveValue('B1');
-    await user.selectOptions(within(dialog).getByLabelText('Ingliz tili darajasi'), 'C1');
-    await user.selectOptions(within(dialog).getByLabelText('Rus tili darajasi'), '');
+    expect(within(dialog).queryByLabelText('Ingliz tili darajasi')).toBeNull();
+    expect(within(dialog).queryByLabelText('Rus tili darajasi')).toBeNull();
     await user.click(within(dialog).getByRole('button', { name: 'Saqlash' }));
     await waitFor(() => expect(usersApi.updateUser).toHaveBeenCalledTimes(1));
-    expect(usersApi.updateUser.mock.calls[0][1]).toMatchObject({ english_level: 'C1', russian_level: '' });
+    const payload = usersApi.updateUser.mock.calls[0][1];
+    expect(payload).not.toHaveProperty('english_level');
+    expect(payload).not.toHaveProperty('russian_level');
   });
 
-  it('o‘qituvchi tahrirlashda til darajasi maydoni yo‘q va yuborilmaydi', async () => {
-    const user = userEvent.setup();
-    usersApi.updateUser.mockResolvedValue(ROWS[1]);
-    renderPage(<AdminUsers />);
-    await user.click(await screen.findByRole('button', { name: 'Tahrirlash: @bob' }));
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).queryByLabelText('Ingliz tili darajasi')).toBeNull();
-    await user.click(within(dialog).getByRole('button', { name: 'Saqlash' }));
-    await waitFor(() => expect(usersApi.updateUser).toHaveBeenCalled());
-    expect(usersApi.updateUser.mock.calls[0][1]).not.toHaveProperty('english_level');
-  });
-
-  it('UserCreateModal: faqat student roli; tanlansa payloadda, tanlanmasa yo‘q', async () => {
+  it('UserCreateModal: til darajasi selectlari yo‘q, payloadda yo‘q', async () => {
     const user = userEvent.setup();
     usersApi.createUser.mockResolvedValue({ id: 9, username: 'yangi', temporary_password: 'Abc123Def4' });
     renderPage(<UserCreateModal onClose={vi.fn()} onCreated={vi.fn()} />);
-    expect(screen.getByLabelText('Ingliz tili darajasi')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Ingliz tili darajasi')).toBeNull();
+    expect(screen.queryByLabelText('Rus tili darajasi')).toBeNull();
     await user.type(screen.getByLabelText(/^Login/), 'yangi');
-    await user.selectOptions(screen.getByLabelText('Rus tili darajasi'), 'B2+');
     await user.click(screen.getByRole('button', { name: /Yaratish/ }));
     await waitFor(() => expect(usersApi.createUser).toHaveBeenCalled());
     const payload = usersApi.createUser.mock.calls[0][0];
-    expect(payload.russian_level).toBe('B2+');
     expect(payload).not.toHaveProperty('english_level');
+    expect(payload).not.toHaveProperty('russian_level');
   });
 });
 
-describe('Register: til darajasi', () => {
+describe('Register: til darajasi tanlanmaydi', () => {
   async function fillBasics() {
     fireEvent.change(await screen.findByLabelText(/^login/i), { target: { value: 'ali' } });
     fireEvent.change(screen.getByLabelText(/^parol \*/i), { target: { value: 'abc12345!' } });
@@ -262,24 +252,15 @@ describe('Register: til darajasi', () => {
     authApi.login.mockRejectedValue({ isAxiosError: true, code: 'ERR_NETWORK', message: 'Network Error' });
   });
 
-  it('o‘quvchi uchun ixtiyoriy; tanlanmasa payloadda yo‘q, tanlansa yuboriladi', async () => {
+  it('til darajasi selectlari yo‘q; payloadda english_level/russian_level yo‘q', async () => {
     authApi.register.mockResolvedValue({});
     renderApp('/register');
     await fillBasics();
-    expect(screen.getByLabelText('Ingliz tili darajasi')).toHaveValue('');
+    expect(screen.queryByLabelText('Ingliz tili darajasi')).toBeNull();
+    expect(screen.queryByLabelText('Rus tili darajasi')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /ro'yxatdan o'tish/i }));
     await screen.findByRole('heading', { name: /tizimga kirish/i });
     expect(authApi.register.mock.calls[0][0]).not.toHaveProperty('english_level');
     expect(authApi.register.mock.calls[0][0]).not.toHaveProperty('russian_level');
-  });
-
-  it('tanlangan daraja payloadda', async () => {
-    authApi.register.mockResolvedValue({});
-    renderApp('/register');
-    await fillBasics();
-    await userEvent.selectOptions(screen.getByLabelText('Ingliz tili darajasi'), 'B1+');
-    await userEvent.click(screen.getByRole('button', { name: /ro'yxatdan o'tish/i }));
-    await screen.findByRole('heading', { name: /tizimga kirish/i });
-    expect(authApi.register.mock.calls[0][0]).toMatchObject({ english_level: 'B1+' });
   });
 });

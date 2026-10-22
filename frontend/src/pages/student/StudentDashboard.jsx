@@ -6,7 +6,6 @@ import MyClasses from '../../components/classes/MyClasses';
 import { EmptyState, ErrorState, PageHeader, PercentBar, Skeleton, StatCard } from '../../components/common';
 import CodeEntryForm from '../../components/exam/CodeEntryForm';
 import GradeNotice from '../../components/grades/GradeNotice';
-import LanguageNotice from '../../components/language/LanguageNotice';
 import useAsync from '../../hooks/useAsync';
 import useAuth from '../../hooks/useAuth';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
@@ -151,7 +150,6 @@ export default function StudentDashboard() {
       />
 
       <GradeNotice />
-      <LanguageNotice />
 
       {brandNew && <Onboarding />}
 

@@ -5,16 +5,14 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import StudentTests from './StudentTests';
 import StudentTestDetail from './StudentTestDetail';
 import * as studentApi from '../../api/studentTests';
-import * as authApi from '../../api/auth';
 import * as subjectsApi from '../../api/subjects';
 import { page, renderPage } from '../../test/renderPage';
 import { axeViolations, formatViolations } from '../../test/axe';
 import { makeUser } from '../../test/renderApp';
 
-// Bosqich 13b: o'quvchi tomoni — til/daraja belgisi, olimpiada belgisi, til filtri, til darajasi banneri.
+// Bosqich 13b: o'quvchi tomoni — til/daraja belgisi, olimpiada belgisi, til filtri, til darajasi filtri (banner olib tashlangan).
 vi.mock('../../api/studentTests', () => ({ listStudentTests: vi.fn(), getStudentTest: vi.fn(), getTestByCode: vi.fn(), startTest: vi.fn() }));
 vi.mock('../../api/subjects', () => ({ listSubjects: vi.fn() }));
-vi.mock('../../api/auth', async (importOriginal) => ({ ...(await importOriginal()), updateProfile: vi.fn() }));
 vi.mock('../../api/classes', () => ({ listMyClasses: vi.fn().mockResolvedValue({ count: 0, results: [] }), listClasses: vi.fn().mockResolvedValue({ count: 0, results: [] }) }));
 
 const base = { id: 3, first_name: 'Ali', last_name: 'Valiyev', grade_level: 6 };
@@ -112,68 +110,41 @@ describe('StudentTests: til va olimpiada', () => {
   });
 });
 
-describe('LanguageNotice banner', () => {
-  it('daraja yo‘q: banner + ikkita select + Saqlash; PUT yuboriladi, setUser chaqiriladi', async () => {
+describe('StudentTests: til darajasi filtri va banner yo‘qligi', () => {
+  it('til darajasi filtri: ?language_level= URL ga va so‘rovga; tozalansa yuborilmaydi', async () => {
     const user = userEvent.setup();
-    const updated = { ...noLevels, english_level: 'B1' };
-    authApi.updateProfile.mockResolvedValue(updated);
-    const { auth } = renderList(noLevels);
-    const banner = await screen.findByRole('region', { name: 'Til darajasi' });
-    expect(banner).toHaveTextContent('Til olimpiadalari uchun Ingliz tili / Rus tili darajangizni tanlang');
-    expect(within(banner).getByRole('button', { name: 'Saqlash' })).toBeDisabled();
-    await user.selectOptions(within(banner).getByLabelText('Ingliz tili darajasi'), 'B1');
-    await user.click(within(banner).getByRole('button', { name: 'Saqlash' }));
-    await waitFor(() => expect(authApi.updateProfile).toHaveBeenCalledWith({ english_level: 'B1', russian_level: '' }));
-    await waitFor(() => expect(auth.setUser).toHaveBeenCalledWith(updated));
+    renderList();
+    await screen.findByRole('link', { name: 'Test 2' });
+    expect(within(screen.getByLabelText("Til darajasi bo'yicha")).getAllByRole('option')).toHaveLength(10);
+    await user.selectOptions(screen.getByLabelText("Til darajasi bo'yicha"), 'B1+');
+    await waitFor(() => expect(screen.getByTestId('loc')).toHaveTextContent('language_level=B1%2B'));
+    expect(studentApi.listStudentTests.mock.calls.at(-1)[0]).toMatchObject({ language_level: 'B1+', page: 1 });
+    await user.selectOptions(screen.getByLabelText("Til darajasi bo'yicha"), '');
+    await waitFor(() => expect(studentApi.listStudentTests.mock.calls.at(-1)[0].language_level).toBeUndefined());
   });
 
-  it('xato: maydon xabari bannerda, setUser chaqirilmaydi', async () => {
-    const user = userEvent.setup();
-    authApi.updateProfile.mockRejectedValue({ isAxiosError: true, response: { status: 400, data: { english_level: ['Yaroqsiz daraja.'] }, headers: {} } });
-    const { auth } = renderList(noLevels);
-    const banner = await screen.findByRole('region', { name: 'Til darajasi' });
-    await user.selectOptions(within(banner).getByLabelText('Ingliz tili darajasi'), 'A1');
-    await user.click(within(banner).getByRole('button', { name: 'Saqlash' }));
-    expect(await within(banner).findByText('Yaroqsiz daraja.')).toBeInTheDocument();
-    expect(auth.setUser).not.toHaveBeenCalled();
+  it('yaroqsiz ?language_level=Z9 so‘rovga qo‘shilmaydi', async () => {
+    renderList(noLevels, '/student/tests?language_level=Z9');
+    await screen.findByRole('link', { name: 'Test 2' });
+    expect(studentApi.listStudentTests.mock.calls[0][0].language_level).toBeUndefined();
   });
 
-  it('yopish eslab qolinadi (localStorage)', async () => {
-    const user = userEvent.setup();
-    const { unmount } = renderList(noLevels);
-    await user.click(await screen.findByRole('button', { name: 'Til darajasi eslatmasini yopish' }));
+  it('darajasiz o‘quvchi ham testlarni ko‘radi; til darajasi banneri yo‘q (faqat sinf banneri bo‘lishi mumkin)', async () => {
+    renderList(noLevels);
+    expect(await screen.findByRole('link', { name: 'Olimpiada: Ingliz tili (B1)' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Test 3' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Til darajasi' })).toBeNull();
-    expect(localStorage.getItem('bm:language-notice-dismissed:3')).toBe('1');
-    unmount();
+    expect(screen.queryByLabelText('Ingliz tili darajasi')).toBeNull();
+  });
+
+  it('til darajasi o‘zgarishi so‘rovni qayta yubormaydi (ko‘rinish qoidasi unga bog‘liq emas)', async () => {
     renderList(noLevels);
     await screen.findByRole('link', { name: 'Test 2' });
-    expect(screen.queryByRole('region', { name: 'Til darajasi' })).toBeNull();
-  });
-
-  it('storage xatosida ham yopiladi (sessiya ichida)', async () => {
-    const user = userEvent.setup();
-    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-    renderList(noLevels);
-    await user.click(await screen.findByRole('button', { name: 'Til darajasi eslatmasini yopish' }));
-    expect(screen.queryByRole('region', { name: 'Til darajasi' })).toBeNull();
-    spy.mockRestore();
-  });
-
-  it('daraja bor bo‘lsa banner yo‘q; sinf banneri bilan ketma-ket ikkalasi ko‘rinadi', async () => {
-    const { unmount } = renderList(withLevel);
-    await screen.findByRole('link', { name: 'Test 2' });
-    expect(screen.queryByRole('region', { name: 'Til darajasi' })).toBeNull();
-    unmount();
-    renderList(makeUser('student', { ...base, grade_level: null, english_level: '', russian_level: '' }));
-    expect(await screen.findByRole('region', { name: 'Sinf darajasi' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Til darajasi' })).toBeInTheDocument();
+    expect(studentApi.listStudentTests).toHaveBeenCalledTimes(1);
   });
 
   it('axe', async () => {
     const { container } = renderList(noLevels);
-    await screen.findByRole('region', { name: 'Til darajasi' });
     await screen.findByRole('link', { name: 'Test 2' });
     const v = await axeViolations(container);
     expect(v, formatViolations(v)).toEqual([]);

@@ -9,7 +9,7 @@ export const USERNAME_MAX = 150;
 
 // Backend ataylab "kod noto'g'ri", "sinfingiz uchun emas" va "sinf darajangiz uchun emas" holatlarini farqlamaydi (mavjudligi oshkor bo'lmasin).
 // Matn backend by-code 404 matni bilan bir xil (Bosqich 12a); backend detail kelsa o'sha ko'rsatiladi, bu — zaxira.
-export const CLASS_TEST_NOT_FOUND = "Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz/til darajangiz uchun emas.";
+export const CLASS_TEST_NOT_FOUND = "Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz uchun emas.";
 export const CLASS_TEST_GONE = "Bu test mavjud emas, hozir faol emas yoki u sizning sinfingiz/sinf darajangiz uchun emas.";
 
 export const ACCESS_CODE = 'code';

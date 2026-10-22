@@ -1,11 +1,8 @@
 import { memo, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { getTest } from '../../api/tests';
 import { FiCheck, FiX } from 'react-icons/fi';
 import { getAttemptResult } from '../../api/results';
 import { StudentGradeBadge } from '../../components/grades/GradeBadge';
-import { StudentLevelBadge } from '../../components/language/LanguageBadge';
-import { languageName, userLevelFor } from '../../utils/languageLevels';
 import DeviceSwitches from '../../components/results/DeviceSwitches';
 import SubmitReasonBadge from '../../components/results/SubmitReasonBadge';
 import { DEVICE_SIGNAL_NOTE } from '../../utils/deviceSignal';
@@ -75,8 +72,6 @@ export default function AttemptDetail() {
   const { id, attemptId } = useParams();
   const { data, error, reload } = useAsync((signal) => getAttemptResult(attemptId, { signal }), String(attemptId));
   const attempt = data && String(data.id) === String(attemptId) ? data : null;
-  // Test tili (o'quvchining mos til darajasini ko'rsatish uchun). Xatoda jim: faqat qo'shimcha belgi.
-  const { data: test } = useAsync((signal) => getTest(id, { signal }).catch(() => null), `attempt-test-${id}`);
   const [onlyWrong, setOnlyWrong] = useState(false);
   useDocumentTitle(attempt ? `${attempt.student?.full_name || 'Urinish'} — natija tafsiloti` : 'Urinish tafsiloti');
 
@@ -147,14 +142,6 @@ export default function AttemptDetail() {
             <dt>Sinf darajasi</dt>
             <dd>
               <StudentGradeBadge level={s.grade_level} />
-            </dd>
-          </div>
-        )}
-        {test?.language && userLevelFor(s, test.language) && (
-          <div>
-            <dt>{languageName(test.language)} darajasi</dt>
-            <dd>
-              <StudentLevelBadge level={userLevelFor(s, test.language)} />
             </dd>
           </div>
         )}

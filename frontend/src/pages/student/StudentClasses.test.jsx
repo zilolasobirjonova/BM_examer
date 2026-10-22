@@ -114,7 +114,7 @@ describe('Kod bilan kirish: sinf uchun emas', () => {
     await user.type(screen.getByRole('textbox'), 'A1B2C3');
     await user.click(screen.getByRole('button', { name: /Testga kirish/ }));
     expect(await screen.findByText(CLASS_TEST_NOT_FOUND)).toBeInTheDocument();
-    expect(CLASS_TEST_NOT_FOUND).toBe('Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz/til darajangiz uchun emas.');
+    expect(CLASS_TEST_NOT_FOUND).toBe('Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz uchun emas.');
   });
 });
 

@@ -12,7 +12,7 @@ Oxirgi yangilanish: 2026-10-24.
 
 ## Bosqich 13 (YAKUNLANGAN, commit qilingan)
 - Backend: kasr ball (Decimal; JSON raqam), til darajasi A1-C1 (`Test.language/language_level`, `User.english_level/russian_level`), aralashtirish STANDART yoqilgan (har urinishga o'z tartibi), `seed_olympiad_tests` (29 test: matematika 1-11-sinf, ingliz va rus tili A1-C1; 30 savol, 10x0,9 + 10x1,5 + 10x2,6 = 50 ball, 60 daq, 1 urinish, to'liq ekran). Backend 639 test.
-- Frontend: kasr ball ko'rinishi va kiritish (`utils/formatScore.js`), til darajasi UI (profil, tez-tanlash banneri, test formasi, filtrlar, belgilar), "Olimpiada" belgisi, och pushti PNG ikonlar. Frontend 1830 test (to'liq yurishda 1-2 ta tasodifiy timeout, alohida yurganda o'tadi).
+- Frontend: kasr ball ko'rinishi va kiritish (`utils/formatScore.js`), til darajasi test belgisi/filtri (o'quvchi darajani TANLAMAYDI — 2026-10-24 qaror: daraja ko'rinishni cheklamaydi, olimpiada testlari hammaga ko'rinadi), "Olimpiada" belgisi, och pushti PNG ikonlar. Frontend 1830 test (to'liq yurishda 1-2 ta tasodifiy timeout, alohida yurganda o'tadi).
 - Dev bazaga 29 ta olimpiada testi yuklangan (faol). Jonli tekshiruv: darajasiz o'quvchi ko'rmaydi, B1 faqat B1 ni ko'radi, to'liq to'g'ri javobda 50/50, ikki o'quvchida savol tartibi turlicha, 2-urinish taqiqlangan.
 - Odam tekshiruvi uchun hujjat: `OLIMPIADA_SAVOLLARI_TEKSHIRUV.docx` (har test, savol, variantlar, to'g'ri javob belgilangan).
 

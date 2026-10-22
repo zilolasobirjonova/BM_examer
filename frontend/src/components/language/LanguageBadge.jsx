@@ -23,13 +23,3 @@ export function OlympiadBadge({ test }) {
     </Badge>
   );
 }
-
-/** O'quvchining test tiliga mos darajasi belgisi ("B1"); daraja yo'q -> `fallback`. */
-export function StudentLevelBadge({ level, fallback = null }) {
-  if (!level) return fallback;
-  return (
-    <Badge variant="neutral" className="grade-badge">
-      {level}
-    </Badge>
-  );
-}

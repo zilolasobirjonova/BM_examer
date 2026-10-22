@@ -28,8 +28,6 @@ import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { parseApiError } from '../../utils/extractApiError';
 import { formatDate } from '../../utils/formatDate';
 import { formatGrade, gradeOptions, parseGrade } from '../../utils/grades';
-import { parseLanguageLevel } from '../../utils/languageLevels';
-import LanguageLevelFields from '../../components/language/LanguageLevelFields';
 import { ROLE_VARIANTS, TEACHER_REQUEST_LABELS, TEACHER_REQUEST_VARIANTS, fullName } from '../../utils/labels';
 import { ROLE_LABELS } from '../../utils/roles';
 import './Admin.css';
@@ -51,7 +49,7 @@ const REQUEST_FILTER = [
   { value: 'pending', label: "So'rov: kutilmoqda" },
   { value: 'rejected', label: "So'rov: rad etilgan" },
 ];
-const FORM_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'role', 'is_active', 'grade_level', 'english_level', 'russian_level'];
+const FORM_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'role', 'is_active', 'grade_level'];
 const GRADE_FORM_OPTIONS = gradeOptions('Tanlanmagan');
 
 // URL query: ?search=&role=&active=&teacher_request=&ordering=&page=&page_size= (useUrlFilters)
@@ -88,8 +86,6 @@ function UserEditModal({ user, isSelf, onClose, onSaved }) {
     role: user.role,
     is_active: user.is_active,
     grade_level: user.grade_level == null ? '' : String(user.grade_level),
-    english_level: parseLanguageLevel(user.english_level),
-    russian_level: parseLanguageLevel(user.russian_level),
   });
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
@@ -111,8 +107,6 @@ function UserEditModal({ user, isSelf, onClose, onSaved }) {
     // Daraja faqat o'quvchida (backend boshqa rolda 400 beradi); rol o'zgartirilmasa yuboriladi, bo'sh -> null (tozalash).
     if (user.role === 'student' && values.role === 'student') {
       payload.grade_level = parseGrade(values.grade_level);
-      payload.english_level = values.english_level; // '' = tozalash
-      payload.russian_level = values.russian_level;
     }
     try {
       const updated = await updateUser(user.id, payload);
@@ -183,14 +177,6 @@ function UserEditModal({ user, isSelf, onClose, onSaved }) {
             options={GRADE_FORM_OPTIONS}
             error={errors.grade_level}
             hint="Ixtiyoriy. Darajali testlar faqat mos darajadagi o'quvchilarga ko'rinadi."
-          />
-        )}
-        {user.role === 'student' && values.role === 'student' && (
-          <LanguageLevelFields
-            idPrefix="admin-edit"
-            values={values}
-            errors={errors}
-            onChange={(name, v) => setValues((prev) => ({ ...prev, [name]: v }))}
           />
         )}
         <Checkbox
@@ -323,7 +309,6 @@ export default function AdminUsers() {
         </>
       ),
     },
-    { key: 'language_levels', header: 'Til darajasi', render: (u) => (u.role === 'student' ? [u.english_level && `Ingliz: ${u.english_level}`, u.russian_level && `Rus: ${u.russian_level}`].filter(Boolean).join(', ') || <span className="cell-muted">—</span> : '—') },
     { key: 'grade_level', header: 'Sinf darajasi', render: (u) => (u.role === 'student' ? formatGrade(u.grade_level) || <span className="cell-muted">Tanlanmagan</span> : '—') },
     {
       key: 'is_active',

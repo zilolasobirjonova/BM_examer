@@ -9,8 +9,6 @@ import useAuth from '../../hooks/useAuth';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { parseApiError } from '../../utils/extractApiError';
 import { gradeOptions, parseGrade } from '../../utils/grades';
-import { parseLanguageLevel } from '../../utils/languageLevels';
-import LanguageLevelFields from '../../components/language/LanguageLevelFields';
 
 const ROLE_OPTIONS = [
   { value: 'student', title: "O'quvchi", hint: 'Testlarni yechadi' },
@@ -29,8 +27,6 @@ const INITIAL = {
   password2: '',
   role: 'student',
   grade_level: '',
-  english_level: '',
-  russian_level: '',
 };
 
 export default function Register() {
@@ -62,12 +58,6 @@ export default function Register() {
     // Daraja faqat o'quvchi uchun (o'qituvchi so'rovi ham o'quvchi sifatida boshlanadi, lekin darajasi unga kerak emas).
     const grade = form.role === 'student' ? parseGrade(form.grade_level) : null;
     if (grade !== null) payload.grade_level = grade;
-    if (form.role === 'student') {
-      for (const key of ['english_level', 'russian_level']) {
-        const lvl = parseLanguageLevel(form[key]);
-        if (lvl) payload[key] = lvl;
-      }
-    }
     for (const key of ['first_name', 'last_name', 'email', 'phone']) {
       if (form[key].trim()) payload[key] = form[key].trim();
     }
@@ -208,15 +198,6 @@ export default function Register() {
             options={GRADE_OPTIONS}
             error={fieldErrors.grade_level}
             hint="Ixtiyoriy. Faqat sizning darajangizdagi testlar ko'rinadi; keyin Profilda o'zgartirishingiz mumkin."
-          />
-        )}
-        {form.role === 'student' && (
-          <LanguageLevelFields
-            idPrefix="register"
-            values={form}
-            errors={fieldErrors}
-            onChange={(name, value) => onChange({ target: { name, value } })}
-            hints={{ english_level: "Ixtiyoriy. Faqat shu darajadagi til testlari ko'rinadi." }}
           />
         )}
         <Input

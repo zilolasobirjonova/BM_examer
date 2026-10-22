@@ -8,7 +8,6 @@ import {
   languageOptions,
   parseLanguage,
   parseLanguageLevel,
-  userLevelFor,
 } from './languageLevels';
 
 describe('languageLevels', () => {
@@ -39,13 +38,6 @@ describe('languageLevels', () => {
     expect(opts).toHaveLength(10);
     expect(opts[0]).toEqual({ value: '', label: 'Tanlanmagan' });
     expect(languageOptions().map((o) => o.value)).toEqual(['', 'en', 'ru']);
-  });
-  it('userLevelFor: test tiliga mos daraja', () => {
-    const s = { english_level: 'B1', russian_level: 'A2' };
-    expect(userLevelFor(s, 'en')).toBe('B1');
-    expect(userLevelFor(s, 'ru')).toBe('A2');
-    expect(userLevelFor(s, '')).toBe('');
-    expect(userLevelFor(null, 'en')).toBe('');
   });
   it('isOlympiad: nomi "Olimpiada" bilan boshlansa', () => {
     expect(isOlympiad({ title: 'Olimpiada: Matematika (5-sinf)' })).toBe(true);
