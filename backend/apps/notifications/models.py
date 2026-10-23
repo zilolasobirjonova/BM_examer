@@ -15,6 +15,7 @@ class Notification(models.Model):
     class Kind(models.TextChoices):
         TEACHER_REQUEST_APPROVED = 'teacher_request_approved', 'Teacher request approved'
         TEACHER_REQUEST_REJECTED = 'teacher_request_rejected', 'Teacher request rejected'
+        TEACHER_REQUEST_NEW = 'teacher_request_new', 'New teacher request (for admins)'
         ANSWERS_REVEALED = 'answers_revealed', 'Answers revealed'
         TEST_ASSIGNED = 'test_assigned', 'Test assigned'
         CLASS_ADDED = 'class_added', 'Added to class'

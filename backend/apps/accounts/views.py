@@ -47,9 +47,13 @@ class RegisterView(generics.CreateAPIView):
         # Ikki parallel register bir xil login/email bilan serializer tekshiruvidan o'tib, DB cheklovida to'qnashishi
         # mumkin (katta-kichik harfsiz unikal constraint) — 500 emas, aniq 400.
         try:
-            return super().create(request, *args, **kwargs)
+            response = super().create(request, *args, **kwargs)
         except IntegrityError:
             raise ValidationError({'username': ['Bu login yoki email allaqachon band.']}) from None
+        if response.status_code == status.HTTP_201_CREATED and response.data.get('teacher_request') == 'pending':
+            # "O'qituvchi" tanlangan: akkaunt student bo'lib yaratiladi, adminlar xabardor qilinadi.
+            notify_admins_teacher_request(User.objects.get(pk=response.data['id']))
+        return response
 
 
 class LoginView(TokenObtainPairView):
@@ -144,7 +148,23 @@ class RequestTeacherView(generics.GenericAPIView):
                 'already_requested', status=409,
             )
         request.user.refresh_from_db()
+        notify_admins_teacher_request(request.user)
         return Response(ProfileSerializer(request.user, context={'request': request}).data)
+
+
+def notify_admins_teacher_request(applicant):
+    """Yangi o'qituvchi so'rovi: barcha FAOL adminlarga bildirishnoma (admin panelida so'rovlar filtri havolasi bilan).
+
+    Bildirishnoma xatosi ro'yxatdan o'tish/so'rovni yiqitmaydi (safe_notify_many)."""
+    admin_ids = list(User.objects.filter(role=User.Role.ADMIN, is_active=True).values_list('pk', flat=True))
+    if not admin_ids:
+        return []
+    name = applicant.get_full_name() or applicant.username
+    return notif.safe_notify_many(
+        admin_ids, kind=Notification.Kind.TEACHER_REQUEST_NEW, title="Yangi o'qituvchi so'rovi",
+        body=f"{name} (@{applicant.username}) o'qituvchi bo'lishni so'radi.",
+        link='/admin/users?teacher_request=pending',
+    )
 
 
 def _other_active_admins(user):

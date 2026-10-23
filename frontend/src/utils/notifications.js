@@ -3,6 +3,7 @@ import { safeInternalPath } from './roles';
 // Backend `Notification.kind` qiymatlari (backend/apps/notifications/models.py).
 export const KIND_APPROVED = 'teacher_request_approved';
 export const KIND_REJECTED = 'teacher_request_rejected';
+export const KIND_REQUEST_NEW = 'teacher_request_new'; // adminlarga: yangi o'qituvchi so'rovi, link: /admin/users?teacher_request=pending
 export const KIND_ANSWERS = 'answers_revealed';
 // Bosqich 8: sinflar.
 export const KIND_ASSIGNED = 'test_assigned'; // link: /student/tests/<id>
@@ -15,6 +16,7 @@ export const PROFILE_KINDS = new Set([KIND_APPROVED, KIND_REJECTED]);
 export function linkLabel(kind) {
   if (kind === KIND_APPROVED) return "Panelga o'tish";
   if (kind === KIND_REJECTED) return "Profilga o'tish";
+  if (kind === KIND_REQUEST_NEW) return "So'rovni ko'rish";
   if (kind === KIND_ANSWERS) return "Natijani ko'rish";
   if (kind === KIND_ASSIGNED) return 'Testni ochish';
   if (kind === KIND_CLASS_ADDED) return 'Bosh sahifa';

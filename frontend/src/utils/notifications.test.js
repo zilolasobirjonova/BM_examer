@@ -48,6 +48,10 @@ describe('yordamchilar', () => {
     expect(linkLabel('teacher_request_approved')).toBe("Panelga o'tish");
     expect(linkLabel('teacher_request_rejected')).toBe("Profilga o'tish");
     expect(linkLabel('answers_revealed')).toBe("Natijani ko'rish");
+    expect(linkLabel('teacher_request_new')).toBe("So'rovni ko'rish");
     expect(linkLabel('boshqa')).toBe('Ochish');
+  });
+  it('adminga yuboriladigan so‘rov havolasi xavfsiz (filtr bilan ochiladi)', () => {
+    expect(safeNotificationLink('/admin/users?teacher_request=pending')).toBe('/admin/users?teacher_request=pending');
   });
 });

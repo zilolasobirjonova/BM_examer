@@ -1,7 +1,15 @@
-import { FiAward, FiBell, FiCheckCircle, FiClipboard, FiUsers, FiXCircle } from 'react-icons/fi';
-import { KIND_ANSWERS, KIND_APPROVED, KIND_ASSIGNED, KIND_CLASS_ADDED, KIND_REJECTED } from '../../utils/notifications';
+import { FiAward, FiBell, FiCheckCircle, FiClipboard, FiUserPlus, FiUsers, FiXCircle } from 'react-icons/fi';
+import {
+  KIND_ANSWERS,
+  KIND_APPROVED,
+  KIND_ASSIGNED,
+  KIND_CLASS_ADDED,
+  KIND_REJECTED,
+  KIND_REQUEST_NEW,
+} from '../../utils/notifications';
 
 const KINDS = {
+  [KIND_REQUEST_NEW]: { Icon: FiUserPlus, tone: 'info' },
   [KIND_APPROVED]: { Icon: FiCheckCircle, tone: 'success' },
   [KIND_REJECTED]: { Icon: FiXCircle, tone: 'danger' },
   [KIND_ANSWERS]: { Icon: FiAward, tone: 'info' },
