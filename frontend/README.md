@@ -21,7 +21,7 @@ Prod build: `VITE_API_URL=https://api.example.uz/api npm run build` — `VITE_AP
 - **Parolni o'zgartirish:** `changePassword()` javobi `{detail, access, refresh}`; yangi juftlik `tokenStorage` ga darhol yoziladi (backend eskilarini bekor qiladi). Profil sahifasida parol almashtirish formasi bor.
 - **429 (throttle):** backend `{detail, code:"throttled"}` + `Retry-After`. `extractApiError`/`parseApiError` o'zbekcha xabar qaytaradi: "Juda ko'p urinish. N soniyadan keyin qayta urinib ko'ring." (Retry-After soniya yoki HTTP sana; bo'lmasa — "Juda ko'p urinish. Birozdan keyin qayta urinib ko'ring."). `parsed.retryAfter` ham beriladi. Login va Register shu xabarni `role="alert"` bilan ko'rsatadi. QAROR: tugma Retry-After davomida O'CHIRILMAYDI — chegarani server majburlaydi, mijoz taymeri murakkablik va ekran o'quvchilar uchun shovqin qo'shadi; kerak bo'lsa `parsed.retryAfter` asosida keyin qo'shish oson.
 - **Ruxsatsiz rol:** `RoleRoute` redirect emas, 403 sahifasini ko'rsatadi.
-- **Tema (11b):** uch holat — Avto (tizim `prefers-color-scheme`, jonli kuzatiladi) / Yorug' / Qorong'i; default Avto. `<html data-theme>` doim HAQIQIY ko'rinish (`light|dark`), tanlov `bm_theme` (`auto|light|dark`). `public/theme-init.js` (tashqi sinxron skript) birinchi paint'dan oldin qo'llaydi. Batafsil — "Bosqich 11b".
+- **Tema (11b):** uch holat — Avto (tizim `prefers-color-scheme`, jonli kuzatiladi) / Yorug' / Qorong'i; default Avto. `<html data-theme>` doim HAQIQIY ko'rinish (`light|dark`), tanlov `bm_theme` (`auto|light|dark`). `public/theme-init.js` (tashqi sinxron skript) birinchi paint'dan oldin qo'llaydi. Batafsil — "Bosqich 11b". Bosqich 15: rang sxemasi (`bm_scheme`, `<html data-scheme>`) rejimdan mustaqil ikkinchi o'q, standart `blue` — "Bosqich 15".
 - **MathRenderer:** `$...$` inline, `$$...$$` blok, `\$` literal dollar; KaTeX `trust:false, throwOnError:false`; oddiy matn React orqali escape qilinadi.
 - **Timer:** `Date.now()` farqiga asoslangan (`hooks/useCountdown.js`), `expiresAt` + `serverOffsetMs` (serverNow - clientNow) bilan server vaqtiga tuzatiladi.
 - Context fayllari `auth-context.js` / `theme-context.js` deb nomlangan: Windows'da `AuthContext.jsx` bilan registrsiz to'qnashmasligi uchun.
@@ -411,7 +411,7 @@ Yangi: `hooks/useRobots.test`, `utils/{prefetchRoute,toastConfig,codeHints}.test
 **Tekshiruv (brauzer, Chromium, haqiqiy backend):** 3 rol x (375/1024) x (Yorug'/Qorong'i) asosiy sahifalarda axe `violations` = 0 (mavjud ma'lumot oz: dev bazada 3 foydalanuvchi, 7 bildirishnoma); Avto'da `resize_window colorScheme` bilan tizim o'zgarishi jonli (eslatma: fon tabda hodisa render'dan keyin keladi); iframe zondi: birinchi ko'rinishdagi `data-theme` darhol to'g'ri (FOUC yo'q: sistem light/Auto, aniq dark, aniq light). Gradient fonlardagi kontrast axe'da `incomplete` (avtomatik hisoblanmaydi) — tokenlar (`--text-muted` va h.k.) 11b da o'zgarmadi.
 
 
-## Pushti gul dizayni
+## Pushti gul dizayni (Bosqich 15 dan: `rose` sxemasi)
 
 Butun sayt qizlarga mos pushti-olxo'ri palitrasida; mavjud Avto/Yorug'/Qorong'i almashtirgich saqlangan (Yorug' = och pushti/krem + oq kartalar, Qorong'i = chuqur olxo'ri). Faqat vizual o'zgardi: matnlar, shriftlar (Inter) va brend nomi o'z holicha.
 
@@ -503,3 +503,61 @@ Backend kontrakti: `backend/README.md` "Bosqich 14a". Yangi fayllar: `src/pages/
 **Brauzer tekshiruvi (Claude Browser pane, Vite dev, haqiqiy backend):** landing/about/guide/verify, 375 va 1024px, yorug' va qorong'i: axe 0, gorizontal skroll yo'q, kontrast skripti (gradient to'xtash ranglari bilan, eng yomon fon) 0 kamchilik. Imtihon 375x812 / 360x640 / 812x375 (demo test): rad etish -> "To'liq ekransiz davom etish", savol/variant/panel/tasdiq oynasi ko'rildi, axe 0, tegish maydonlari o'lchandi. **Sertifikat yuklash haqiqiy backendda sinalmadi** (14a tayyor emas edi: ishlayotgan serverda `/results/attempt/{id}/certificate/` 404, migratsiya qo'llanmagan): UI mock bilan testlangan. Haqiqiy iOS Safari/Android Chrome'da qo'lda tekshirilmagan (Chromium mobil emulyatsiyasi). Eslatma: brauzer pane'da `requestFullscreen` hech qachon hal bo'lmaydi (7b dagi kuzatuv) — aynan shu holat "osilib qolish" yo'lini (2.5 s) tekshirdi.
 
 **Cheklovlar:** `Content-Disposition` CORS'da ochilmagan bo'lsa fayl nomi `sertifikat-{id}.pdf` bo'ladi (backend `CORS_EXPOSE_HEADERS` ga qo'shilsa serverdagi nom ishlaydi); `canonical`/`og:url` landing uchun ham yo'q (domen noma'lum); landing matnidagi "ikkinchi marta chiqilsa avtomatik yakunlanadi" standart limit 2 ga asoslangan — test sozlamasida boshqacha bo'lsa imtihon ichidagi chip/ogohlantirish haqiqiy limitni ko'rsatadi.
+
+
+## Bosqich 15: xalqaro dizayn — rang sxemalari
+
+Sayt faqat pushti-gulli edi (qizlarga mo'ljallangan). Xalqaro auditoriya uchun NEYTRAL standart kerak bo'ldi, shuning uchun rejimdan (Avto/Yorug'/Qorong'i) MUSTAQIL ikkinchi o'q qo'shildi: **rang sxemasi**. "Pushti gul" o'chirilmadi — u uchinchi sxema sifatida qoldi (yuqoridagi "Pushti gul dizayni" bo'limi `rose` sxemasi uchun amal qiladi).
+
+### Sxemalar
+
+| Kalit (`data-scheme`) | Nomi (UI) | Yorug' | Qorong'i | Aksent / ikkinchi aksent | Dekor |
+|---|---|---|---|---|---|
+| `blue` (STANDART) | Ko'k-oltin | fon `#f6f8fc`, karta oq, matn `#14213d` | fon `#0b1220`, karta `#172033` | `#2a4fa8` / `#1e3a8a` (matn), oltin `#d4a437` (matn uchun `#7a5a10`) | geometrik (konsentrik yoylar, nuqtali to'r, oltin chiziq) |
+| `emerald` | Zumrad | fon `#f2f8f6`, matn `#10281f` | fon `#08181a`, karta `#11292b` | `#047857` / `#065f46`, sariq-oltin `#d9a21b` | geometrik (xuddi shu) |
+| `rose` | Pushti gul | fon `#fff7fa` | fon `#1d0f1f` | avvalgi pushti (`#be185d`, `#f472b6`) — tokenlar O'ZGARMAGAN | gul bezaklari (FAQAT shu yerda) |
+
+Saqlash: `localStorage.bm_scheme` (`blue|emerald|rose`; yo'q/noma'lum/xato -> `blue`), rejim `bm_theme` alohida. **Migratsiya:** mavjud foydalanuvchining `bm_theme` sozlamasi saqlanadi; sxema kaliti yo'q -> `blue`. Ya'ni eski foydalanuvchi pushti o'rniga ko'k-oltinni ko'radi — bu ATAYIN (pushtini Navbar/Profil'dan qayta tanlash mumkin).
+
+### Texnik tuzilma
+
+- `<html data-theme="dark|light" data-scheme="blue|emerald|rose">`. `public/theme-init.js` ikkalasini ham birinchi paint'dan oldin qo'yadi (FOUC yo'q) va `theme-color` meta'ni sxema + rejimga moslaydi. `index.html` statik default: `data-scheme="blue"`.
+- `src/utils/theme.js`: `SCHEMES`, `SCHEME_LABELS`, `normalizeScheme`, `readStoredScheme/writeStoredScheme`, `THEME_COLORS[scheme][mode]` (= shu sxema/rejimdagi `--bg`; `tokens.test.js` tekshiradi), `applyTheme(mode, theme, scheme, doc)`.
+- `ThemeContext`: `scheme`, `setScheme` (qiymat normalizatsiya qilinadi; `storage` hodisasi orqali boshqa tab bilan sinxron). `isDark` hali bor (kerak bo'lsa), lekin toast endi CSS tokenlardan.
+- `src/styles/index.css` 3 qatlam: (1) `:root` — radius/shrift/o'lchamlar; (2) `:root[data-theme=dark|light]` — rejimga xos semantik ranglar (xato/muvaffaqiyat/ogohlantirish/info — sxemadan mustaqil); (3) `:root[data-scheme=X][data-theme=Y]` — 3 x 2 = 6 blok: fon, sirt, matn, aksent, grafik (`--chart-1..6`), gradient, soya, gul tokenlari. Yangi tokenlar: `--primary-solid` + `--on-primary-solid` (qattiq to'ldirish ustida oq matn, masalan imtihon savol navigatsiyasida tanlangan katak), `--accent`, `--accent-text`, `--accent-rgb` (oltin: bezak/belgi; matn uchun `--accent-text`), `--deco-line` (geometrik dekor chizig'i). Mavjud token nomlari o'zgarmagan.
+- Gul yo'li: `Floral.css` — `:root:not([data-scheme='rose']) .floral { display:none }` (yangi sxema qo'shilsa ham gul chiqmaydi); `<SchemeFloralSprite />` (App.jsx) sprite'ni faqat `rose` da DOM'ga chiqaradi. Neytral muqobillar (CSS, qo'shimcha DOM/rasm yo'q, `aria-hidden` pseudo-elementlar): Login/Register burchak yoylari (`.auth-page::before/::after`), PageHeader nuqtali to'r (`::after`), EmptyState ikki rangli chiziq (`::before`), Footer oltin chiziq (`.floral-line` qayta uslublangan), Landing hero yoylari + nuqtali to'r.
+- Toast (`utils/toastConfig.js`): rang/fon/chegara `var(--surface-solid|--text|--border-strong)`; qattiq pushti ranglar qolmagan. `toasterProps({ isMobile })`.
+- UI: Profil "Ko'rinish" kartasi — ikki guruh: "Rejim" (`ThemeRadioGroup`) va "Rang sxemasi" (`SchemeRadioGroup`; rang chipi + MATN nomi + tanlanganda belgi — rangga tayanmaydi; native radio'lar: strelka tugmalari). `ThemeToggle` (Navbar, ommaviy sarlavha, Login/Register/ChangePassword) paneli ikki bo'lim; tugma nomi `Mavzu: Avto, Ko'k-oltin`. **Qaror:** Auth sahifalarida ham xuddi shu `ThemeToggle` ishlatiladi, shuning uchun sxema u yerda ham tanlanadi (alohida soddalashtirilgan variant qilinmadi — bitta komponent, kam kod). Chip ranglari (`.scheme-swatch[data-scheme]`) har sxemaning O'Z ranglari, shuning uchun ThemeToggle.css'da ataylab qattiq HEX.
+
+### Yangi sxema qo'shish
+
+1. `index.css` ga `:root[data-scheme='X'][data-theme='dark']` va `...='light'` bloklarini qo'shing (mavjud blokdan nusxa; barcha tokenlar bo'lishi shart — `tokens.test.js` `REQUIRED` ro'yxati).
+2. `utils/theme.js`: `SCHEMES`, `SCHEME_LABELS`, `THEME_COLORS[X]` ( = `--bg` qiymatlari ); `public/theme-init.js` dagi `colors` jadvali va `savedScheme` shartiga qo'shing.
+3. `ThemeToggle.css` ga `.scheme-swatch[data-scheme='X']` chipini qo'shing.
+4. `src/test/tokensCss.js` dagi `SCHEMES` ro'yxati va `tokens.test.js` — kontrast testi yangi sxemani avtomatik tekshiradi (6 emas, 2 ta yangi kombinatsiya).
+5. Gul kerak emas: `:not([data-scheme='rose'])` qoidalari neytral dekorni o'zi beradi.
+
+### Kontrast natijalari (WCAG 2.x, statik hisob: `src/test/tokensCss.js` + `styles/tokens.test.js`)
+
+Har katakda eng yomon juftlik (maqsad: matn >= 4.5, UI/grafik/fokus >= 3). Karta = `--glass-bg` sahifa foni ustida; `--bloom-bg` ikkala chekkasi karta ustida; gradient ikkala chekkasi bilan.
+
+| Sxema/rejim | `--text` | `--text-muted` | `--text-faint` | `--primary-text` | holat matnlari* | `--on-gradient` (2 chekka) | oq / `--primary-solid` | `--control-border` | `--primary` (fokus halqa) | `--chart-1..6` | `--accent-text` |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| blue / yorug' | 12.8 | 6.7 | 6.4 | 8.3 | 6.1 | 7.5 | 10.4 | 3.7 | 7.1 | 4.1 | 6.0 |
+| blue / qorong'i | 11.1 | 7.0 | 7.4 | 7.1 | 8.6 | 7.4 | 5.7 | 4.3 | 6.4 | 6.0 | 8.4 |
+| emerald / yorug' | 13.0 | 6.5 | 5.8 | 6.4 | 6.0 | 5.5 | 5.5 | 3.5 | 5.1 | 4.4 | 6.4 |
+| emerald / qorong'i | 10.1 | 6.7 | 7.6 | 7.4 | 8.0 | 8.9 | 5.5 | 4.6 | 7.9 | 5.7 | 9.1 |
+| rose / yorug' | 13.1 | 7.1 | 7.7 | 4.9 | 6.1 | 6.1 | 6.0 | 4.7 | 3.3 | 4.2 | 6.7 |
+| rose / qorong'i | 10.5 | 6.5 | 7.9 | 6.7 | 8.9 | 6.1 | 6.0 | 4.7 | 6.4 | 6.4 | 11.7 |
+
+\* `--danger/success/warning/info-text`. Eng yomon qiymat: matn 4.9 (rose yorug', `--primary-text` bloom chekkasida), UI 3.3 (rose yorug', `--primary` oq-pushti fonda — avvalgi dizayn bilan bir xil). `--focus-ring` (shaffof, faqat `qnav` kabi joylarda qo'shimcha) o'lchovga kirmaydi; asosiy fokus `outline: var(--primary)`. Disabled elementlar WCAG kontrastidan ozod (faqat o'lchanmadi).
+
+### Logo va ikonlarni yangilash tartibi
+
+`public/logo.svg` — BITTA neytral logo hamma sxemada (ko'k gradient yumaloq kvadrat, oq "BM", oltin yulduzcha + chiziq; 64x64). Yangilash: (1) `logo.svg` ni tahrirlang; (2) PNG ikonlar (`public/icons/`: `apple-touch-icon-180`, `icon-192`, `icon-512`, `maskable-512`) shu SVG'dan Edge headless bilan chiqariladi: `msedge --headless --default-background-color=00000000 --force-device-scale-factor=1 --window-size=N,N --screenshot=out.png file:///.../x.html` (x.html — SVG'ni N x N ga joylagan sahifa; `any` ikonlar yumaloq burchakli shaffof, `maskable` va `apple-touch` to'liq maydon, kontent maskable uchun 70% masshtabda — xavfsiz zona ichida); (3) natijani ko'zdan kechiring; (4) `manifest.webmanifest` `theme_color` (`#1e3a8a`) / `background_color` (`#f6f8fc`) standart sxemaga mos.
+
+### Tekshiruvlar (Bosqich 15)
+
+Yangi/yangilangan testlar: `styles/tokens.test.js` (6 kombinatsiya x majburiy tokenlar, `rose` avvalgidek, blue/emerald da pushti qoldiq yo'q, kontrast hisobi), `context/ThemeContext.test.jsx` (sxema saqlash, noma'lum qiymat, storage xatosi, boshqa tab sinxroni, rejimdan mustaqillik), `utils/theme.test.js` (`theme-init.js`: data-scheme erta, theme-color, migratsiya), `pages/Profile.appearance.test.jsx` (radiogroup, klaviatura, saqlash, axe), `components/common/Floral.test.jsx` (gul faqat `rose`), `utils/toastConfig.test.js`.
+
+Brauzer (Claude Browser pane, Vite dev, haqiqiy backend, 375 va 1024px): axe (rang bo'yicha tekshiruvsiz qoidalar) + qo'lda kontrast skaneri (gradient chekkalari bilan; axe `backdrop`/gradient fonda noto'g'ri `#fff` hisoblagani uchun) — landing, about, guide, verify (guide/verify faqat 375px), login, register, student dashboard/testlar/natijalar/profil, teacher dashboard/testlar/natijalar, admin dashboard/foydalanuvchilar/fanlar, 3 sxema x 2 rejim: 0 buzilish.

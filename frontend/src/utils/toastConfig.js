@@ -9,11 +9,13 @@
 export const TOAST_DURATION = Object.freeze({ default: 4000, success: 3500, error: 6000 });
 export const MOBILE_QUERY = '(max-width: 640px)';
 
-export function toasterProps({ isDark, isMobile }) {
+// Ranglar CSS tokenlardan (rejim/sxema avtomatik) — JS'da isDark kerak emas.
+export function toasterProps({ isMobile }) {
   const style = {
-    background: isDark ? '#2a1530' : '#ffffff',
-    color: isDark ? '#fbe9f3' : '#3b1030',
-    border: `1px solid ${isDark ? 'rgba(249,168,212,0.18)' : 'rgba(157,23,77,0.16)'}`,
+    // Ranglar CSS tokenlardan (styles/index.css): rang sxemasi x rejim avtomatik; JS'da qattiq rang yo'q (Bosqich 15).
+    background: 'var(--surface-solid)',
+    color: 'var(--text)',
+    border: '1px solid var(--border-strong)',
     maxWidth: 'min(420px, calc(100vw - 32px))',
     overflowWrap: 'anywhere',
   };

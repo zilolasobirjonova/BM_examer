@@ -290,9 +290,9 @@
 .qnav__cell.is-current {
   outline: 3px solid var(--primary-text);
   outline-offset: 1px;
-  background: #be185d; /* oq matn bilan >= 4.5:1 (var(--primary) eski indigo da 4.47:1 edi) */
-  border-color: #be185d;
-  color: #fff;
+  background: var(--primary-solid); /* oq matn bilan >= 4.5:1 (har sxema x rejimda o'lchangan: tokens.test.js) */
+  border-color: var(--primary-solid);
+  color: var(--on-primary-solid);
 }
 .qnav__cell:focus-visible {
   outline: 3px solid var(--focus-ring);

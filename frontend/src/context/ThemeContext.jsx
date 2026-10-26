@@ -1,14 +1,29 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ThemeContext } from './theme-context';
-import { DARK_QUERY, THEME_KEY, applyTheme, normalizeMode, readStoredMode, resolveTheme, systemPrefersDark, writeStoredMode } from '../utils/theme';
+import {
+  DARK_QUERY,
+  SCHEME_KEY,
+  THEME_KEY,
+  applyTheme,
+  normalizeMode,
+  normalizeScheme,
+  readStoredMode,
+  readStoredScheme,
+  resolveTheme,
+  systemPrefersDark,
+  writeStoredMode,
+  writeStoredScheme,
+} from '../utils/theme';
 
 /**
  * Tema: uch holat (`mode`: auto | light | dark), default 'auto' (tizim prefers-color-scheme, o'zgarishi jonli kuzatiladi).
  * `theme` — haqiqiy ko'rinish ('light' | 'dark'), `isDark` — toast va boshqa JS-hisoblangan ranglar uchun.
- * Rang tokenlari CSS'da `data-theme` bo'yicha (styles/index.css), grafiklar CSS o'zgaruvchilar orqali — JS'da qayta hisoblash shart emas.
+ * `scheme` (Bosqich 15): rang sxemasi 'blue' | 'emerald' | 'rose' (default 'blue'), rejimdan MUSTAQIL; <html data-scheme> ga yoziladi.
+ * Rang tokenlari CSS'da `data-scheme` x `data-theme` bo'yicha (styles/index.css), grafiklar CSS o'zgaruvchilar orqali — JS'da qayta hisoblash shart emas.
  */
 export function ThemeProvider({ children }) {
   const [mode, setModeState] = useState(readStoredMode);
+  const [scheme, setSchemeState] = useState(readStoredScheme);
   const [systemDark, setSystemDark] = useState(systemPrefersDark);
 
   // Tizim sozlamasini kuzatish (faqat 'auto' da kerak, lekin arzon — doim tinglaymiz va holat tayyor turadi).
@@ -29,10 +44,11 @@ export function ThemeProvider({ children }) {
     return () => mql.removeListener?.(onChange);
   }, []);
 
-  // Boshqa tabda tema o'zgarsa shu tab ham mos keladi.
+  // Boshqa tabda tema/sxema o'zgarsa shu tab ham mos keladi.
   useEffect(() => {
     const onStorage = (e) => {
       if (e.key === THEME_KEY || e.key === null) setModeState(readStoredMode());
+      if (e.key === SCHEME_KEY || e.key === null) setSchemeState(readStoredScheme());
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -41,8 +57,8 @@ export function ThemeProvider({ children }) {
   const theme = resolveTheme(mode, systemDark);
 
   useEffect(() => {
-    applyTheme(mode, theme);
-  }, [mode, theme]);
+    applyTheme(mode, theme, scheme);
+  }, [mode, theme, scheme]);
 
   const setMode = useCallback((next) => {
     const value = normalizeMode(next);
@@ -50,6 +66,15 @@ export function ThemeProvider({ children }) {
     writeStoredMode(value);
   }, []);
 
-  const value = useMemo(() => ({ mode, theme, isDark: theme === 'dark', setMode }), [mode, theme, setMode]);
+  const setScheme = useCallback((next) => {
+    const value = normalizeScheme(next);
+    setSchemeState(value);
+    writeStoredScheme(value);
+  }, []);
+
+  const value = useMemo(
+    () => ({ mode, theme, isDark: theme === 'dark', scheme, setMode, setScheme }),
+    [mode, theme, scheme, setMode, setScheme],
+  );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

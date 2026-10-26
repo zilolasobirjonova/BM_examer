@@ -14,12 +14,11 @@ import Register from './pages/auth/Register';
 import ChangePassword from './pages/auth/ChangePassword';
 import { ExamSkeleton } from './components/common/PageSkeleton';
 import NotFound from './pages/NotFound';
-import useTheme from './hooks/useTheme';
 import useRobots from './hooks/useRobots';
 import useMediaQuery from './hooks/useMediaQuery';
 import { MOBILE_QUERY, toasterProps } from './utils/toastConfig';
 import { ROLES } from './utils/roles';
-import { FloralSprite } from './components/common/Floral';
+import { SchemeFloralSprite } from './components/common/Floral';
 import { loaders } from './utils/routeLoaders';
 
 // Admin/teacher sahifalari (recharts, KaTeX) va profil faqat kerak bo'lganda yuklanadi — boshlang'ich bundle kichik qoladi.
@@ -54,13 +53,12 @@ const Guide = lazy(loaders.Guide);
 const VerifyCertificate = lazy(loaders.VerifyCertificate);
 
 export default function App() {
-  const { isDark } = useTheme();
   const isMobile = useMediaQuery(MOBILE_QUERY);
   useRobots(); // <meta name="robots">: /, /login, /register, /about, /guide, /verify — index; qolgan hamma marshrut noindex
 
   return (
     <NotificationsProvider>
-      <FloralSprite />
+      <SchemeFloralSprite />
       <Routes>
         {/* "/": mehmon -> landing, kirgan foydalanuvchi -> o'z paneli (RootRoute). Ommaviy sahifalar autentifikatsiyasiz ochiladi. */}
         <Route index element={<RootRoute />} />
@@ -142,7 +140,7 @@ export default function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
 
-      <Toaster {...toasterProps({ isDark, isMobile })} />
+      <Toaster {...toasterProps({ isMobile })} />
     </NotificationsProvider>
   );
 }

@@ -581,3 +581,14 @@ BM_Exam_project/
 - [x] Ommaviy bosh sahifa va "Biz haqimizda / yo'riqnoma / aloqa" (kirmagan foydalanuvchi uchun)
 - [x] Avtomatik zaxira: Windows Task Scheduler skripti + tashqi papkaga nusxa, tiklashni tekshirish
 - [ ] KEYINGI (hali boshlanmagan): qayta mashq rejimi, "Xatolarim" bo'limi, umumiy reyting va medallar, ota-ona uchun faqat-o'qish havolasi, Telegram bildirishnomalari, har sinf/daraja uchun ko'p variantli olimpiada savollari, SMS bilan parol tiklash, imtihon jurnali, audio savollar
+
+### 📌 Bosqich 15: Xalqaro dizayn — rang sxemalari
+- [x] Rang sxemasi tanlovi (Navbar + Profil + kirish sahifalari): "Ko'k-oltin" (STANDART, xalqaro neytral), "Zumrad", "Pushti gul"; tokenlar orqali; tanlov saqlanadi; Avto/Yorug'/Qorong'i bilan birga ishlaydi
+- [x] Gulli bezaklar faqat "Pushti gul" sxemasida; standart sxemada geometrik/neytral bezak; logotip va theme-color sxemaga moslashadi; PNG ikonlar standart sxemada
+- [x] Kontrast (WCAG AA) hamma sxemada, ikkala temada; axe 0
+
+### 📌 Bosqich 16: Xalqaro tayyorlik — ko'p tillilik va huquqiy sahifalar
+- [ ] i18n infratuzilmasi (yengil, tashqi kutubxonasiz): tillar uz (lotin, standart), ru, en; til tanlagich; tanlov saqlanadi; `<html lang>`; sana/son formatlari tilga mos
+- [ ] Matnlarni til fayllariga ko'chirish: umumiy/kirish/o'quvchi (16a), o'qituvchi/admin (16b); backend xato kodlari uchun tarjima (CODE_HINTS)
+- [ ] Maxfiylik siyosati va Foydalanish shartlari sahifalari (NAMUNAVIY matn; yurist ko'rib chiqishi shart), cookie/saqlash haqida qisqa izoh
+- [ ] Vaqt zonasi: sanalar foydalanuvchi mahalliy vaqtida ko'rsatiladi (tekshiruv)

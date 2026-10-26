@@ -1,7 +1,8 @@
+import useTheme from '../../hooks/useTheme';
 import './Floral.css';
 
 /**
- * Dekorativ gul SVG'lari ("Pushti gul" dizayni). Tashqi rasm/shrift yo'q: barcha shakllar shu yerda,
+ * Dekorativ gul SVG'lari (FAQAT "rose" rang sxemasi: boshqa sxemalarda CSS bilan yashirilgan, sprite ham chiqarilmaydi). Tashqi rasm/shrift yo'q: barcha shakllar shu yerda,
  * ranglar CSS tokenlardan (--petal-1..3, --leaf) — tema bilan almashadi.
  *
  * <FloralSprite /> ilovada BIR marta chiqariladi (App.jsx); <Floral name="rose" /> unga <use> bilan murojaat qiladi.
@@ -65,6 +66,12 @@ export function FloralSprite() {
       </defs>
     </svg>
   );
+}
+
+/** Sprite faqat "rose" sxemasida chiqariladi (boshqa sxemalarda gul ko'rinmaydi — ortiqcha DOM kerak emas). */
+export function SchemeFloralSprite() {
+  const { scheme } = useTheme();
+  return scheme === 'rose' ? <FloralSprite /> : null;
 }
 
 /** Bitta gul/shoxcha. `className` orqali o'lcham va joylashuv beriladi. */

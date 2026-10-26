@@ -88,3 +88,8 @@
   color: var(--text-muted);
   font-size: 0.9rem;
 }
+
+/* Bosqich 15: "Ko'rinish" kartasi — Rejim va Rang sxemasi guruhlari orasida masofa */
+.profile-appearance__gap {
+  height: 18px;
+}

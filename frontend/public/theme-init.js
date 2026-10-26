@@ -1,13 +1,17 @@
-// Birinchi paint'dan oldin saqlangan mavzuni qo'llash (yonib ketishning oldini oladi). Sinxron, tashqi fayl (CSP: inline yo'q).
+// Birinchi paint'dan oldin saqlangan mavzu va rang sxemasini qo'llash (yonib ketishning oldini oladi). Sinxron, tashqi fayl (CSP: inline yo'q).
 // Qoidalar src/utils/theme.js bilan BIR XIL (o'zgartirsangiz ikkalasini yangilang; test: src/utils/theme.test.js):
-//   bm_theme = 'light' | 'dark' -> aniq tanlov (eski versiyadan saqlangan qiymatlar shu); boshqa/bo'sh -> 'auto' (tizim sozlamasi).
+//   bm_theme  = 'light' | 'dark' -> aniq tanlov (eski versiyadan saqlangan qiymatlar shu); boshqa/bo'sh -> 'auto' (tizim sozlamasi).
+//   bm_scheme = 'blue' | 'emerald' | 'rose'; boshqa/bo'sh -> 'blue' (standart). <html data-scheme> va theme-color meta shunga mos.
 (function () {
   var mode = 'auto';
+  var scheme = 'blue';
   try {
     var saved = localStorage.getItem('bm_theme');
     if (saved === 'light' || saved === 'dark') mode = saved;
+    var savedScheme = localStorage.getItem('bm_scheme');
+    if (savedScheme === 'emerald' || savedScheme === 'rose') scheme = savedScheme;
   } catch {
-    /* storage yo'q: auto */
+    /* storage yo'q: auto + blue */
   }
   var theme = mode;
   if (mode === 'auto') {
@@ -21,10 +25,21 @@
   }
   var doc = document;
   doc.documentElement.setAttribute('data-theme', theme);
-  if (mode === 'auto') return; // index.html dagi meta'lar allaqachon "auto" holatida
-  var scheme = doc.querySelector('meta[name="color-scheme"]');
-  if (scheme) scheme.setAttribute('content', mode);
-  var colors = { dark: '#1d0f1f', light: '#fff7fa' };
+  doc.documentElement.setAttribute('data-scheme', scheme);
+  // theme-color = shu sxema/rejimdagi --bg (src/utils/theme.js: THEME_COLORS)
+  var colors = {
+    blue: { dark: '#0b1220', light: '#f6f8fc' },
+    emerald: { dark: '#08181a', light: '#f2f8f6' },
+    rose: { dark: '#1d0f1f', light: '#fff7fa' },
+  }[scheme];
+  if (mode !== 'auto') {
+    var cs = doc.querySelector('meta[name="color-scheme"]');
+    if (cs) cs.setAttribute('content', mode);
+  }
   var metas = doc.querySelectorAll('meta[name="theme-color"]');
-  for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', colors[theme]);
+  for (var i = 0; i < metas.length; i++) {
+    var media = metas[i].getAttribute('media') || '';
+    var own = /dark/.test(media) ? 'dark' : 'light';
+    metas[i].setAttribute('content', colors[mode === 'auto' ? own : theme]);
+  }
 })();

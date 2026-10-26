@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { FiAward, FiKey, FiLayers, FiSave, FiSun, FiTrash2, FiUser } from 'react-icons/fi';
 import { changePassword, requestTeacher, updateProfile } from '../api/auth';
 import MyClasses from '../components/classes/MyClasses';
+import SchemeRadioGroup from '../components/layout/SchemeRadioGroup';
 import ThemeRadioGroup from '../components/layout/ThemeRadioGroup';
 import { Avatar, Badge, Button, ConfirmModal, Input, PageHeader, Select } from '../components/common';
 import useAuth from '../hooks/useAuth';
@@ -409,7 +410,10 @@ function AppearanceCard() {
         <FiSun aria-hidden="true" /> Ko&apos;rinish
       </h2>
       <p className="profile-hint">Avto — qurilmangiz sozlamasiga (yorug&apos; / qorong&apos;i) mos keladi va u o&apos;zgarsa birga o&apos;zgaradi.</p>
-      <ThemeRadioGroup label="Mavzu" />
+      <ThemeRadioGroup label="Rejim" heading />
+      <div className="profile-appearance__gap" />
+      <p className="profile-hint">Rang sxemasi rejimdan mustaqil: istalgan rejim bilan birga ishlaydi.</p>
+      <SchemeRadioGroup label="Rang sxemasi" heading />
     </section>
   );
 }
