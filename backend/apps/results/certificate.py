@@ -11,7 +11,8 @@ QOIDALAR
   `answers_locked` faqat to'g'ri javoblarni yashiradi). Shu sababli `score_visible_to_student` hozir tugallangan
   urinish uchun True. Qoida bitta joyda (shu funksiya): kelajakda ball yashirin bo'lsa PDF 403 certificate_unavailable,
   `certificate_available=false`, ommaviy tekshiruv esa ballsiz (score=null, degree=null) javob qaytaradi.
-- Shrift: loyihaga qo'shilgan DejaVu Sans (backend/assets/fonts, Bitstream Vera/DejaVu litsenziyasi) — lotin (oʻ gʻ),
+- Dizayn: jins-neytral rasmiy diplom (krem fon, to'q ko'k/oltin ramka, guilloche burchaklar, muhr, daraja lentasi).
+- Shrift: DejaVu Sans/Serif (backend/assets/fonts, Bitstream Vera/DejaVu litsenziyasi) - lotin (oʻ gʻ),
   kirill (Ғ Қ Ў Ҳ) qo'llaydi va OS shriftlariga bog'liq emas (Docker'da ham ishlaydi).
 """
 import io
@@ -144,21 +145,31 @@ def public_payload(attempt):
 # ----------------------------------------------------------------- PDF
 
 FONT_DIR = Path(settings.BASE_DIR) / 'assets' / 'fonts'
-FONT_FILES = {'CertFont': 'DejaVuSans.ttf', 'CertFontBold': 'DejaVuSans-Bold.ttf'}
+FONT_FILES = {
+    'CertFont': 'DejaVuSans.ttf', 'CertFontBold': 'DejaVuSans-Bold.ttf',
+    'CertSerif': 'DejaVuSerif.ttf', 'CertSerifBold': 'DejaVuSerif-Bold.ttf',
+}
 _fonts = {}
 
-PLUM = '#3b1030'  # asosiy matn
-ROSE = '#b04a7a'  # ramka / urg'u (pushti-olxo'ri)
-ROSE_LIGHT = '#e8a9c4'
-PETAL = '#f4b6cf'
-PETAL_DARK = '#e48fb4'
-CREAM = '#fff7ec'
-LEAF = '#b5cfa5'
-GOLD = '#f2c46d'
+# Jins-neytral rasmiy palitra; bosib chiqarishda (qora-oq) ham o'qiladi: matn to'q, bezak yupqa chiziq
+NAVY = '#1e3a5f'
+GOLD = '#b8923a'
+GOLD_LIGHT = '#e3cf9c'
+INK = '#1f2430'
+PAPER = '#fffdf8'
+WHITE = '#ffffff'
+# daraja lentasi: (fon, matn, chekka) — faqat daraja bo'yicha
+RIBBONS = {
+    'I daraja diplomi': ('#c9a13b', '#1a2438', '#7a5c14'),
+    'II daraja diplomi': ('#c3cad3', '#1a2438', '#6b7684'),
+    'III daraja diplomi': ('#b8733f', '#ffffff', '#6e3f1c'),
+    PARTICIPANT: (NAVY, '#ffffff', '#0f2038'),
+}
 
 
 def _register_fonts():
-    """(oddiy, qalin) shrift nomlari. Bundle'dagi DejaVu; topilmasa export.py shrifti (Arial/DejaVu tizim)."""
+    """(oddiy, qalin) sans shrift nomlari. Bundle'dagi DejaVu; topilmasa export.py shrifti (Arial/DejaVu tizim).
+    Serif juftligi `_serif_fonts()` da (bir xil paketdan, topilmasa sans)."""
     if _fonts:
         return _fonts['regular'], _fonts['bold']
     from reportlab.pdfbase import pdfmetrics
@@ -167,14 +178,19 @@ def _register_fonts():
     try:
         for name, fname in FONT_FILES.items():
             pdfmetrics.registerFont(TTFont(name, str(FONT_DIR / fname)))
-        _fonts.update(regular='CertFont', bold='CertFontBold')
+        _fonts.update(regular='CertFont', bold='CertFontBold', serif='CertSerif', serif_bold='CertSerifBold')
     except Exception:
         logger.warning('Sertifikat shrifti (%s) yuklanmadi, tizim shriftiga o\'tildi.', FONT_DIR, exc_info=True)
         from .export import _pdf_font
 
         f = _pdf_font()
-        _fonts.update(regular=f, bold=f)
+        _fonts.update(regular=f, bold=f, serif=f, serif_bold=f)
     return _fonts['regular'], _fonts['bold']
+
+
+def _serif_fonts():
+    _register_fonts()
+    return _fonts['serif'], _fonts['serif_bold']
 
 
 def font_missing_glyphs(text, font_name):
@@ -236,55 +252,152 @@ def fit_lines(text, font, max_size, min_size, max_width, max_lines):
     return lines, size
 
 
-def _hex(c, value):
+def _hex(value):
     from reportlab.lib.colors import HexColor
 
     return HexColor(value)
 
 
-def _flower(c, cx, cy, r, petals=8, color=PETAL, edge=PETAL_DARK, center=GOLD):
-    """Oddiy gul: doira-lepestkalar + markaz."""
-    c.setFillColor(_hex(c, color))
-    c.setStrokeColor(_hex(c, edge))
-    c.setLineWidth(0.6)
-    pr = r * 0.42
-    for i in range(petals):
-        a = 2 * math.pi * i / petals
-        c.circle(cx + math.cos(a) * r * 0.62, cy + math.sin(a) * r * 0.62, pr, stroke=1, fill=1)
-    c.setFillColor(_hex(c, center))
-    c.setStrokeColor(_hex(c, '#d9a441'))
-    c.circle(cx, cy, r * 0.32, stroke=1, fill=1)
+def _polyline(c, pts, close=False):
+    p = c.beginPath()
+    p.moveTo(*pts[0])
+    for pt in pts[1:]:
+        p.lineTo(*pt)
+    if close:
+        p.close()
+    return p
 
 
-def _leaf(c, cx, cy, length, angle_deg, color=LEAF):
-    """Barg: burilgan ellips."""
-    c.saveState()
-    c.translate(cx, cy)
-    c.rotate(angle_deg)
-    c.setFillColor(_hex(c, color))
-    c.setStrokeColor(_hex(c, '#8fb184'))
-    c.setLineWidth(0.5)
-    c.ellipse(0, -length * 0.22, length, length * 0.22, stroke=1, fill=1)
-    c.restoreState()
+def _rosette(c, cx, cy, radius, color, width, a=13, b=5, d_ratio=1.15):
+    """Guilloche rosetta: gipotroxoida (geometrik, o'simliksiz)."""
+    d = b * d_ratio
+    norm = (a - b) + d
+    turns = b // math.gcd(a, b)
+    n = 1400
+    pts = []
+    for i in range(n + 1):
+        t = 2 * math.pi * turns * i / n
+        x = (a - b) * math.cos(t) + d * math.cos((a - b) / b * t)
+        y = (a - b) * math.sin(t) - d * math.sin((a - b) / b * t)
+        pts.append((cx + radius * x / norm, cy + radius * y / norm))
+    c.setStrokeColor(_hex(color))
+    c.setLineWidth(width)
+    c.drawPath(_polyline(c, pts), stroke=1, fill=0)
+
+
+def _diamond(c, cx, cy, half):
+    return _polyline(c, [(cx, cy + half), (cx + half, cy), (cx, cy - half), (cx - half, cy)], close=True)
 
 
 def _corner(c, x, y, sx, sy):
-    """Burchak bezagi. (x, y) — burchak nuqtasi, sx/sy = +1/-1 yo'nalish (ichkariga)."""
-    def pt(dx, dy):
-        return x + sx * dx, y + sy * dy
+    """Burchak bezagi (guilloche): konsentrik choraklar, ichma-ich romblar va rosetta. (x, y) — burchak nuqtasi."""
+    start = {(1, 1): 0, (-1, 1): 90, (-1, -1): 180, (1, -1): 270}[(sx, sy)]
+    for r, col, w in ((78, NAVY, 1.0), (72, GOLD, 0.6), (66, GOLD_LIGHT, 0.5)):
+        c.setStrokeColor(_hex(col))
+        c.setLineWidth(w)
+        c.arc(x - r, y - r, x + r, y + r, startAng=start, extent=90)
+    cx, cy = x + sx * 40, y + sy * 40
+    for half, col, w in ((34, GOLD, 0.7), (27, NAVY, 0.7), (20, GOLD, 0.7)):
+        c.setStrokeColor(_hex(col))
+        c.setLineWidth(w)
+        c.drawPath(_diamond(c, cx, cy, half), stroke=1, fill=0)
+    _rosette(c, cx, cy, 25, NAVY, 0.45)
+    _rosette(c, cx, cy, 25, GOLD, 0.35, a=11, b=4, d_ratio=0.9)
+    c.setFillColor(_hex(GOLD))
+    c.circle(cx, cy, 2.2, stroke=0, fill=1)
 
-    leaves = ((58, 30, 44, 20), (30, 62, 44, 70), (82, 52, 32, 5), (50, 90, 32, 82), (96, 22, 30, 355))
-    for dx, dy, length, ang in leaves:
-        px, py = pt(dx, dy)
-        # burchak yo'nalishiga moslab burish (x ni ko'zgulaganda burchak 180-ang, y uchun -ang)
-        a = {(1, 1): ang, (-1, 1): 180 - ang, (1, -1): -ang, (-1, -1): ang + 180}[(sx, sy)]
-        _leaf(c, px, py, length, a)
-    for dx, dy, r, n, col, edge in (
-        (40, 40, 26, 8, PETAL, PETAL_DARK), (84, 30, 15, 6, '#f9cfe0', PETAL_DARK),
-        (30, 86, 15, 6, '#f9cfe0', PETAL_DARK), (72, 70, 11, 5, ROSE_LIGHT, ROSE),
-    ):
-        px, py = pt(dx, dy)
-        _flower(c, px, py, r, petals=n, color=col, edge=edge)
+
+def _star(c, cx, cy, r_out, r_in, color):
+    pts = []
+    for i in range(10):
+        ang = math.pi / 2 + i * math.pi / 5
+        r = r_out if i % 2 == 0 else r_in
+        pts.append((cx + r * math.cos(ang), cy + r * math.sin(ang)))
+    c.setFillColor(_hex(color))
+    c.drawPath(_polyline(c, pts, close=True), stroke=0, fill=1)
+
+
+def _laurel(c, cx, cy, radius, color):
+    """Ikki laurel novdasi (pastda tutashadi, tepasi ochiq). Klassik, jins-neytral."""
+    c.setFillColor(_hex(color))
+    c.setStrokeColor(_hex(color))
+    c.setLineWidth(0.8)
+    for side in (-1, 1):
+        base = 270 + side * 12
+        for i in range(8):
+            a = math.radians(base + side * i * 15)
+            px, py = cx + radius * math.cos(a), cy + radius * math.sin(a)
+            tangent = math.degrees(a) + side * 90  # novda bo'ylab (tepaga)
+            for off in (-38, 38):  # har tugunda ikki barg: ichkariga va tashqariga
+                c.saveState()
+                c.translate(px, py)
+                c.rotate(tangent + off * (-side))
+                c.ellipse(0, -1.9, 9.5 - i * 0.35, 1.9, stroke=0, fill=1)
+                c.restoreState()
+        # novda chizig'i
+        c.arc(cx - radius, cy - radius, cx + radius, cy + radius,
+              startAng=270 if side == 1 else 270 - 105, extent=105)
+
+
+def _medallion(c, cx, cy):
+    """Muhr: tishli chekka, konsentrik doiralar, laurel va markazda yulduz."""
+    teeth = 40
+    pts = []
+    for i in range(teeth * 2):
+        ang = math.pi * i / teeth
+        r = 38 if i % 2 == 0 else 34.5
+        pts.append((cx + r * math.cos(ang), cy + r * math.sin(ang)))
+    c.setFillColor(_hex(GOLD))
+    c.setStrokeColor(_hex(NAVY))
+    c.setLineWidth(0.8)
+    c.drawPath(_polyline(c, pts, close=True), stroke=1, fill=1)
+    c.setFillColor(_hex(PAPER))
+    c.setStrokeColor(_hex(NAVY))
+    c.setLineWidth(1.4)
+    c.circle(cx, cy, 30, stroke=1, fill=1)
+    c.setLineWidth(0.5)
+    c.setStrokeColor(_hex(GOLD))
+    c.circle(cx, cy, 27.5, stroke=1, fill=0)
+    _laurel(c, cx, cy + 1, 19.5, NAVY)
+    _star(c, cx, cy + 1, 10.5, 4.4, GOLD)
+    c.setStrokeColor(_hex(NAVY))
+    c.setLineWidth(0.5)
+    _star_outline(c, cx, cy + 1, 10.5, 4.4)
+
+
+def _star_outline(c, cx, cy, r_out, r_in):
+    pts = []
+    for i in range(10):
+        ang = math.pi / 2 + i * math.pi / 5
+        r = r_out if i % 2 == 0 else r_in
+        pts.append((cx + r * math.cos(ang), cy + r * math.sin(ang)))
+    c.drawPath(_polyline(c, pts, close=True), stroke=1, fill=0)
+
+
+def _ornament_line(c, cx, y, half, color=GOLD):
+    """Gorizontal chiziq, o'rtasida romb."""
+    c.setStrokeColor(_hex(color))
+    c.setFillColor(_hex(color))
+    c.setLineWidth(0.9)
+    c.line(cx - half, y, cx - 9, y)
+    c.line(cx + 9, y, cx + half, y)
+    c.drawPath(_diamond(c, cx, y, 4.2), stroke=0, fill=1)
+
+
+def _ribbon(c, cx, cy, width, height, fill, edge):
+    """Daraja lentasi: ikki uchi kesilgan (chaqmoq) lenta."""
+    x0, x1 = cx - width / 2, cx + width / 2
+    y0, y1 = cy - height / 2, cy + height / 2
+    notch = height * 0.32
+    pts = [(x0, y1), (x1, y1), (x1 - notch, cy), (x1, y0), (x0, y0), (x0 + notch, cy)]
+    c.setFillColor(_hex(fill))
+    c.setStrokeColor(_hex(edge))
+    c.setLineWidth(1.2)
+    c.drawPath(_polyline(c, pts, close=True), stroke=1, fill=1)
+    c.setStrokeColor(_hex(WHITE))
+    c.setLineWidth(0.5)
+    c.line(x0 + notch + 4, y1 - 3.5, x1 - 4, y1 - 3.5)
+    c.line(x0 + notch + 4, y0 + 3.5, x1 - 4, y0 + 3.5)
 
 
 def build_certificate_pdf(attempt):
@@ -293,117 +406,147 @@ def build_certificate_pdf(attempt):
     from reportlab.graphics.barcode.qr import QrCodeWidget
     from reportlab.graphics.shapes import Drawing
     from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.pdfbase.pdfmetrics import stringWidth
     from reportlab.pdfgen import canvas
 
-    regular, bold = _register_fonts()
+    sans, sans_bold = _register_fonts()
+    serif, serif_bold = _serif_fonts()
     W, H = landscape(A4)
     code = attempt.certificate_code
     test = attempt.test
     degree, is_diploma = degree_for(attempt.percentage)
     title = 'DIPLOM' if is_diploma else 'SERTIFIKAT'
-    name = _safe(student_display_name(attempt.student), bold)
-    test_title = _safe(test.title, regular)
-    subject = _safe(test.subject.name, regular)
+    name = _safe(student_display_name(attempt.student), serif_bold)
+    test_title = _safe(test.title, serif_bold)
+    subject = _safe(test.subject.name, sans)
     finished = attempt.finished_at or timezone.now()
-    date_text = timezone.localtime(finished).strftime('%d.%m.%Y') if timezone.is_aware(finished) \
-        else finished.strftime('%d.%m.%Y')
+    if timezone.is_aware(finished):
+        finished = timezone.localtime(finished)
+    date_text = finished.strftime('%d.%m.%Y')
     result = (
-        f'Natija: {format_number(attempt.score)} / {format_number(max_score_of(test))} ball '
+        f'{format_number(attempt.score)} / {format_number(max_score_of(test))} ball '
         f'({format_number(attempt.percentage)}%)'
     )
     url = verify_url(code)
 
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=(W, H))
-    c.setTitle(f'{title.capitalize()} — {display_code(code)}')
+    c.setTitle(f'{title.capitalize()} - {display_code(code)}')
     c.setAuthor(settings.SITE_NAME)
 
-    # fon va ramka
-    c.setFillColor(_hex(c, CREAM))
+    # fon va qo'sh ramka (to'q ko'k + oltin)
+    c.setFillColor(_hex(PAPER))
     c.rect(0, 0, W, H, stroke=0, fill=1)
-    c.setStrokeColor(_hex(c, ROSE))
-    c.setLineWidth(3)
-    c.roundRect(18, 18, W - 36, H - 36, 14, stroke=1, fill=0)
-    c.setStrokeColor(_hex(c, ROSE_LIGHT))
-    c.setLineWidth(1)
-    c.roundRect(27, 27, W - 54, H - 54, 10, stroke=1, fill=0)
-    for (x, y, sx, sy) in ((27, 27, 1, 1), (W - 27, 27, -1, 1), (27, H - 27, 1, -1), (W - 27, H - 27, -1, -1)):
+    c.setStrokeColor(_hex(NAVY))
+    c.setLineWidth(3.2)
+    c.rect(16, 16, W - 32, H - 32, stroke=1, fill=0)
+    c.setStrokeColor(_hex(GOLD))
+    c.setLineWidth(1.4)
+    c.rect(23, 23, W - 46, H - 46, stroke=1, fill=0)
+    c.setStrokeColor(_hex(NAVY))
+    c.setLineWidth(0.6)
+    c.rect(28, 28, W - 56, H - 56, stroke=1, fill=0)
+    for (x, y, sx, sy) in ((28, 28, 1, 1), (W - 28, 28, -1, 1), (28, H - 28, 1, -1), (W - 28, H - 28, -1, -1)):
         _corner(c, x, y, sx, sy)
 
     cx = W / 2
-    text_w = W - 2 * 135  # burchak gullariga tegmaydi
+    text_w = W - 2 * 130  # burchak bezaklariga tegmaydi
 
-    c.setFillColor(_hex(c, PLUM))
-    c.setFont(bold, 44)
-    c.drawCentredString(cx, H - 100, ' '.join(title))  # harf oralig'i
-    c.setFillColor(_hex(c, ROSE))
-    c.setLineWidth(1.5)
-    c.setStrokeColor(_hex(c, ROSE))
-    c.line(cx - 90, H - 114, cx + 90, H - 114)
-    _flower(c, cx, H - 114, 7, petals=6)
+    _medallion(c, cx, H - 82)
+    c.setFillColor(_hex(NAVY))
+    c.setFont(serif_bold, 40)
+    c.drawCentredString(cx, H - 160, ' '.join(title))
+    _ornament_line(c, cx, H - 174, 120)
+    c.setFillColor(_hex(INK))
+    c.setFont(sans, 13)
+    c.drawCentredString(cx, H - 198, 'Ushbu hujjat tasdiqlaydi')
 
-    c.setFillColor(_hex(c, PLUM))
-    c.setFont(regular, 14)
-    c.drawCentredString(cx, H - 140, 'Ushbu hujjat quyidagi ishtirokchiga taqdim etiladi')
+    # markaziy blok: ism / test / matn — balandligi o'lchab, bo'sh joyga markazlanadi
+    name_lines, name_size = fit_lines(name, serif_bold, 40, 22, text_w, 2)
+    t_lines, t_size = fit_lines(test_title, serif_bold, 19, 12, text_w, 2)
+    body = f"{subject} fani bo'yicha ishtirok etgani va {result} natija ko'rsatgani uchun"
+    b_lines, b_size = fit_lines(_safe(body, sans), sans, 14, 10, text_w, 2)
+    tail = 'quyidagi daraja bilan taqdirlanadi:'
+    name_h = len(name_lines) * (name_size + 4)
+    t_h = len(t_lines) * (t_size + 4)
+    b_h = len(b_lines) * (b_size + 5)
+    gaps = 16 + 14 + 8 + 10  # ism ostidagi chiziq, test, matn, yakun oralig'i
+    total = name_h + gaps + t_h + b_h + 16
+    top, bottom = H - 212, 186
+    y = top - max(0, (top - bottom - total) / 2) - name_size
 
-    name_lines, name_size = fit_lines(name, bold, 38, 22, text_w, 2)
-    y = H - 185
-    c.setFont(bold, name_size)
+    c.setFillColor(_hex(NAVY))
+    c.setFont(serif_bold, name_size)
+    widest = 0
     for line in name_lines:
         c.drawCentredString(cx, y, line)
+        widest = max(widest, stringWidth(line, serif_bold, name_size))
         y -= name_size + 4
-    y -= 4
-
-    c.setFont(regular, 14)
-    c.drawCentredString(cx, y, 'quyidagi testda ishtirok etgani uchun:')
-    y -= 28
-    t_lines, t_size = fit_lines(test_title, bold, 22, 13, text_w, 2)
-    c.setFont(bold, t_size)
+    y += name_size + 4 - 9
+    c.setStrokeColor(_hex(GOLD))
+    c.setLineWidth(1.6)
+    half = min(max(widest, 220) / 2 + 24, text_w / 2)
+    c.line(cx - half, y, cx + half, y)
+    y -= 14 + t_size
+    c.setFillColor(_hex(INK))
+    c.setFont(serif_bold, t_size)
     for line in t_lines:
         c.drawCentredString(cx, y, line)
         y -= t_size + 4
-    s_lines, s_size = fit_lines(f'Fan: {subject}', regular, 15, 11, text_w, 1)
-    c.setFont(regular, s_size)
-    c.drawCentredString(cx, y - 8, s_lines[0])
-    y -= 36
+    y -= 4 + (b_size - 4)
+    c.setFont(sans, b_size)
+    for line in b_lines:
+        c.drawCentredString(cx, y, line)
+        y -= b_size + 5
+    c.setFont(sans, b_size)
+    c.drawCentredString(cx, y - 2, tail)
 
-    c.setFont(bold, 22)
-    c.drawCentredString(cx, y, result)
-    y -= 38
-    c.setFillColor(_hex(c, ROSE))
-    c.setFont(bold, 26)
-    c.drawCentredString(cx, y, degree)
+    # daraja lentasi (rang faqat daraja bo'yicha)
+    fill, text_col, edge = RIBBONS[degree]
+    rib_size = 21
+    rib_w = max(250, stringWidth(degree, serif_bold, rib_size) + 90)
+    rib_cy = 146
+    _ribbon(c, cx, rib_cy, rib_w, 42, fill, edge)
+    c.setFillColor(_hex(text_col))
+    c.setFont(serif_bold, rib_size)
+    c.drawCentredString(cx, rib_cy - rib_size * 0.33, degree)
 
-    # pastki qator: sana | kod | QR
-    base = 62
-    c.setFillColor(_hex(c, PLUM))
-    c.setFont(regular, 13)
-    c.drawString(135, base + 40, f'Sana: {date_text}')
-    c.setFont(regular, 11)
-    c.drawString(135, base + 22, 'Tekshiruv kodi:')
-    c.setFont(bold, 15)
-    c.drawString(135, base + 4, display_code(code))
+    # pastki qator: sana + kod | QR
+    base = 50
+    c.setFillColor(_hex(INK))
+    c.setFont(sans, 9.5)
+    c.drawString(125, base + 50, 'Sana')
+    c.setFont(sans_bold, 14)
+    c.drawString(125, base + 33, date_text)
+    c.setFont(sans, 9.5)
+    c.drawString(125, base + 17, 'Tekshiruv kodi')
+    c.setFont(sans_bold, 14)
+    c.drawString(125, base + 1, display_code(code))
 
-    qr_size = 74
-    qx, qy = W - 135 - qr_size, base - 4
-    c.setFillColor(_hex(c, '#ffffff'))
-    c.setStrokeColor(_hex(c, ROSE_LIGHT))
-    c.roundRect(qx - 5, qy - 5, qr_size + 10, qr_size + 10, 4, stroke=1, fill=1)
+    qr_size = 66
+    qx, qy = W - 125 - qr_size, base - 2
+    c.setFillColor(_hex(WHITE))
+    c.setStrokeColor(_hex(NAVY))
+    c.setLineWidth(0.9)
+    c.rect(qx - 5, qy - 5, qr_size + 10, qr_size + 10, stroke=1, fill=1)
     widget = QrCodeWidget(url)
     x0, y0, x1, y1 = widget.getBounds()
     d = Drawing(qr_size, qr_size, transform=[qr_size / (x1 - x0), 0, 0, qr_size / (y1 - y0), 0, 0])
     d.add(widget)
     renderPDF.draw(d, c, qx, qy)
-    c.setFillColor(_hex(c, PLUM))
-    c.setFont(regular, 8)
-    c.drawRightString(qx - 12, base + 4, 'Haqiqiyligini tekshirish:')
-    u_lines, u_size = fit_lines(_safe(url, regular), regular, 9, 6, 260, 1)
-    c.setFont(regular, u_size)
-    c.drawRightString(qx - 12, base - 8, u_lines[0])
+    c.setFillColor(_hex(INK))
+    c.setFont(sans, 9)
+    c.drawRightString(qx - 14, qy + qr_size - 12, 'Haqiqiyligini tekshirish:')
+    u_lines, u_size = fit_lines(_safe(f'{settings.SITE_URL}/verify', sans), sans_bold, 11, 6, 210, 1)
+    c.setFont(sans_bold, u_size)
+    c.drawRightString(qx - 14, qy + qr_size - 27, u_lines[0])
+    c.setFont(sans, 8)
+    c.drawRightString(qx - 14, qy + qr_size - 40, 'yoki QR-kodni skanerlang')
 
-    c.setFillColor(_hex(c, ROSE))
-    c.setFont(bold, 12)
-    c.drawCentredString(cx, 42, _safe(settings.SITE_NAME, bold))
+    c.setFillColor(_hex(NAVY))
+    c.setFont(serif_bold, 11)
+    brand = _safe(settings.SITE_NAME, serif_bold)
+    c.drawCentredString(cx, 40, brand)
 
     c.showPage()
     c.save()

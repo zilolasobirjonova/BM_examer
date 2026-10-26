@@ -85,12 +85,17 @@ class FontTests(SimpleTestCase):
     def test_bundled_font_has_uzbek_latin_and_cyrillic(self):
         regular, bold = certificate._register_fonts()
         self.assertEqual((regular, bold), ('CertFont', 'CertFontBold'))
-        for font in (regular, bold):
-            self.assertEqual(certificate.font_missing_glyphs(UZ_LATIN + CYRILLIC + ' 0123456789%/—…', font), set())
+        serif, serif_bold = certificate._serif_fonts()
+        self.assertEqual((serif, serif_bold), ('CertSerif', 'CertSerifBold'))
+        for font in (regular, bold, serif, serif_bold):
+            self.assertEqual(
+                certificate.font_missing_glyphs(UZ_LATIN + CYRILLIC + ' 0123456789%/—…', font), set(), font
+            )
 
     def test_safe_keeps_cyrillic_and_replaces_missing(self):
         regular, _ = certificate._register_fonts()
         self.assertEqual(certificate._safe(CYRILLIC, regular), CYRILLIC)
+        self.assertEqual(certificate._safe(CYRILLIC, certificate._serif_fonts()[1]), CYRILLIC)
         self.assertEqual(certificate._safe('ab', regular), 'a?b')  # private use: shriftda yo'q
 
     def test_fit_lines(self):
@@ -166,7 +171,7 @@ class PdfTests(Base):
         att = make_attempt(st, self.test, 92, '9.20')
         r = self.get_pdf(st, att)
         self.assertEqual(r.status_code, 200)
-        self.assertIn(b'DejaVuSans', r.content)
+        self.assertIn(b'DejaVuSerif', r.content)  # sarlavha/ism serif; matn DejaVu Sans
 
     def test_diploma_vs_participant_title(self):
         st = make_user('low', 'student')
