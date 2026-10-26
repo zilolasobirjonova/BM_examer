@@ -4,6 +4,7 @@ import { FiActivity, FiAward, FiClipboard, FiPercent, FiTrendingUp } from 'react
 import { getMyResults } from '../../api/results';
 import { ProgressChart } from '../../components/charts';
 import { DataTable, EmptyState, ErrorState, PageHeader, PercentBar, Pagination, SearchInput, Select, Skeleton, StatCard } from '../../components/common';
+import CertificateButton from '../../components/results/CertificateButton';
 import { AnswersStateBadge } from '../../components/results/ResultBadge';
 import SubmitReasonBadge from '../../components/results/SubmitReasonBadge';
 import useAsync from '../../hooks/useAsync';
@@ -84,6 +85,7 @@ function buildColumns() {
           <Link to={`/student/tests/${r.test}/leaderboard`} aria-label={`Reyting: ${r.test_title}`}>
             Reyting
           </Link>
+          {r.certificate_available === true && <CertificateButton attemptId={r.id} testTitle={r.test_title} variant="ghost" size="sm" label="Sertifikat" />}
         </span>
       ),
     },
@@ -156,6 +158,7 @@ function ResultCards({ rows, loading, emptyContent }) {
               <Link to={`/student/tests/${r.test}/leaderboard`} aria-label={`Reyting: ${r.test_title}`}>
                 Reyting
               </Link>
+              {r.certificate_available === true && <CertificateButton attemptId={r.id} testTitle={r.test_title} variant="ghost" size="sm" label="Sertifikat" />}
             </div>
           </li>
         );

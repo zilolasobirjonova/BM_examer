@@ -24,6 +24,7 @@ import QuestionView from './QuestionView';
 import './Take.css';
 
 export const MOBILE_QUERY = '(max-width: 899px)';
+export const FS_REQUEST_TIMEOUT_MS = 2500;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const TEST_ENDED_NOTICE = "Test o'qituvchi tomonidan yakunlandi — urinishingiz avtomatik topshirildi.";
 
@@ -79,6 +80,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
   const [fatalMessage, setFatalMessage] = useState('');
   const [fsLeft, setFsLeft] = useState(false);
   const [fsDenied, setFsDenied] = useState(false);
+  const [fsWaived, setFsWaived] = useState(false); // brauzer to'liq ekranni rad etdi va o'quvchi undan voz kechdi
   const [soundOn, setSoundOn] = useState(loadSoundPref);
   const [takenOver, setTakenOver] = useState(null); // { message } — urinish boshqa qurilmaga ko'chirilgan
   const [leaveLimit, setLeaveLimit] = useState(() => Number(attempt.leave_limit) || null); // ruxsat etilgan chiqishlar soni (server)
@@ -218,7 +220,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
   const fs = useFullscreen();
   useExitFullscreenOnUnmount();
   const requireFs = Boolean(test.require_fullscreen);
-  const fsEnforced = requireFs && fs.supported;
+  const fsEnforced = requireFs && fs.supported && !fsWaived;
   useEffect(() => {
     if (!fsEnforced) return undefined;
     const onChange = () => {
@@ -229,8 +231,19 @@ export default function ExamSession({ testId, session, onReclaim }) {
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, [fsEnforced]);
   // User gesture saqlansin: so'rov click ichida SINXRON chaqiriladi.
+  // Ba'zi mobil brauzer/WebView'larda so'rov rad etilmaydi ham, bajarilmaydi ham (promise osilib qoladi): FS_REQUEST_TIMEOUT_MS dan
+  // keyin ham o'tilmagan bo'lsa "rad etildi" deb hisoblanadi (aks holda o'quvchi cheksiz kutadi).
   const enterFullscreen = () => {
-    fs.request().then((ok) => setFsDenied(!ok));
+    const timeout = new Promise((resolve) => setTimeout(() => resolve(false), FS_REQUEST_TIMEOUT_MS));
+    Promise.race([fs.request(), timeout]).then((ok) => {
+      if (!aliveRef.current) return;
+      setFsDenied(!ok && !document.fullscreenElement);
+    });
+  };
+  const skipFullscreen = () => {
+    setFsWaived(true);
+    setFsDenied(false);
+    setFsLeft(false);
   };
 
   // ---- ovozli vaqt ogohlantirishi (ixtiyoriy; default o'chiq). AudioContext toggle bosilishi (foydalanuvchi harakati) ichida tayyorlanadi.
@@ -552,7 +565,17 @@ export default function ExamSession({ testId, session, onReclaim }) {
           {requireFs && !fs.supported && (
             <div className="exam-banner exam-banner--info" role="status">
               <FiInfo className="exam-banner__icon" aria-hidden="true" />
-              <div className="exam-banner__text">Qurilmangiz to&apos;liq ekranni qo&apos;llab-quvvatlamaydi — talab qo&apos;llanmaydi.</div>
+              <div className="exam-banner__text">
+                Bu qurilmada to&apos;liq ekran qo&apos;llab-quvvatlanmaydi — talab qo&apos;llanmaydi, test odatdagidek davom etadi. Boshqa oynaga o&apos;tishlar
+                baribir qayd etiladi.
+              </div>
+            </div>
+          )}
+
+          {requireFs && fs.supported && fsWaived && (
+            <div className="exam-banner exam-banner--info" role="status">
+              <FiInfo className="exam-banner__icon" aria-hidden="true" />
+              <div className="exam-banner__text">To&apos;liq ekransiz davom etmoqdasiz. Boshqa oynaga o&apos;tishlar baribir qayd etiladi.</div>
             </div>
           )}
 
@@ -635,6 +658,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
       <ConfirmModal
         open={confirmOpen && phase === 'active'}
         title="Testni yakunlash"
+        mobileFull
         confirmLabel="Ha, yakunlash"
         cancelLabel="Testga qaytish"
         onConfirm={confirmFinish}
@@ -650,6 +674,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
         open={Boolean(guard.pending) && phase === 'active'}
         danger
         title="Testdan chiqmoqchimisiz?"
+        mobileFull
         confirmLabel="Chiqish"
         cancelLabel="Testda qolish"
         onConfirm={async () => {
@@ -670,7 +695,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
         <AutoSubmittedOverlay result={autoEnded.result} count={tabSwitches} limit={leaveLimit} onView={() => finish(autoEnded.result)} />
       )}
 
-      {fsMissing && <FullscreenOverlay left={fsLeft} switches={tabSwitches} denied={fsDenied} onEnter={enterFullscreen} />}
+      {fsMissing && <FullscreenOverlay left={fsLeft} switches={tabSwitches} denied={fsDenied} onEnter={enterFullscreen} onSkip={skipFullscreen} />}
 
       {takenOver && !finished && (
         <TakenOverOverlay

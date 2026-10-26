@@ -204,7 +204,7 @@ describe('ExamSession: brauzer to‘liq ekranni qo‘llab-quvvatlamaydi (iOS)', 
     fsm = mockFullscreen({ enabled: false });
     renderExam();
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(screen.getByText("Qurilmangiz to'liq ekranni qo'llab-quvvatlamaydi — talab qo'llanmaydi.")).toBeInTheDocument();
+    expect(screen.getByText(/Bu qurilmada to'liq ekran qo'llab-quvvatlanmaydi — talab qo'llanmaydi/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: "To'liq ekran" })).toBeNull();
     act(() => document.dispatchEvent(new Event('fullscreenchange')));
     expect(api.registerTabSwitch).not.toHaveBeenCalled();
@@ -237,5 +237,116 @@ describe('ExamSession: to‘liq ekran talab qilinmaydi (require_fullscreen=false
     fsm = mockFullscreen({ enabled: false });
     renderExam(startData({ requireFullscreen: false }));
     expect(screen.queryByRole('button', { name: "To'liq ekran" })).toBeNull();
+  });
+});
+
+describe('ExamSession: to‘liq ekran qo‘llab-quvvatlanmaydi / rad etiladi — o‘quvchi TO‘SILMAYDI (Bosqich 14b)', () => {
+  it.each([
+    ['document.fullscreenEnabled=false (iPhone Safari)', { enabled: false }],
+    ['requestFullscreen funksiyasi yo‘q', { withoutRequest: true }],
+  ])('%s: bloklovchi dialog yo‘q, savollar ochiq, tushuntirish bor, chiqishlar baribir hisoblanadi', async (_name, opts) => {
+    fsm = mockFullscreen(opts);
+    renderExam();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByText(/Bu qurilmada to'liq ekran qo'llab-quvvatlanmaydi/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'A javob' })).toBeEnabled();
+    expect(screen.getByRole('main')).not.toHaveAttribute('inert');
+    expect(document.querySelector('.take__bar')).not.toHaveAttribute('inert');
+    // oynadan chiqish baribir hisoblanadi
+    blurAway();
+    await waitFor(() => expect(api.registerTabSwitch).toHaveBeenCalledTimes(1));
+  });
+
+  it('brauzer RAD ETSA: xato + "To‘liq ekransiz davom etish"; bosilsa dialog ketadi, test davom etadi, chiqishlar hisoblanadi', async () => {
+    fsm = mockFullscreen({ rejectRequest: true });
+    const user = userEvent.setup();
+    renderExam();
+    // birinchi rad etishgacha "davom etish" tugmasi ko'rinmaydi (to'liq ekran talabi saqlanadi)
+    expect(screen.queryByRole('button', { name: /to‘liq ekransiz|to'liq ekransiz/i })).toBeNull();
+    await user.click(screen.getByRole('button', { name: "To'liq ekranga o'tish" }));
+    expect(await screen.findByText(/ruxsat bermadi/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: "To'liq ekransiz davom etish" }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(document.querySelector('.take__bar')).not.toHaveAttribute('inert');
+    expect(screen.getByText(/To'liq ekransiz davom etmoqdasiz/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'A javob' })).toBeEnabled();
+    blurAway();
+    await waitFor(() => expect(api.registerTabSwitch).toHaveBeenCalledTimes(1));
+  });
+
+  it('brauzer so‘rovga JAVOB BERMASA (promise osilib qoladi): ~2.5 s dan keyin "rad etildi" va davom etish taklif qilinadi', async () => {
+    fsm = mockFullscreen({ hangRequest: true });
+    const user = userEvent.setup();
+    renderExam();
+    await user.click(screen.getByRole('button', { name: "To'liq ekranga o'tish" }));
+    expect(screen.queryByText(/ruxsat bermadi/)).toBeNull();
+    expect(await screen.findByText(/ruxsat bermadi/, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: "To'liq ekransiz davom etish" })).toBeInTheDocument();
+  });
+
+  it('a11y (axe): rad etilgandan keyingi dialog (davom etish tugmasi bilan)', async () => {
+    fsm = mockFullscreen({ rejectRequest: true });
+    renderExam();
+    await userEvent.click(screen.getByRole('button', { name: "To'liq ekranga o'tish" }));
+    await screen.findByRole('button', { name: "To'liq ekransiz davom etish" });
+    const v = await axeViolations();
+    expect(v, formatViolations(v)).toEqual([]);
+  });
+});
+
+describe('ExamSession: telefon (<=899px) — pastki panel va savollar paneli (drawer)', () => {
+  const originalMatchMedia = window.matchMedia;
+  beforeEach(() => {
+    window.matchMedia = (query) => ({ matches: /max-width:\s*899px/.test(query), media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+  });
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it('Oldingi / "Savollar (N)" / Keyingi pastki panelda; yon panel (aside) yo‘q', () => {
+    fsm = mockFullscreen({ enabled: false });
+    renderExam(startData({ requireFullscreen: false }));
+    const dock = document.querySelector('.take__dock');
+    expect(dock).not.toBeNull();
+    expect(within(dock).getByRole('button', { name: /^Oldingi/ })).toBeDisabled();
+    expect(within(dock).getByRole('button', { name: /^Keyingi/ })).toBeEnabled();
+    expect(within(dock).getByRole('button', { name: 'Savollar (2)' })).toHaveAttribute('aria-expanded', 'false');
+    expect(document.querySelector('.take__aside')).toBeNull();
+  });
+
+  it('"Savollar" paneli ochiladi/yopiladi; katak tanlansa savolga o‘tadi va panel yopiladi; Esc yopadi', async () => {
+    fsm = mockFullscreen({ enabled: false });
+    const user = userEvent.setup();
+    renderExam(startData({ requireFullscreen: false }));
+    const toggle = screen.getByRole('button', { name: 'Savollar (2)' });
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const sheet = document.getElementById('qnav-sheet');
+    expect(sheet).not.toBeNull();
+    await user.click(within(sheet).getByRole('button', { name: /Savol 2:/ }));
+    expect(document.getElementById('qnav-sheet')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Savol 2 / 2' })).toBeInTheDocument();
+    await user.click(toggle);
+    expect(document.getElementById('qnav-sheet')).not.toBeNull();
+    await user.keyboard('{Escape}');
+    expect(document.getElementById('qnav-sheet')).toBeNull();
+    expect(toggle).toHaveFocus();
+  });
+
+  it('"Yakunlash" tasdiq oynasi tor ekranda deyarli to‘liq ekranli (mobileFull sinflari)', async () => {
+    fsm = mockFullscreen({ enabled: false });
+    renderExam(startData({ requireFullscreen: false }));
+    await userEvent.click(screen.getByRole('button', { name: /^Yakunlash/ }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveClass('modal--mobile-full');
+    expect(dialog.parentElement).toHaveClass('modal-backdrop--tight');
+  });
+
+  it('a11y (axe): panel ochiq', async () => {
+    fsm = mockFullscreen({ enabled: false });
+    renderExam(startData({ requireFullscreen: false }));
+    await userEvent.click(screen.getByRole('button', { name: 'Savollar (2)' }));
+    const v = await axeViolations();
+    expect(v, formatViolations(v)).toEqual([]);
   });
 });

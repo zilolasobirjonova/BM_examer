@@ -78,6 +78,10 @@ export const CODE_HINTS = Object.freeze({
   invalid_language_level: "Til darajasini ro'yxatdan tanlang (A1, A1+, A2, A2+, B1, B1+, B2, B2+, C1) yoki bo'sh qoldiring.",
   zero_max_score: "Testda kamida bitta savol va jami ball 0 dan katta bo'lishi kerak.",
   not_found: "Topilmadi: kodni tekshiring yoki sahifani yangilang. Test sizning sinfingiz, sinf darajangiz uchun bo'lmasligi mumkin.",
+  // --- Bosqich 14b: sertifikat ---
+  certificate_unavailable: "Natijalar ochilgach sertifikatni yuklab olishingiz mumkin.",
+  attempt_not_finished: "Sertifikat urinish yakunlangach beriladi. Avval testni yakunlang.",
+  certificate_not_found: "Sertifikat topilmadi. Kodni tekshiring yoki sahifani yangilab, qayta urinib ko'ring.",
 });
 
 // Login xatosi: backend "Username yoki parol noto'g'ri." deydi; ilovada maydon yorlig'i "Login" — matn BITTA joyda

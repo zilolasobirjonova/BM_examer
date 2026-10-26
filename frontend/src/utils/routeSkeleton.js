@@ -28,6 +28,11 @@ const VARIANT_BY_PAGE = {
   StudentResult: 'detail',
   StudentLeaderboard: 'detail',
   TakeTest: 'exam',
+  // Ommaviy sahifalar PublicLayout ichida (o'z Suspense fallback'i bor); variant jadvalni to'liq saqlash uchun.
+  Landing: 'detail',
+  About: 'detail',
+  Guide: 'detail',
+  VerifyCertificate: 'detail',
 };
 
 export const SKELETON_PAGES = Object.freeze(Object.keys(VARIANT_BY_PAGE));

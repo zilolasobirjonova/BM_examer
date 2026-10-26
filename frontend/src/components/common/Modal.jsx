@@ -35,6 +35,8 @@ function restoreFocus(previous) {
  * ochiq paytda body scroll bloklanadi. Ichma-ich modallar: Esc/Tab faqat eng yuqorisiga ta'sir qiladi,
  * u yopilganda fokus pastdagi modal ichiga qaytadi.
  *
+ * `mobileFull` — tor ekranda (<=560px) oyna deyarli butun ekranni egallaydi, tugmalar ustma-ust, katta (imtihon tasdiqlari).
+ *
  * Fokus va body-lock effekti FAQAT `open` ga bog'liq: `closeOnEsc`/`onClose` o'zgarishi (masalan
  * ConfirmModal'da busy) fokusni sakratmaydi — ular ref orqali o'qiladi.
  */
@@ -47,6 +49,7 @@ export default function Modal({
   size = 'md',
   closeOnBackdrop = true,
   closeOnEsc = true,
+  mobileFull = false,
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
@@ -129,7 +132,7 @@ export default function Modal({
 
   return createPortal(
     <div
-      className="modal-backdrop"
+      className={`modal-backdrop${mobileFull ? ' modal-backdrop--tight' : ''}`}
       role="presentation"
       onMouseDown={(e) => {
         if (closeOnBackdrop && e.target === e.currentTarget) onClose?.();
@@ -137,7 +140,7 @@ export default function Modal({
     >
       <div
         ref={dialogRef}
-        className={`modal modal--${size}`}
+        className={`modal modal--${size}${mobileFull ? ' modal--mobile-full' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}

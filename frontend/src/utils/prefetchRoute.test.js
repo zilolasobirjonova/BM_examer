@@ -37,10 +37,15 @@ describe('loaderNameFor', () => {
     ['/admin/tests/2', 'AdminTestDetail'],
     ['/profile', 'Profile'],
     ['/notifications', 'Notifications'],
+    ['/', 'Landing'],
+    ['/about', 'About'],
+    ['/guide', 'Guide'],
+    ['/verify', 'VerifyCertificate'],
+    ['/verify/ABCDE23456', 'VerifyCertificate'],
   ])('%s -> %s', (path, name) => {
     expect(loaderNameFor(path)).toBe(name);
   });
-  it.each(['/', '/login', '/nope', '/admin/unknown', '', null, undefined, 42])('%s -> null', (p) => {
+  it.each(['/login', '/verify/a/b', '/nope', '/admin/unknown', null, undefined, 42])('%s -> null', (p) => {
     expect(loaderNameFor(p)).toBeNull();
   });
   it("har bir shablon mavjud loader'ga ishora qiladi va har bir loader kamida bitta shablonga ega", () => {

@@ -1,0 +1,485 @@
+/* ===== Bosqich 14b: ommaviy sahifalar (landing, Biz haqimizda, Yo'riqnoma, sertifikat tekshiruvi) =====
+   Faqat mavjud tokenlar (qattiq rang yo'q). Gradient ustidagi matn: var(--on-gradient). */
+.pub {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- Sarlavha */
+.pub-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface-solid);
+  border-bottom: 1px solid var(--border);
+}
+.pub-header__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 10px 16px 6px;
+}
+.pub-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pub-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 16px 6px;
+}
+.pub-nav .pub-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+.pub-nav .pub-nav__link:hover {
+  color: var(--primary-text);
+}
+.pub-nav .pub-nav__link[aria-current='page'] {
+  color: var(--primary-text);
+  border-bottom-color: var(--primary);
+}
+@media (max-width: 560px) {
+  .pub-header__register {
+    display: none; /* tor ekranda "Ro'yxatdan o'tish" hero va kirish sahifasida bor */
+  }
+  .pub-header__bar .logo__text {
+    font-size: 1.05rem;
+  }
+}
+
+/* --- Asosiy qism */
+.pub-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: clamp(16px, 4vw, 36px) 16px 40px;
+}
+.pub-main:focus {
+  outline: none;
+}
+.pub-loading {
+  display: flex;
+  justify-content: center;
+  padding: 64px 0;
+}
+
+/* --- Hero */
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(28px, 6vw, 64px) clamp(18px, 5vw, 56px);
+  text-align: center;
+}
+.hero__body {
+  position: relative;
+  z-index: 1;
+  max-width: 680px;
+  margin: 0 auto;
+}
+.hero .hero__title {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(2.1rem, 8vw, 3.4rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.hero .hero__lead {
+  margin: 12px 0 8px;
+  color: var(--text);
+  font-size: clamp(1.15rem, 4vw, 1.6rem);
+  font-weight: 700;
+}
+.hero .hero__text {
+  margin: 0 auto 24px;
+  max-width: 520px;
+  color: var(--text);
+  font-size: 1.02rem;
+}
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.hero__actions .btn {
+  min-width: 170px;
+}
+.hero .hero__verify {
+  margin: 16px 0 0;
+}
+.hero__verify a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--primary-text);
+  font-weight: 600;
+}
+.hero__floral {
+  position: absolute;
+  width: 90px;
+  height: 90px;
+  z-index: 0;
+}
+.hero__floral--rose {
+  top: -14px;
+  right: -10px;
+}
+.hero__floral--daisy {
+  bottom: -18px;
+  left: -12px;
+}
+@media (max-width: 560px) {
+  .hero__actions .btn {
+    flex: 1 1 100%;
+  }
+  .hero__floral {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* --- Bo'limlar */
+.pub-section {
+  margin-top: clamp(28px, 5vw, 48px);
+}
+.pub-section__title {
+  margin: 0 0 16px;
+  font-size: clamp(1.3rem, 4vw, 1.7rem);
+}
+.pub-section__lead {
+  margin: -8px 0 16px;
+  color: var(--text-muted);
+}
+.pub-section__more {
+  margin: 14px 0 0;
+  color: var(--text-muted);
+}
+.pub-section__more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.feature {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.feature__icon,
+.rule__icon,
+.pub-contact__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 8px;
+  border-radius: var(--radius-md);
+  background: var(--gradient);
+  color: var(--on-gradient);
+  font-size: 1.3rem;
+}
+.feature .feature__title {
+  margin: 0;
+  font-size: 1.08rem;
+}
+.feature .feature__text {
+  margin: 0;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.step__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--gradient);
+  color: var(--on-gradient);
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.step .step__title {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+.step .step__text {
+  margin: 0;
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: clamp(16px, 3vw, 24px);
+  list-style: none;
+}
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  color: var(--text);
+}
+.rule .rule__icon {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+/* --- Aloqa */
+.pub-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pub-contact__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 16px 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  color: var(--text);
+  text-decoration: none;
+}
+.pub-contact__item:hover {
+  border-color: var(--border-strong);
+}
+.pub-contact__item .pub-contact__icon {
+  margin: 0;
+}
+.pub-contact__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pub-contact__kind {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+.pub-contact__value {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* --- Maqola sahifalari (Biz haqimizda, Yo'riqnoma, tekshiruv) */
+.pub-article__head {
+  padding: clamp(20px, 4vw, 36px);
+}
+.pub-article .pub-article__title {
+  margin: 0 0 8px;
+  font-size: clamp(1.6rem, 6vw, 2.3rem);
+}
+.pub-article .pub-article__lead {
+  margin: 0;
+  color: var(--text);
+  max-width: 62ch;
+}
+.pub-prose {
+  line-height: 1.7;
+}
+.pub-prose p,
+.pub-prose li {
+  color: var(--text);
+}
+.pub-prose ol,
+.pub-prose ul {
+  margin: 0 0 12px;
+  padding-left: 1.3em;
+}
+.pub-prose li {
+  margin-bottom: 8px;
+}
+.pub-prose p:last-child,
+.pub-prose ul:last-child,
+.pub-prose ol:last-child {
+  margin-bottom: 0;
+}
+.pub-prose code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-hover);
+  font-size: 0.92em;
+}
+.pub-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pub-cards h3 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+.pub-cards p {
+  margin: 0;
+}
+.guide-toc ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-toc a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-solid);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.guide-toc a:hover {
+  border-color: var(--primary-text);
+  color: var(--primary-text);
+}
+.pub-section[id] {
+  scroll-margin-top: 130px;
+}
+
+/* --- Sertifikat tekshiruvi */
+.verify-card {
+  margin-top: 16px;
+}
+.verify-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+.verify-form .field {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+.verify-form .field__input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.verify-form .field__input::placeholder {
+  text-transform: none;
+}
+.verify-form > .btn {
+  margin-top: 27px;
+}
+@media (max-width: 560px) {
+  .verify-form .field {
+    max-width: none;
+  }
+  .verify-form > .btn {
+    width: 100%;
+    margin-top: 0;
+  }
+}
+.verify-output {
+  margin-top: 16px;
+}
+.verify-result .verify-result__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 1.3rem;
+}
+.verify-result--valid {
+  border-color: var(--success);
+  border-left-width: 6px;
+}
+.verify-result--valid .verify-result__title {
+  color: var(--success-text);
+}
+.verify-result--invalid {
+  border-color: var(--danger);
+  border-left-width: 6px;
+}
+.verify-result--invalid .verify-result__title {
+  color: var(--danger-text);
+}
+.verify-result--invalid p {
+  margin: 0;
+  color: var(--text);
+}
+.verify-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 20px;
+  margin: 0;
+}
+.verify-facts dt {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.verify-facts dd {
+  margin: 2px 0 0;
+  color: var(--text);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Telefonda sarlavha yopishqoq EMAS (2 qatorli, ~140px: ekranni yeb qo'yardi) */
+@media (max-width: 560px) {
+  .pub-header {
+    position: static;
+  }
+  .pub-nav {
+    gap: 0 14px;
+  }
+}

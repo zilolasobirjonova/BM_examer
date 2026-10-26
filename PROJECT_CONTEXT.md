@@ -1,6 +1,6 @@
 # BM_examer — loyiha holati (sessiya yozuvi)
 
-Oxirgi yangilanish: 2026-10-24.
+Oxirgi yangilanish: 2026-10-26.
 
 ## Bajarilgan (commit qilingan)
 - Bosqich 1–7: asosiy platforma (rollar, testlar, imtihon, natijalar, admin, SEO/PWA-lite).
@@ -15,6 +15,14 @@ Oxirgi yangilanish: 2026-10-24.
 - Frontend: kasr ball ko'rinishi va kiritish (`utils/formatScore.js`), til darajasi test belgisi/filtri (o'quvchi darajani TANLAMAYDI — 2026-10-24 qaror: daraja ko'rinishni cheklamaydi, olimpiada testlari hammaga ko'rinadi), "Olimpiada" belgisi, och pushti PNG ikonlar. Frontend 1830 test (to'liq yurishda 1-2 ta tasodifiy timeout, alohida yurganda o'tadi).
 - Dev bazaga 29 ta olimpiada testi yuklangan (faol). Jonli tekshiruv: darajasiz o'quvchi ko'rmaydi, B1 faqat B1 ni ko'radi, to'liq to'g'ri javobda 50/50, ikki o'quvchida savol tartibi turlicha, 2-urinish taqiqlangan.
 - Odam tekshiruvi uchun hujjat: `OLIMPIADA_SAVOLLARI_TEKSHIRUV.docx` (har test, savol, variantlar, to'g'ri javob belgilangan).
+
+## Bosqich 14 (qisman, commit qilingan)
+- Sertifikat PDF (QR, daraja diplomi, kirill shrift DejaVu), /api/certificates/verify/<kod>/, /verify sahifasi, yuklab olish tugmasi.
+- Telefonda imtihon sahifasi tuzatildi; to'liq ekran qo'llab-quvvatlanmasa/rad etilsa o'quvchi bloklanmaydi.
+- Ommaviy bosh sahifa /, /about, /guide (aloqa: VITE_CONTACT_* env).
+- Windows avtomatik zaxira skriptlari: deploy/windows/*.ps1 (o'rnatish: install_backup_task.ps1, hali o'rnatilmagan).
+- Backend 680 test, frontend ~1904 test.
+- KEYINGI (rejada): qayta mashq, Xatolarim, umumiy reyting/medallar, ota-ona havolasi, Telegram, ko'p variantli savollar, SMS parol tiklash, imtihon jurnali, audio.
 
 ## Keyingi sessiya uchun
 1. Olimpiada savollarini fan o'qituvchilari tekshirsin (hujjat tayyor); xato topilsa `backend/apps/tests_app/olympiad_data/*.py` ni tuzatib, testlarni qayta yaratish (mavjud testlarni o'chirib `seed_olympiad_tests` ni qayta yurgizish).

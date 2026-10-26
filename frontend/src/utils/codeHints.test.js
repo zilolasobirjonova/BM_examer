@@ -18,9 +18,12 @@ const BACKEND_API_ERROR_CODES = [
   'cannot_reset_self', 'forbidden', 'import_errors', 'invalid_name_order', 'invalid_response', 'password_change_required', 'too_many_rows', 'user_inactive',
   // Bosqich 12b (sinf darajasi; by-code 404 kodi):
   'invalid_grade', 'invalid_grade_level', 'not_found', 'invalid_language', 'invalid_language_level', 'zero_max_score',
+  // Bosqich 14a/14b (sertifikat):
+  'certificate_unavailable', 'attempt_not_finished',
 ];
 
 // Maslahat kerak emas (sababi bilan): hozircha bo'sh.
+// `certificate_not_found` — ommaviy tekshiruv 404 javobining kodi (Response, ApiError emas): backend skaneri uni ko'rmaydi, lekin maslahati bor.
 const NO_HINT = new Set(['already_taken']); // maydon xatosi sifatida nom maydoni ostida ko'rsatiladi (maslahat kerak emas)
 
 const BACKEND_APPS = path.resolve(__dirname, '../../../backend/apps');

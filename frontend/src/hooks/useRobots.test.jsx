@@ -10,11 +10,11 @@ afterEach(() => {
 });
 
 describe('robotsFor', () => {
-  it.each(['/login', '/register', '/login/', '/register//'])('%s -> index,follow', (p) => {
+  it.each(['/', '/login', '/register', '/login/', '/register//', '/about', '/guide', '/verify', '/verify/'])('%s -> index,follow', (p) => {
     expect(robotsFor(p)).toBe(ROBOTS_INDEX);
     expect(ROBOTS_INDEX).toBe('index,follow');
   });
-  it.each(['/', '/student', '/student/take/5', '/teacher/tests/new', '/admin/users', '/profile', '/notifications', '/nonexistent', '/login/x', '/loginx', '/register/extra', undefined, ''])(
+  it.each(['/verify/ABCDE23456', '/student', '/student/take/5', '/teacher/tests/new', '/admin/users', '/profile', '/notifications', '/nonexistent', '/login/x', '/loginx', '/register/extra'])(
     '%s -> noindex,nofollow',
     (p) => {
       expect(robotsFor(p)).toBe(ROBOTS_NOINDEX);

@@ -121,3 +121,31 @@
     animation: none;
   }
 }
+
+/* Bosqich 14b: telefonda deyarli to'liq ekranli oyna (imtihonni yakunlash va chiqish tasdiqlari): katta tegish maydonlari. */
+@media (max-width: 560px) {
+  .modal-backdrop--tight {
+    padding: 8px;
+  }
+  .modal--mobile-full {
+    max-width: none;
+    min-height: calc(100vh - 16px);
+    min-height: calc(100dvh - 16px);
+  }
+  .modal--mobile-full .modal__body {
+    flex: 1;
+  }
+  .modal--mobile-full .modal__footer {
+    flex-direction: column-reverse;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .modal--mobile-full .modal__footer .btn {
+    flex: none;
+    width: 100%;
+    min-height: 48px;
+  }
+  .modal--mobile-full .modal__close {
+    width: 44px;
+    height: 44px;
+  }
+}

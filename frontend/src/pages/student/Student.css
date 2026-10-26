@@ -294,6 +294,7 @@
 .row-links {
   display: inline-flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px 14px;
   font-weight: 600;
   white-space: nowrap;

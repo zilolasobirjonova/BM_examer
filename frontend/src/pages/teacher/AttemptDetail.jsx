@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { FiCheck, FiX } from 'react-icons/fi';
 import { getAttemptResult } from '../../api/results';
 import { StudentGradeBadge } from '../../components/grades/GradeBadge';
+import CertificateButton from '../../components/results/CertificateButton';
 import DeviceSwitches from '../../components/results/DeviceSwitches';
 import SubmitReasonBadge from '../../components/results/SubmitReasonBadge';
 import { DEVICE_SIGNAL_NOTE } from '../../utils/deviceSignal';
@@ -117,6 +118,7 @@ export default function AttemptDetail() {
         title={`${s.full_name || 'O‘quvchi'} — ${attempt.attempt_number}-urinish`}
         back={back}
         description={`${attempt.test_title} (${attempt.test_code}) • @${s.username}${formatGrade(s.grade_level) ? ` • ${formatGrade(s.grade_level)}` : ''}`}
+        actions={attempt.finished_at ? <CertificateButton attemptId={attempt.id} /> : null}
       />
       <dl className="attempt-facts">
         <div>

@@ -576,8 +576,8 @@ BM_Exam_project/
 - [x] Yakuniy regressiya, hujjatlar, zaxira, savollar tekshiruv ro'yxati
 
 ### 📌 Bosqich 14: Ishonchlilik va jozibadorlik (maslahatlar asosida)
-- [ ] Sertifikat: tugallangan urinish uchun PDF (ism, test, ball, daraja diplomi, sana, QR + tekshiruv kodi), ommaviy tekshiruv sahifasi `/verify/<kod>`; o'quvchi natija sahifasidan yuklab oladi
-- [ ] Telefonda (375 px) imtihon sahifasi: audit va tuzatishlar (savol/variantlar o'qilishi, tugmalar, navigatsiya, fullscreen talabi)
-- [ ] Ommaviy bosh sahifa va "Biz haqimizda / yo'riqnoma / aloqa" (kirmagan foydalanuvchi uchun)
-- [ ] Avtomatik zaxira: Windows Task Scheduler skripti + tashqi papkaga nusxa, tiklashni tekshirish
+- [x] Sertifikat: tugallangan urinish uchun PDF (ism, test, ball, daraja diplomi, sana, QR + tekshiruv kodi), ommaviy tekshiruv sahifasi `/verify/<kod>`; o'quvchi natija sahifasidan yuklab oladi
+- [x] Telefonda (375 px) imtihon sahifasi: audit va tuzatishlar (savol/variantlar o'qilishi, tugmalar, navigatsiya, fullscreen talabi)
+- [x] Ommaviy bosh sahifa va "Biz haqimizda / yo'riqnoma / aloqa" (kirmagan foydalanuvchi uchun)
+- [x] Avtomatik zaxira: Windows Task Scheduler skripti + tashqi papkaga nusxa, tiklashni tekshirish
 - [ ] KEYINGI (hali boshlanmagan): qayta mashq rejimi, "Xatolarim" bo'limi, umumiy reyting va medallar, ota-ona uchun faqat-o'qish havolasi, Telegram bildirishnomalari, har sinf/daraja uchun ko'p variantli olimpiada savollari, SMS bilan parol tiklash, imtihon jurnali, audio savollar

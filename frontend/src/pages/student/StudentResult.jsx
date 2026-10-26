@@ -6,6 +6,7 @@ import { getStudentTest } from '../../api/studentTests';
 import { ErrorState, PageHeader, PercentBar, Skeleton } from '../../components/common';
 import AnswerReview from '../../components/results/AnswerReview';
 import AnswersLockedNotice from '../../components/results/AnswersLockedNotice';
+import CertificateButton from '../../components/results/CertificateButton';
 import AttemptNav from '../../components/results/AttemptNav';
 import SubmitReasonBadge from '../../components/results/SubmitReasonBadge';
 import useAsync from '../../hooks/useAsync';
@@ -95,6 +96,8 @@ export default function StudentResult() {
   const leaderboardTo = `/student/tests/${result.test}/leaderboard`;
   const canRetry = Boolean(test) && !locked && !info.exhausted;
   const analysisFailed = !server && fetched.error;
+  // Server javobi ustun; submit javobi (placeholder) faqat birinchi chizish uchun. Faqat aniq `true` bo'lsa tugma chiqadi.
+  const certificate = (server?.certificate_available ?? result.certificate_available) === true;
 
   return (
     <div className="admin-page student-page">
@@ -205,7 +208,8 @@ export default function StudentResult() {
       {questions && <AnswerReview key={server.id} questions={questions} level={server.show_results} />}
 
       <div className="result-actions">
-        <Link to="/student/results" className="btn btn--primary btn--md">
+        {certificate && <CertificateButton attemptId={result.id} variant="primary" />}
+        <Link to="/student/results" className={`btn ${certificate ? 'btn--secondary' : 'btn--primary'} btn--md`}>
           <FiList aria-hidden="true" />
           <span className="btn__label">Barcha natijalarim</span>
         </Link>

@@ -35,9 +35,11 @@ describe('ProtectedRoute', () => {
     expect(authApi.getProfile).not.toHaveBeenCalled();
   });
 
-  it('anonim "/" dan ham /login ga', async () => {
+  it('anonim "/" — /login ga EMAS, ommaviy landing (Bosqich 14b)', async () => {
     renderApp('/');
-    expect(await screen.findByRole('heading', { name: /tizimga kirish/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'BM Examer' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /tizimga kirish/i })).toBeNull();
+    expect(authApi.getProfile).not.toHaveBeenCalled();
   });
 });
 

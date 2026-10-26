@@ -28,6 +28,11 @@ export const loaders = {
   TakeTest: () => import('../pages/student/take/TakeTest'),
   Profile: () => import('../pages/Profile'),
   Notifications: () => import('../pages/Notifications'),
+  // Ommaviy sahifalar (Bosqich 14b)
+  Landing: () => import('../pages/public/Landing'),
+  About: () => import('../pages/public/About'),
+  Guide: () => import('../pages/public/Guide'),
+  VerifyCertificate: () => import('../pages/public/VerifyCertificate'),
 };
 
 /** Yo'l shabloni -> loader nomi (tartib muhim emas: shablonlar bir-birini qoplamaydi). */
@@ -58,4 +63,8 @@ export const ROUTE_PATTERNS = [
   [/^\/student\/take\/[^/]+$/, 'TakeTest'],
   [/^\/profile$/, 'Profile'],
   [/^\/notifications$/, 'Notifications'],
+  [/^\/$/, 'Landing'],
+  [/^\/about$/, 'About'],
+  [/^\/guide$/, 'Guide'],
+  [/^\/verify(\/[^/]+)?$/, 'VerifyCertificate'],
 ];

@@ -7,7 +7,8 @@ import { NotificationsProvider } from './context/NotificationsContext';
 import ProtectedRoute from './components/routing/ProtectedRoute';
 import PublicOnlyRoute from './components/routing/PublicOnlyRoute';
 import RoleRoute from './components/routing/RoleRoute';
-import HomeRedirect from './components/routing/HomeRedirect';
+import RootRoute from './components/routing/RootRoute';
+import PublicLayout from './components/public/PublicLayout';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import ChangePassword from './pages/auth/ChangePassword';
@@ -48,16 +49,28 @@ const StudentLeaderboard = lazy(loaders.StudentLeaderboard);
 const TakeTest = lazy(loaders.TakeTest);
 const Profile = lazy(loaders.Profile);
 const Notifications = lazy(loaders.Notifications);
+const About = lazy(loaders.About);
+const Guide = lazy(loaders.Guide);
+const VerifyCertificate = lazy(loaders.VerifyCertificate);
 
 export default function App() {
   const { isDark } = useTheme();
   const isMobile = useMediaQuery(MOBILE_QUERY);
-  useRobots(); // <meta name="robots">: /login, /register — index; qolgan hamma marshrut noindex
+  useRobots(); // <meta name="robots">: /, /login, /register, /about, /guide, /verify — index; qolgan hamma marshrut noindex
 
   return (
     <NotificationsProvider>
       <FloralSprite />
       <Routes>
+        {/* "/": mehmon -> landing, kirgan foydalanuvchi -> o'z paneli (RootRoute). Ommaviy sahifalar autentifikatsiyasiz ochiladi. */}
+        <Route index element={<RootRoute />} />
+        <Route element={<PublicLayout />}>
+          <Route path="about" element={<About />} />
+          <Route path="guide" element={<Guide />} />
+          <Route path="verify" element={<VerifyCertificate />} />
+          <Route path="verify/:code" element={<VerifyCertificate />} />
+        </Route>
+
         <Route element={<PublicOnlyRoute />}>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
@@ -83,8 +96,6 @@ export default function App() {
           </Route>
 
           <Route element={<AppLayout />}>
-            <Route index element={<HomeRedirect />} />
-
             <Route element={<RoleRoute roles={[ROLES.ADMIN]} />}>
               <Route path="admin">
                 <Route index element={<AdminDashboard />} />

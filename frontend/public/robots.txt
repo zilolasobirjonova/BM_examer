@@ -2,8 +2,13 @@
 # (Sahifalarda ham runtime <meta name="robots"> bor: bu fayl — birinchi qatlam.)
 # Domen noma'lum bo'lgani uchun "Sitemap:" qatori yo'q — deploy'da qo'shing:  Sitemap: https://<domen>/sitemap.xml
 User-agent: *
+Allow: /$
 Allow: /login
 Allow: /register
+Allow: /about
+Allow: /guide
+Allow: /verify
+Disallow: /verify/
 Disallow: /admin
 Disallow: /teacher
 Disallow: /student

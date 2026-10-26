@@ -24,6 +24,7 @@ function ConfirmDialog({
   onCancel,
   getErrorMessage,
   onError,
+  mobileFull = false,
 }) {
   const [state, setState] = useState({ busy: false, error: '' });
   const bodyRef = useRef(null);
@@ -59,6 +60,7 @@ function ConfirmDialog({
       onClose={close}
       title={title}
       size="sm"
+      mobileFull={mobileFull}
       closeOnBackdrop={!state.busy}
       closeOnEsc={!state.busy}
       footer={

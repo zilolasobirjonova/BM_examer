@@ -166,7 +166,8 @@ describe('noma‘lum rol', () => {
     expect(await screen.findByRole('heading', { name: /rol aniqlanmadi/i })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /^chiqish$/i, hidden: false }));
-    expect(await screen.findByRole('heading', { name: /tizimga kirish/i })).toBeInTheDocument();
+    // Chiqqach "/" mehmon uchun ommaviy landing (Bosqich 14b; avval /login edi)
+    expect(await screen.findByRole('heading', { level: 1, name: 'BM Examer' }, { timeout: 15000 })).toBeInTheDocument();
   });
 
   it('/login ga kelsa ham (PublicOnlyRoute) sikl bo‘lmaydi', async () => {

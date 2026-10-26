@@ -229,7 +229,7 @@
 @media (max-width: 899px) {
   .take__body {
     grid-template-columns: minmax(0, 1fr);
-    padding-bottom: 96px; /* pastki panel ostida kontent yopilib qolmasin */
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); /* pastki panel ostida kontent yopilib qolmasin */
   }
 }
 
@@ -241,6 +241,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow-y: auto; /* past balandlikda (landshaft, klaviatura) kartaga skroll bilan yetib boriladi */
   padding: 16px;
   background: var(--overlay);
   backdrop-filter: blur(4px);
@@ -251,6 +252,7 @@
 .take__lock-card {
   width: 100%;
   max-width: 440px;
+  margin: auto; /* overflow bo'lganda ham tepa qismi kesilmaydi */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -313,4 +315,119 @@
   margin: 0;
   color: var(--danger-text);
   font-weight: 600;
+}
+
+/* ===== Bosqich 14b: telefon audit =====
+   - tegish maydonlari imtihonda >= 44px (WCAG 2.2 target size minimum 24px; imtihonda ko'proq xavfsizlik), pastki panel va oyna safe-area
+   - qisqa landshaft ekran (balandlik <= 500px): yopishqoq sarlavha o'rniga oddiy (kontentga joy qolsin), panel ixcham
+   - uzun formulalar sahifani kengaytirmaydi: matn va variant ichida gorizontal skroll */
+.take__lock-note {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+@media (pointer: coarse), (max-width: 899px) {
+  .take .btn--sm {
+    min-height: 44px;
+  }
+  .take .exam-banner .btn--sm {
+    min-width: 44px; /* faqat ikonkali "yopish" tugmalari */
+  }
+  .take .take__sound .switch__input {
+    inset: -9px -4px;
+    width: calc(100% + 8px);
+    height: calc(100% + 18px);
+  }
+  .take .take__sound .switch {
+    min-height: 44px;
+    align-items: center;
+  }
+}
+.take__bar,
+.take__dock {
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  padding-right: max(12px, env(safe-area-inset-right, 0px));
+}
+.qview__text,
+.choice__text {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overflow-wrap: anywhere;
+}
+.qview__text .math-inline,
+.choice__text .math-inline {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: bottom;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .take__bar {
+    position: static;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .take__body {
+    padding-top: 12px;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  .take__dock {
+    padding-top: 6px;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .take__sheet {
+    max-height: 40vh;
+    max-height: 40dvh;
+  }
+  .qview .qview__title {
+    scroll-margin-top: 16px;
+  }
+}
+
+/* Telefon: ixcham sarlavha (1-qator: nom + Yakunlash; 2-qator: taymer + chiqishlar) va ixcham bannerlar —
+   savol va variantlar birinchi ekranda ko'rinsin (audit: avval savol 475px dan pastda boshlanardi). */
+@media (max-width: 640px) {
+  .take__bar {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    gap: 6px 10px;
+  }
+  .take__bar .take__id {
+    flex: 1 1 calc(100% - 140px); /* 1-qatorda Yakunlash tugmasiga joy qoladi; taymer 2-qatorga tushadi */
+    order: 1;
+    min-width: 0;
+  }
+  .take__bar > .btn--primary {
+    order: 2;
+  }
+  .take__bar .exam-timer {
+    order: 3;
+    flex: 0 1 auto;
+  }
+  .take__bar .leave-chip {
+    order: 4;
+  }
+  .take__bar > .btn--ghost {
+    order: 5;
+  }
+  .take__bar .exam-timer__box {
+    padding: 4px 12px;
+    font-size: 1.05rem;
+  }
+  .take .exam-banner {
+    gap: 6px 10px;
+    margin-bottom: 10px;
+    padding: 8px 10px;
+    font-size: 0.86rem;
+  }
+  .take .take__sound {
+    margin-bottom: 8px;
+  }
+  .take .take__sound .field__hint {
+    display: none;
+  }
+  .take__body {
+    padding-top: 12px;
+  }
 }

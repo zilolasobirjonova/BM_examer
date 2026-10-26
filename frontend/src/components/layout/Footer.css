@@ -21,3 +21,27 @@
   left: 0;
   right: 0;
 }
+
+/* Bosqich 14b: ommaviy havolalar (Biz haqimizda / Yo'riqnoma / Sertifikatni tekshirish). Tegish maydoni >= 44px (mobil). */
+.footer {
+  align-items: center;
+}
+.footer__links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+.footer__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+@media (min-width: 900px) {
+  .footer__links a {
+    min-height: 32px;
+  }
+}
