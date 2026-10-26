@@ -11,7 +11,8 @@ import useAuth from '../../hooks/useAuth';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { formatDate } from '../../utils/formatDate';
 import { formatPercent, fullName } from '../../utils/labels';
-import { formatPoints } from '../../utils/formatScore';
+import { scoreLabel } from '../../utils/formatScore';
+import { useI18n } from '../../i18n';
 import TestCard from './TestCard';
 import '../admin/Admin.css';
 import './Student.css';
@@ -26,29 +27,30 @@ function average(results) {
 }
 
 function RecentResults({ state }) {
+  const { t } = useI18n();
   const { data, error, loading, reload } = state;
   const rows = (data?.results ?? []).slice(0, RECENT);
   return (
     <section className="admin-section" aria-labelledby="sec-recent" aria-busy={loading}>
       <div className="section-head">
         <h2 id="sec-recent" className="admin-section__title">
-          So&apos;nggi natijalar
+          {t('student.dashboard.recent')}
         </h2>
         <Link to="/student/results" className="section-head__link">
-          Barcha natijalar
+          {t('student.dashboard.allResults')}
         </Link>
       </div>
       {error ? (
         <ErrorState message={error.message} onRetry={reload} compact />
       ) : loading && !data ? (
         <div role="status">
-          <span className="sr-only">Natijalar yuklanmoqda…</span>
+          <span className="sr-only">{t('student.dashboard.resultsLoading')}</span>
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} height={52} radius="12px" style={{ marginBottom: 8 }} />
           ))}
         </div>
       ) : rows.length === 0 ? (
-        <EmptyState compact icon={<FiAward />} title="Hali test topshirmagansiz" description="Birinchi testni yeching — natijangiz shu yerda ko'rinadi." />
+        <EmptyState compact icon={<FiAward />} title={t('student.dashboard.noResultsTitle')} description={t('student.dashboard.noResultsDesc')} />
       ) : (
         <ul className="result-list">
           {rows.map((r) => (
@@ -58,12 +60,12 @@ function RecentResults({ state }) {
                   {r.test_title}
                 </Link>
                 <span className="cell-sub">
-                  {r.attempt_number}-urinish · {formatDate(r.finished_at, { withTime: true })}
+                  {t('results.attemptNo', { n: r.attempt_number })} · {formatDate(r.finished_at, { withTime: true })}
                 </span>
               </div>
               <div>
                 <span className="cell-sub">
-                  {formatPoints(r.score)} / {formatPoints(r.max_score)} ball
+                  {scoreLabel(r.score, r.max_score)}
                 </span>
                 <PercentBar value={r.percentage} />
               </div>
@@ -76,31 +78,32 @@ function RecentResults({ state }) {
 }
 
 function AvailableTests({ state }) {
+  const { t } = useI18n();
   const { data, error, loading, reload } = state;
   const rows = data?.results ?? [];
   return (
     <section className="admin-section" aria-labelledby="sec-tests" aria-busy={loading}>
       <div className="section-head">
         <h2 id="sec-tests" className="admin-section__title">
-          Mavjud testlar
+          {t('student.dashboard.available')}
         </h2>
         <Link to="/student/tests" className="section-head__link">
-          Hammasi
+          {t('student.dashboard.all')}
         </Link>
       </div>
       {error ? (
         <ErrorState message={error.message} onRetry={reload} compact />
       ) : loading && !data ? (
         <div role="status">
-          <span className="sr-only">Testlar yuklanmoqda…</span>
+          <span className="sr-only">{t('student.tests.loading')}</span>
           <Skeleton height={170} radius="18px" />
         </div>
       ) : rows.length === 0 ? (
-        <EmptyState compact icon={<FiClipboard />} title="Hozircha faol testlar yo‘q" description="O'qituvchingiz test faollashtirgach shu yerda ko'rinadi." />
+        <EmptyState compact icon={<FiClipboard />} title={t('student.tests.noActiveTitle')} description={t('student.dashboard.noTestsDesc')} />
       ) : (
         <div className="student-grid" style={{ gridTemplateColumns: '1fr' }}>
-          {rows.map((t) => (
-            <TestCard key={t.id} test={t} headingLevel={3} />
+          {rows.map((row) => (
+            <TestCard key={row.id} test={row} headingLevel={3} />
           ))}
         </div>
       )}
@@ -109,42 +112,40 @@ function AvailableTests({ state }) {
 }
 
 function Onboarding() {
+  const { t } = useI18n();
   return (
     <section className="card card--accent student-onboard" aria-labelledby="student-onboard-title">
-      <h2 id="student-onboard-title">Boshlaymiz: birinchi testingizni yeching</h2>
+      <h2 id="student-onboard-title">{t('student.dashboard.onboardTitle')}</h2>
       <ol>
-        <li>O&apos;qituvchingizdan test kodini oling (masalan, BM-A1B2C3).</li>
-        <li>Kodni pastdagi maydonga kiriting yoki &quot;Testlar&quot; bo&apos;limidan testni tanlang.</li>
-        <li>Testni boshlang: javoblaringiz avtomatik saqlanadi, natija yakunlagach ko&apos;rinadi.</li>
+        <li>{t('student.dashboard.onboard1')}</li>
+        <li>{t('student.dashboard.onboard2')}</li>
+        <li>{t('student.dashboard.onboard3')}</li>
       </ol>
     </section>
   );
 }
 
 export default function StudentDashboard() {
-  useDocumentTitle("O'quvchi paneli");
+  const { t, tx } = useI18n();
+  useDocumentTitle(t('student.dashboard.docTitle'));
   const { user } = useAuth();
   const tests = useAsync((signal) => listStudentTests({ page_size: 3 }, { signal }), 'student-dash-tests');
   const results = useAsync((signal) => getMyResults({ page_size: RESULTS_LIMIT }, { signal }), 'student-dash-results');
 
   const attempts = results.data?.count ?? 0;
   const avg = results.data ? average(results.data.results ?? []) : undefined;
-  const averageHint = results.data && attempts > RESULTS_LIMIT ? `so'nggi ${RESULTS_LIMIT} urinish` : undefined;
+  const averageHint = results.data && attempts > RESULTS_LIMIT ? t('student.dashboard.averageHint', { count: RESULTS_LIMIT }) : undefined;
   const brandNew = Boolean(tests.data) && Boolean(results.data) && tests.data.count === 0 && attempts === 0;
 
   return (
     <div className="admin-page student-page">
       <PageHeader
-        title="O'quvchi paneli"
-        description={
-          <>
-            Xush kelibsiz, <strong>{fullName(user)}</strong>! Testlarni yeching va natijalaringizni kuzating.
-          </>
-        }
+        title={t('student.dashboard.title')}
+        description={tx('student.dashboard.welcome', { name: <strong>{fullName(user)}</strong> })}
         actions={
           <Link to="/student/tests" className="btn btn--primary btn--md">
             <FiPlayCircle aria-hidden="true" />
-            <span className="btn__label">Testlarni ko&apos;rish</span>
+            <span className="btn__label">{t('student.dashboard.viewTests')}</span>
           </Link>
         }
       />
@@ -155,13 +156,13 @@ export default function StudentDashboard() {
 
       <section className="admin-section" aria-labelledby="sec-kpi">
         <h2 id="sec-kpi" className="sr-only">
-          Ko&apos;rsatkichlar
+          {t('student.dashboard.kpi')}
         </h2>
         <div className="kpi-grid">
-          <StatCard label="Mavjud testlar" value={tests.data?.count} icon={<FiClipboard />} loading={tests.loading && !tests.data} tone="info" />
-          <StatCard label="Topshirilgan urinishlar" value={results.data ? attempts : undefined} icon={<FiActivity />} loading={results.loading && !results.data} />
+          <StatCard label={t('student.dashboard.available')} value={tests.data?.count} icon={<FiClipboard />} loading={tests.loading && !tests.data} tone="info" />
+          <StatCard label={t('student.dashboard.kpiAttempts')} value={results.data ? attempts : undefined} icon={<FiActivity />} loading={results.loading && !results.data} />
           <StatCard
-            label="O'rtacha natija"
+            label={t('student.dashboard.kpiAverage')}
             value={results.data ? (avg == null ? '—' : formatPercent(avg)) : undefined}
             hint={averageHint}
             icon={<FiPercent />}
@@ -172,8 +173,8 @@ export default function StudentDashboard() {
       </section>
 
       <section className="card code-card" aria-labelledby="dash-code-title">
-        <h2 id="dash-code-title">Kod bilan kirish</h2>
-        <p className="code-card__lead">O&apos;qituvchi bergan test kodini kiriting.</p>
+        <h2 id="dash-code-title">{t('student.codeTitle')}</h2>
+        <p className="code-card__lead">{t('student.dashboard.codeLead')}</p>
         <CodeEntryForm />
       </section>
 

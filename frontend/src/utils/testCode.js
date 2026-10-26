@@ -1,4 +1,6 @@
 // Test kodi: "BM-" + 6 ta belgi (A-Z, 0-9), masalan BM-A1B2C3. Backend qidiruvi katta-kichik harfga sezgir emas.
+import { translate } from '../i18n/core';
+
 export const CODE_PREFIX = 'BM-';
 export const CODE_BODY_LENGTH = 6;
 
@@ -23,7 +25,7 @@ export const isCompleteCodeBody = (body) => /^[A-Z0-9]{6}$/.test(body);
  * Validatsiya xabari (bo'sh bo'lsa — yaroqli). `body` — normalizeCodeBody natijasi.
  */
 export function validateCodeBody(body) {
-  if (!body) return 'Test kodini kiriting.';
-  if (!isCompleteCodeBody(body)) return `Kod ${CODE_BODY_LENGTH} ta belgidan iborat (masalan, ${CODE_PREFIX}A1B2C3). Hozir: ${body.length} ta.`;
+  if (!body) return translate('exam.code.required');
+  if (!isCompleteCodeBody(body)) return translate('exam.code.incomplete', { length: CODE_BODY_LENGTH, example: `${CODE_PREFIX}A1B2C3`, current: body.length });
   return '';
 }

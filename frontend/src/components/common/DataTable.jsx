@@ -1,6 +1,7 @@
 import { FiArrowDown, FiArrowUp } from 'react-icons/fi';
 import { LuArrowUpDown } from 'react-icons/lu';
 import Skeleton from './Skeleton';
+import { useT } from '../../i18n';
 import './DataTable.css';
 
 function ariaSortFor(column, ordering) {
@@ -45,6 +46,7 @@ export default function DataTable({
   emptyContent = null,
   rowClassName,
 }) {
+  const t = useT();
   const showSkeleton = loading && rows.length === 0;
   const showEmpty = !loading && rows.length === 0;
 
@@ -120,7 +122,7 @@ export default function DataTable({
         </table>
         {showSkeleton && (
           <p className="sr-only" role="status">
-            Yuklanmoqda…
+            {t('common.loading')}
           </p>
         )}
       </div>

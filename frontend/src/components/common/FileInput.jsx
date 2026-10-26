@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useId, useImperativeHandle, useRef } from 'react';
 import { FiX } from 'react-icons/fi';
 import './FileInput.css';
+import { useT } from '../../i18n';
 
 /**
  * Fayl tanlash. Pastda — haqiqiy `<input type="file">` (klaviatura, ekran o'quvchi, drag&drop brauzerda). Tanlangan
@@ -8,9 +9,10 @@ import './FileInput.css';
  * `onChange(file | null)`; fayl turi/hajmini tekshirish chaqiruvchida (xato `error` orqali).
  */
 const FileInput = forwardRef(function FileInput(
-  { label, accept, value, onChange, error, hint, disabled = false, id: idProp, className = '', clearLabel = 'Tanlovni bekor qilish', ...rest },
+  { label, accept, value, onChange, error, hint, disabled = false, id: idProp, className = '', clearLabel, ...rest },
   ref,
 ) {
+  const t = useT();
   const autoId = useId();
   const id = idProp || `file-${autoId}`;
   const inputRef = useRef(null);
@@ -46,7 +48,7 @@ const FileInput = forwardRef(function FileInput(
           {...rest}
         />
         {value && (
-          <button type="button" className="file-input__clear" onClick={clear} disabled={disabled} aria-label={clearLabel}>
+          <button type="button" className="file-input__clear" onClick={clear} disabled={disabled} aria-label={clearLabel ?? t('common.clearSelection')}>
             <FiX aria-hidden="true" />
           </button>
         )}

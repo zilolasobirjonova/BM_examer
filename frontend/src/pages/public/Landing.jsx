@@ -5,49 +5,30 @@ import Floral from '../../components/common/Floral';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import useMetaDescription from '../../hooks/useMetaDescription';
 import { APP_NAME } from '../../utils/brand';
+import { useI18n } from '../../i18n';
 
-export const LANDING_TITLE = 'Olimpiada va testlarni onlayn yeching';
-export const LANDING_DESCRIPTION = `${APP_NAME} — olimpiada va testlarni onlayn yeching: matematika (1–11-sinf), ingliz va rus tili (A1–C1). Natija avtomatik hisoblanadi, sertifikat PDF ko'rinishida beriladi.`;
-
+// Matnlar: tarjima kalitlari `public.landing.*` (uz/ru/en). Bu yerda faqat ikonka va kalit nomlari.
 const FEATURES = [
-  {
-    Icon: FiBookOpen,
-    title: 'Matematika olimpiadalari',
-    text: "1–11-sinf o'quvchilari uchun matematika olimpiada testlari: har bir test sinf darajasi belgisi bilan ko'rsatiladi.",
-  },
-  {
-    Icon: FiLayers,
-    title: 'Ingliz va rus tili',
-    text: "Til testlari A1 dan C1 gacha daraja belgisi bilan. Daraja belgisi va filtri kerakli testni tez topishga yordam beradi.",
-  },
-  {
-    Icon: FiAward,
-    title: 'Avtomatik natija va sertifikat',
-    text: "Test yakunlanishi bilan ball hisoblanadi. Natijalar ochilgach sertifikatni PDF sifatida yuklab olasiz; uni kod orqali ommaviy tekshirish mumkin.",
-  },
-  {
-    Icon: FiUsers,
-    title: "O'qituvchilar uchun",
-    text: "Sinflar yarating, testlarni sinflarga tayinlang, natijalar jadvali va savollar tahlilini ko'ring, hisobotni PDF yoki Excel'ga yuklang.",
-  },
+  { Icon: FiBookOpen, key: 'math' },
+  { Icon: FiLayers, key: 'language' },
+  { Icon: FiAward, key: 'certificate' },
+  { Icon: FiUsers, key: 'teachers' },
 ];
 
-const STEPS = [
-  { title: "Ro'yxatdan o'ting", text: "Login va parol bilan hisob yarating (o'quvchi sifatida). Kirgach shaxsiy panel ochiladi." },
-  { title: 'Testni tanlang yoki kod kiriting', text: "Ro'yxatdan testni tanlang yoki o'qituvchi bergan test kodini (BM-XXXXXX) kiriting va boshlang." },
-  { title: 'Natija va sertifikat', text: "Test yakunlanishi bilan ball va foizni ko'rasiz. Natijalar ochilgach sertifikatni yuklab olasiz." },
-];
+const STEPS = ['register', 'choose', 'result'];
 
 const RULES = [
-  { Icon: FiMaximize, text: "Test to'liq ekranda yechilishi talab qilinishi mumkin. Qo'llab-quvvatlamaydigan qurilmalarda (masalan, iPhone) bu talab qo'llanmaydi." },
-  { Icon: FiRepeat, text: "Boshqa oyna yoki ilovaga o'tish qayd etiladi. Oynadan ikkinchi marta chiqilsa, test avtomatik yakunlanadi." },
-  { Icon: FiClock, text: "Vaqt server soati bo'yicha hisoblanadi va tugagach javoblaringiz avtomatik topshiriladi. Javoblar yechish davomida saqlanib boriladi." },
-  { Icon: FiCheckCircle, text: "Odatda test bitta urinish bilan yechiladi; urinishlar soni har bir testda ko'rsatiladi." },
+  { Icon: FiMaximize, key: 'fullscreen' },
+  { Icon: FiRepeat, key: 'leave' },
+  { Icon: FiClock, key: 'time' },
+  { Icon: FiCheckCircle, key: 'attempts' },
 ];
 
 export default function Landing() {
-  useDocumentTitle(LANDING_TITLE);
-  useMetaDescription(LANDING_DESCRIPTION);
+  const { t, tx } = useI18n();
+  const title = t('public.landing.title');
+  useDocumentTitle(title);
+  useMetaDescription(t('public.landing.description', { app: APP_NAME }));
 
   return (
     <>
@@ -58,19 +39,19 @@ export default function Landing() {
           <h1 id="hero-title" className="hero__title">
             {APP_NAME}
           </h1>
-          <p className="hero__lead">{LANDING_TITLE}</p>
-          <p className="hero__text">Matematika olimpiadalari (1–11-sinf), ingliz va rus tili testlari. Natija darhol, sertifikat PDF ko&apos;rinishida.</p>
+          <p className="hero__lead">{title}</p>
+          <p className="hero__text">{t('public.landing.heroText')}</p>
           <div className="hero__actions">
             <Link to="/login" className="btn btn--primary btn--lg">
-              <span className="btn__label">Kirish</span>
+              <span className="btn__label">{t('public.landing.login')}</span>
             </Link>
             <Link to="/register" className="btn btn--secondary btn--lg">
-              <span className="btn__label">Ro&apos;yxatdan o&apos;tish</span>
+              <span className="btn__label">{t('public.landing.register')}</span>
             </Link>
           </div>
           <p className="hero__verify">
             <Link to="/verify">
-              <FiSearch aria-hidden="true" /> Sertifikatni tekshirish
+              <FiSearch aria-hidden="true" /> {t('public.landing.verify')}
             </Link>
           </p>
         </div>
@@ -78,16 +59,16 @@ export default function Landing() {
 
       <section className="pub-section" aria-labelledby="features-title">
         <h2 id="features-title" className="pub-section__title">
-          Nimalar bor
+          {t('public.landing.featuresTitle')}
         </h2>
         <ul className="feature-grid">
-          {FEATURES.map(({ Icon, title, text }) => (
-            <li key={title} className="feature card">
+          {FEATURES.map(({ Icon, key }) => (
+            <li key={key} className="feature card">
               <span className="feature__icon" aria-hidden="true">
                 <Icon />
               </span>
-              <h3 className="feature__title">{title}</h3>
-              <p className="feature__text">{text}</p>
+              <h3 className="feature__title">{t(`public.landing.features.${key}.title`)}</h3>
+              <p className="feature__text">{t(`public.landing.features.${key}.text`)}</p>
             </li>
           ))}
         </ul>
@@ -95,17 +76,17 @@ export default function Landing() {
 
       <section className="pub-section" aria-labelledby="how-title">
         <h2 id="how-title" className="pub-section__title">
-          Qanday ishlaydi
+          {t('public.landing.howTitle')}
         </h2>
         <ol className="steps">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="step card">
+          {STEPS.map((key, i) => (
+            <li key={key} className="step card">
               <span className="step__num" aria-hidden="true">
                 {i + 1}
               </span>
               <div>
-                <h3 className="step__title">{s.title}</h3>
-                <p className="step__text">{s.text}</p>
+                <h3 className="step__title">{t(`public.landing.steps.${key}.title`)}</h3>
+                <p className="step__text">{t(`public.landing.steps.${key}.text`)}</p>
               </div>
             </li>
           ))}
@@ -114,20 +95,23 @@ export default function Landing() {
 
       <section className="pub-section" aria-labelledby="rules-title">
         <h2 id="rules-title" className="pub-section__title">
-          Imtihon qoidalari
+          {t('public.landing.rulesTitle')}
         </h2>
         <ul className="rules card">
-          {RULES.map(({ Icon, text }) => (
-            <li key={text} className="rule">
+          {RULES.map(({ Icon, key }) => (
+            <li key={key} className="rule">
               <span className="rule__icon" aria-hidden="true">
                 <Icon />
               </span>
-              <span>{text}</span>
+              <span>{t(`public.landing.rules.${key}`)}</span>
             </li>
           ))}
         </ul>
         <p className="pub-section__more">
-          Batafsil: <Link to="/guide">Yo&apos;riqnoma</Link> · <Link to="/about">Biz haqimizda</Link>
+          {tx('public.landing.more', {
+            guide: <Link to="/guide">{t('public.linkGuide')}</Link>,
+            about: <Link to="/about">{t('public.linkAbout')}</Link>,
+          })}
         </p>
       </section>
 

@@ -1,31 +1,37 @@
+import { translate } from '../../i18n/core';
 import { FiGrid, FiUsers, FiBookOpen, FiClipboard, FiBarChart2, FiEdit3, FiList, FiAward, FiPlayCircle, FiBell, FiLayers as FiClasses } from 'react-icons/fi';
 
 // Bildirishnomalar (Bosqich 7b) — barcha rollar uchun.
 // Admin: Bosqich 4, teacher: 5a/5b, student: 6a/6b (`soon` = o'chirilgan link; hozir hammasi tayyor).
 // Tizim statistikasi alohida sahifa emas, /admin dashboard ichida.
-const NOTIFICATIONS_ITEM = { to: '/notifications', label: 'Bildirishnomalar', icon: FiBell };
+const NOTIFICATIONS_ITEM = item({ to: '/notifications', labelKey: 'layout.nav.notifications', icon: FiBell });
+
+// `labelKey` — tarjima kaliti (Sidebar t(labelKey) qiladi); `label` — o'qilganda joriy tilda (eski kod/testlar uchun getter).
+function item(def) {
+  return Object.defineProperty(def, 'label', { enumerable: false, get: () => translate(def.labelKey) });
+}
 
 export const NAV_ITEMS = {
   admin: [
-    { to: '/admin', label: 'Bosh sahifa', icon: FiGrid, end: true },
-    { to: '/admin/users', label: 'Foydalanuvchilar', icon: FiUsers },
-    { to: '/admin/subjects', label: 'Fanlar', icon: FiBookOpen },
-    { to: '/admin/tests', label: 'Testlar', icon: FiClipboard },
-    { to: '/admin/classes', label: 'Sinflar', icon: FiClasses },
+    item({ to: '/admin', labelKey: 'layout.nav.home', icon: FiGrid, end: true }),
+    item({ to: '/admin/users', labelKey: 'layout.nav.users', icon: FiUsers }),
+    item({ to: '/admin/subjects', labelKey: 'layout.nav.subjects', icon: FiBookOpen }),
+    item({ to: '/admin/tests', labelKey: 'layout.nav.tests', icon: FiClipboard }),
+    item({ to: '/admin/classes', labelKey: 'layout.nav.classes', icon: FiClasses }),
     NOTIFICATIONS_ITEM,
   ],
   teacher: [
-    { to: '/teacher', label: 'Bosh sahifa', icon: FiGrid, end: true },
-    { to: '/teacher/tests', label: 'Testlarim', icon: FiEdit3 },
-    { to: '/teacher/classes', label: 'Sinflar', icon: FiClasses },
-    { to: '/teacher/banks', label: 'Savol banki', icon: FiList },
-    { to: '/teacher/results', label: 'Natijalar', icon: FiBarChart2 },
+    item({ to: '/teacher', labelKey: 'layout.nav.home', icon: FiGrid, end: true }),
+    item({ to: '/teacher/tests', labelKey: 'layout.nav.myTests', icon: FiEdit3 }),
+    item({ to: '/teacher/classes', labelKey: 'layout.nav.classes', icon: FiClasses }),
+    item({ to: '/teacher/banks', labelKey: 'layout.nav.banks', icon: FiList }),
+    item({ to: '/teacher/results', labelKey: 'layout.nav.results', icon: FiBarChart2 }),
     NOTIFICATIONS_ITEM,
   ],
   student: [
-    { to: '/student', label: 'Bosh sahifa', icon: FiGrid, end: true },
-    { to: '/student/tests', label: 'Testlar', icon: FiPlayCircle },
-    { to: '/student/results', label: 'Natijalarim', icon: FiAward },
+    item({ to: '/student', labelKey: 'layout.nav.home', icon: FiGrid, end: true }),
+    item({ to: '/student/tests', labelKey: 'layout.nav.tests', icon: FiPlayCircle }),
+    item({ to: '/student/results', labelKey: 'layout.nav.myResults', icon: FiAward }),
     NOTIFICATIONS_ITEM,
   ],
 };

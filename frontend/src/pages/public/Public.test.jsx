@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
-import Landing, { LANDING_DESCRIPTION, LANDING_TITLE } from './Landing';
+import Landing from './Landing';
+import { translate } from '../../i18n/core';
 import About from './About';
 import Guide from './Guide';
 import PublicLayout from '../../components/public/PublicLayout';
@@ -11,6 +12,9 @@ import { renderPage } from '../../test/renderPage';
 import { axeViolations, formatViolations } from '../../test/axe';
 import { makeUser } from '../../test/renderApp';
 import { APP_NAME } from '../../utils/brand';
+
+const LANDING_TITLE = translate('public.landing.title');
+const LANDING_DESCRIPTION = translate('public.landing.description', { app: APP_NAME });
 
 const renderPublic = (ui, { user = null, route = '/' } = {}) =>
   renderPage(

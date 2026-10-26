@@ -8,6 +8,8 @@
 //  2) Rang sxemasi (Bosqich 15; localStorage `bm_scheme`, <html data-scheme>): 'blue' | 'emerald' | 'rose'.
 //     Default va noma'lum/bo'sh qiymat -> 'blue' (xalqaro neytral standart). Mavjud foydalanuvchining eski pushti ko'rinishi
 //     ATAYIN saqlanmaydi: sxema kaliti yo'q = 'blue'; pushtini Profil/Navbar'dan tanlash mumkin.
+import { lazyLabels } from '../i18n/core';
+
 export const THEME_KEY = 'bm_theme';
 export const SCHEME_KEY = 'bm_scheme';
 export const THEME_MODES = Object.freeze(['auto', 'light', 'dark']);
@@ -21,8 +23,9 @@ export const THEME_COLORS = Object.freeze({
   rose: Object.freeze({ dark: '#1d0f1f', light: '#fff7fa' }),
 });
 
-export const MODE_LABELS = Object.freeze({ auto: 'Avto', light: "Yorug'", dark: "Qorong'i" });
-export const SCHEME_LABELS = Object.freeze({ blue: "Ko'k-oltin", emerald: 'Zumrad', rose: 'Pushti gul' });
+// Yorliqlar tarjima kalitlaridan (layout.theme.mode.* / layout.theme.scheme.*), o'qilganda joriy tilda.
+export const MODE_LABELS = lazyLabels('layout.theme.mode', ['auto', 'light', 'dark']);
+export const SCHEME_LABELS = lazyLabels('layout.theme.scheme', ['blue', 'emerald', 'rose']);
 
 export function normalizeMode(value) {
   return value === 'light' || value === 'dark' || value === 'auto' ? value : 'auto';

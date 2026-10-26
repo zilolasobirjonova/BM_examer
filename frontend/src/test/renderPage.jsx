@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
 import { AuthContext } from '../context/auth-context';
 import { ThemeProvider } from '../context/ThemeContext';
+import { I18nProvider } from '../i18n';
 import { makeUser } from './renderApp';
 
 /**
@@ -28,11 +29,13 @@ export function renderPage(ui, { user = makeUser('admin', { id: 1, username: 'ad
     ui
   );
   const utils = render(
-    <MemoryRouter initialEntries={[route]}>
-      <ThemeProvider>
-        <AuthContext.Provider value={auth}>{content}</AuthContext.Provider>
-      </ThemeProvider>
-    </MemoryRouter>,
+    <I18nProvider>
+      <MemoryRouter initialEntries={[route]}>
+        <ThemeProvider>
+          <AuthContext.Provider value={auth}>{content}</AuthContext.Provider>
+        </ThemeProvider>
+      </MemoryRouter>
+    </I18nProvider>,
   );
   return { ...utils, auth };
 }

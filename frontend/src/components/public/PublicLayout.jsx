@@ -8,6 +8,8 @@ import { Spinner } from '../common/Spinner';
 import useAuth from '../../hooks/useAuth';
 import { PUBLIC_LINKS } from '../../utils/publicLinks';
 import { roleHome } from '../../utils/roles';
+import LanguageSwitcher from '../layout/LanguageSwitcher';
+import { useT } from '../../i18n';
 import './Public.css';
 
 /**
@@ -17,6 +19,7 @@ import './Public.css';
  */
 export default function PublicLayout({ children }) {
   const { user } = useAuth();
+  const t = useT();
   const { pathname } = useLocation();
   const mainRef = useRef(null);
   const lastPath = useRef(pathname);
@@ -31,34 +34,35 @@ export default function PublicLayout({ children }) {
   return (
     <div className="pub">
       <a href="#main-content" className="skip-link">
-        Asosiy kontentga o&apos;tish
+        {t('layout.skipLink')}
       </a>
       <OfflineBanner />
       <header className="pub-header">
         <div className="pub-header__bar">
           <Logo to="/" />
           <div className="pub-header__actions">
+            <LanguageSwitcher />
             <ThemeToggle />
             {user ? (
               <Link to={roleHome(user.role)} className="btn btn--primary btn--md">
-                <span className="btn__label">Panelga o&apos;tish</span>
+                <span className="btn__label">{t('layout.publicHeader.toPanel')}</span>
               </Link>
             ) : (
               <>
                 <Link to="/login" className="btn btn--secondary btn--md">
-                  <span className="btn__label">Kirish</span>
+                  <span className="btn__label">{t('layout.publicHeader.login')}</span>
                 </Link>
                 <Link to="/register" className="btn btn--primary btn--md pub-header__register">
-                  <span className="btn__label">Ro&apos;yxatdan o&apos;tish</span>
+                  <span className="btn__label">{t('layout.publicHeader.register')}</span>
                 </Link>
               </>
             )}
           </div>
         </div>
-        <nav className="pub-nav" aria-label="Ommaviy sahifalar">
+        <nav className="pub-nav" aria-label={t('layout.publicHeader.nav')}>
           {PUBLIC_LINKS.map((l) => (
             <NavLink key={l.to} to={l.to} className="pub-nav__link">
-              {l.label}
+              {t(l.labelKey)}
             </NavLink>
           ))}
         </nav>
@@ -67,7 +71,7 @@ export default function PublicLayout({ children }) {
         <Suspense
           fallback={
             <div className="pub-loading">
-              <Spinner size={36} label="Sahifa yuklanmoqda…" />
+              <Spinner size={36} label={t('common.loadingPage')} />
             </div>
           }
         >

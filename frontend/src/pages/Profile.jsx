@@ -15,12 +15,15 @@ import { gradeOptions, parseGrade } from '../utils/grades';
 import { fullName } from '../utils/labels';
 import { MIN_PASSWORD_LENGTH, PASSWORD_FIELDS, validatePasswordChange } from '../utils/passwordRules';
 import { ROLE_LABELS } from '../utils/roles';
+import LanguageSwitcher from '../components/layout/LanguageSwitcher';
+import { useI18n } from '../i18n';
 import './Profile.css';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PROFILE_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'avatar'];
 
 function ProfileForm() {
+  const { t } = useI18n();
   const { user, setUser } = useAuth();
   const fileId = useId();
   const fileRef = useRef(null);
@@ -71,7 +74,7 @@ function ProfileForm() {
     e.preventDefault();
     const next = {};
     const email = values.email.trim();
-    if (email && !EMAIL_RE.test(email)) next.email = "Email noto'g'ri formatda.";
+    if (email && !EMAIL_RE.test(email)) next.email = t('profile.emailInvalid');
     if (Object.keys(next).length) {
       setErrors(next);
       return;
@@ -90,7 +93,7 @@ function ProfileForm() {
       const updated = await updateProfile(payload);
       setUser(updated);
       clearFile();
-      toast.success('Profil saqlandi');
+      toast.success(t('profile.saved'));
     } catch (err) {
       const parsed = parseApiError(err);
       setErrors(parsed.fieldErrors);
@@ -107,7 +110,7 @@ function ProfileForm() {
     try {
       const updated = await updateProfile({ avatar: null });
       setUser(updated);
-      toast.success('Profil rasmi olib tashlandi');
+      toast.success(t('profile.avatarRemoved'));
     } catch (err) {
       setBanner(parseApiError(err).message);
     } finally {
@@ -120,7 +123,7 @@ function ProfileForm() {
   return (
     <section className="card profile-card" aria-labelledby="profile-info">
       <h2 id="profile-info">
-        <FiUser aria-hidden="true" /> Shaxsiy ma&apos;lumotlar
+        <FiUser aria-hidden="true" /> {t('profile.personal')}
       </h2>
 
       <div className="profile-id">
@@ -130,7 +133,7 @@ function ProfileForm() {
           <span>@{user.username}</span>
           <span>
             <Badge variant="primary">{ROLE_LABELS[user.role] || user.role}</Badge>{' '}
-            <span className="profile-id__since">Ro&apos;yxatdan o&apos;tgan: {formatDate(user.created_at)}</span>
+            <span className="profile-id__since">{t('profile.registered', { date: formatDate(user.created_at) })}</span>
           </span>
         </div>
       </div>
@@ -144,7 +147,7 @@ function ProfileForm() {
       <form className="profile-form" onSubmit={submit} noValidate>
         <div className="field profile-form__file">
           <label className="field__label" htmlFor={fileId}>
-            Profil rasmi
+            {t('profile.avatar')}
           </label>
           <input
             ref={fileRef}
@@ -157,7 +160,7 @@ function ProfileForm() {
             aria-describedby={`${fileId}-hint${errors.avatar ? ` ${fileId}-err` : ''}`}
           />
           <p id={`${fileId}-hint`} className="field__hint">
-            JPEG, PNG, GIF yoki WEBP, 5 MB gacha.
+            {t('profile.avatarHint')}
           </p>
           {errors.avatar && (
             <p id={`${fileId}-err`} className="field__error" role="alert">
@@ -167,22 +170,22 @@ function ProfileForm() {
           {user.avatar && !picked && (
             <div>
               <Button variant="ghost" size="sm" icon={<FiTrash2 aria-hidden="true" />} onClick={removeAvatar} loading={removing}>
-                Rasmni olib tashlash
+                {t('profile.avatarRemove')}
               </Button>
             </div>
           )}
         </div>
 
         <div className="form-grid">
-          <Input label="Ism" value={values.first_name} onChange={set('first_name')} error={errors.first_name} maxLength={150} autoComplete="given-name" />
-          <Input label="Familiya" value={values.last_name} onChange={set('last_name')} error={errors.last_name} maxLength={150} autoComplete="family-name" />
-          <Input label="Email" type="email" value={values.email} onChange={set('email')} error={errors.email} autoComplete="email" />
-          <Input label="Telefon" type="tel" value={values.phone} onChange={set('phone')} error={errors.phone} maxLength={20} autoComplete="tel" />
+          <Input label={t('profile.firstName')} value={values.first_name} onChange={set('first_name')} error={errors.first_name} maxLength={150} autoComplete="given-name" />
+          <Input label={t('profile.lastName')} value={values.last_name} onChange={set('last_name')} error={errors.last_name} maxLength={150} autoComplete="family-name" />
+          <Input label={t('profile.email')} type="email" value={values.email} onChange={set('email')} error={errors.email} autoComplete="email" />
+          <Input label={t('profile.phone')} type="tel" value={values.phone} onChange={set('phone')} error={errors.phone} maxLength={20} autoComplete="tel" />
         </div>
 
         <div className="profile-form__actions">
           <Button type="submit" icon={<FiSave aria-hidden="true" />} loading={saving}>
-            Saqlash
+            {t('common.save')}
           </Button>
         </div>
       </form>
@@ -190,11 +193,10 @@ function ProfileForm() {
   );
 }
 
-const GRADE_OPTIONS = gradeOptions('Tanlanmagan');
-
 // O'quvchi uchun: sinf darajasi (1-11 yoki tanlanmagan). Alohida kartada va alohida "Saqlash" bilan: shaxsiy ma'lumotlar formasiga
 // (rasm yuklash, multipart) aralashmaydi. Teacher/admin uchun ko'rsatilmaydi (backend ularda null'dan boshqasini rad etadi).
 function GradeCard() {
+  const { t } = useI18n();
   const { user, setUser } = useAuth();
   const current = parseGrade(user.grade_level);
   const [value, setValue] = useState(current === null ? '' : String(current));
@@ -211,7 +213,7 @@ function GradeCard() {
       setUser(updated);
       const saved = parseGrade(updated.grade_level);
       setValue(saved === null ? '' : String(saved));
-      toast.success(saved === null ? 'Sinf darajasi tozalandi' : `Sinf darajasi saqlandi: ${saved}-sinf`);
+      toast.success(saved === null ? t('profile.gradeCleared') : t('profile.gradeSaved', { grade: t('grades.single', { n: saved }) }));
     } catch (err) {
       const parsed = parseApiError(err);
       setError(parsed.fieldErrors.grade_level || parsed.message);
@@ -231,27 +233,27 @@ function GradeCard() {
   return (
     <section className="card profile-card profile-card--wide" aria-labelledby="profile-grade" id="grade">
       <h2 id="profile-grade">
-        <FiLayers aria-hidden="true" /> Sinf darajasi
+        <FiLayers aria-hidden="true" /> {t('profile.grade')}
       </h2>
-      <p className="profile-hint">Faqat sizning darajangizdagi testlar ko&apos;rinadi. Daraja tanlanmagan bo&apos;lsa, darajali testlar ko&apos;rinmaydi.</p>
+      <p className="profile-hint">{t('profile.gradeHint')}</p>
       <form className="profile-form" onSubmit={submit} noValidate>
         <Select
-          label="Sinf darajasi"
+          label={t('profile.grade')}
           value={value}
           onChange={(v) => {
             setValue(v);
             setError('');
           }}
-          options={GRADE_OPTIONS}
+          options={gradeOptions(t('profile.gradeNone'))}
           error={error}
           disabled={saving}
         />
         <div className="profile-form__actions">
           <Button type="submit" icon={<FiSave aria-hidden="true" />} loading={saving} disabled={!dirty}>
-            Saqlash
+            {t('common.save')}
           </Button>
           <Button variant="ghost" icon={<FiTrash2 aria-hidden="true" />} onClick={clear} disabled={saving || (current === null && !dirty)}>
-            Tozalash
+            {t('grades.picker.clear')}
           </Button>
         </div>
       </form>
@@ -260,6 +262,7 @@ function GradeCard() {
 }
 
 function PasswordForm() {
+  const { t } = useI18n();
   const [values, setValues] = useState({ old: '', next: '', confirm: '' });
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
@@ -282,7 +285,7 @@ function PasswordForm() {
       // changePassword() yangi access/refresh juftligini tokenStorage'ga o'zi yozadi: sessiya uzilmaydi.
       await changePassword(values.old, values.next);
       setValues({ old: '', next: '', confirm: '' });
-      toast.success("Parol o'zgartirildi");
+      toast.success(t('profile.passwordChanged'));
     } catch (err) {
       const parsed = parseApiError(err);
       setErrors(parsed.fieldErrors);
@@ -296,7 +299,7 @@ function PasswordForm() {
   return (
     <section className="card profile-card" aria-labelledby="profile-password">
       <h2 id="profile-password">
-        <FiKey aria-hidden="true" /> Parolni o&apos;zgartirish
+        <FiKey aria-hidden="true" /> {t('profile.password')}
       </h2>
       {banner && (
         <p className="form-banner" role="alert">
@@ -305,7 +308,7 @@ function PasswordForm() {
       )}
       <form className="profile-form" onSubmit={submit} noValidate>
         <Input
-          label="Eski parol"
+          label={t('profile.oldPassword')}
           type="password"
           required
           value={values.old}
@@ -314,17 +317,17 @@ function PasswordForm() {
           autoComplete="current-password"
         />
         <Input
-          label="Yangi parol"
+          label={t('profile.newPassword')}
           type="password"
           required
           value={values.next}
           onChange={set('next')}
           error={errors.new_password}
-          hint={`Kamida ${MIN_PASSWORD_LENGTH} ta belgi.`}
+          hint={t('profile.newPasswordHint', { min: MIN_PASSWORD_LENGTH })}
           autoComplete="new-password"
         />
         <Input
-          label="Yangi parolni tasdiqlang"
+          label={t('auth.changePassword.confirmLabel')}
           type="password"
           required
           value={values.confirm}
@@ -334,7 +337,7 @@ function PasswordForm() {
         />
         <div className="profile-form__actions">
           <Button type="submit" icon={<FiKey aria-hidden="true" />} loading={saving}>
-            Parolni o&apos;zgartirish
+            {t('profile.password')}
           </Button>
         </div>
       </form>
@@ -344,6 +347,7 @@ function PasswordForm() {
 
 // O'quvchi uchun: o'qituvchi bo'lish so'rovi holati ('' | 'pending' | 'rejected'). Teacher/admin ko'rmaydi.
 function TeacherRequestCard() {
+  const { t } = useI18n();
   const { user, setUser, refreshUser } = useAuth();
   const [open, setOpen] = useState(false);
   if (user.role !== 'student') return null;
@@ -353,12 +357,12 @@ function TeacherRequestCard() {
     try {
       const updated = await requestTeacher();
       setUser(updated);
-      toast.success("So'rovingiz yuborildi. Admin ko'rib chiqadi.");
+      toast.success(t('profile.teacher.sent'));
     } catch (err) {
       if (parseApiError(err).code === 'already_requested') {
         // So'rov allaqachon yuborilgan (boshqa tab/qurilma): holatni serverdan yangilab, muloyim xabar beramiz.
         await refreshUser().catch(() => {}); // ATAYIN jim: quyida baribir xabar beriladi; profil keyingi yuklashda yangilanadi
-        toast("So'rovingiz allaqachon yuborilgan, ko'rib chiqilmoqda.");
+        toast(t('profile.teacher.alreadySent'));
       } else {
         throw err;
       }
@@ -369,61 +373,71 @@ function TeacherRequestCard() {
   return (
     <section className="card profile-card profile-card--wide" aria-labelledby="profile-teacher">
       <h2 id="profile-teacher">
-        <FiAward aria-hidden="true" /> O&apos;qituvchi bo&apos;lish
+        <FiAward aria-hidden="true" /> {t('profile.teacher.title')}
       </h2>
       {state === 'pending' ? (
         <p className="teacher-request__state">
-          <Badge variant="warning">Kutilmoqda</Badge> <span>So&apos;rovingiz ko&apos;rib chiqilmoqda. Admin tasdiqlagach o&apos;qituvchi bo&apos;lasiz.</span>
+          <Badge variant="warning">{t('profile.teacher.pendingBadge')}</Badge> <span>{t('profile.teacher.pendingText')}</span>
         </p>
       ) : (
         <>
           {state === 'rejected' ? (
             <p className="teacher-request__state">
-              <Badge variant="danger">Rad etilgan</Badge> <span>So&apos;rov rad etilgan. Xohlasangiz, qayta so&apos;rov yuborishingiz mumkin.</span>
+              <Badge variant="danger">{t('profile.teacher.rejectedBadge')}</Badge> <span>{t('profile.teacher.rejectedText')}</span>
             </p>
           ) : (
-            <p>Testlar yaratish uchun o&apos;qituvchi bo&apos;lishni so&apos;rashingiz mumkin. So&apos;rovni admin tasdiqlaydi.</p>
+            <p>{t('profile.teacher.intro')}</p>
           )}
           <Button variant="secondary" icon={<FiAward aria-hidden="true" />} onClick={() => setOpen(true)}>
-            {state === 'rejected' ? "Qayta so'rash" : "O'qituvchi bo'lishni so'rash"}
+            {state === 'rejected' ? t('profile.teacher.reRequest') : t('profile.teacher.request')}
           </Button>
         </>
       )}
       <ConfirmModal
         open={open}
-        title="O'qituvchi bo'lishni so'rash"
-        confirmLabel="So'rov yuborish"
+        title={t('profile.teacher.request')}
+        confirmLabel={t('profile.teacher.send')}
         onConfirm={confirm}
         onCancel={() => setOpen(false)}
         getErrorMessage={extractApiError}
       >
-        <p>So&apos;rov adminga yuboriladi. Tasdiqlanguncha siz o&apos;quvchi sifatida qolasiz.</p>
+        <p>{t('profile.teacher.confirmText')}</p>
       </ConfirmModal>
     </section>
   );
 }
 
 function AppearanceCard() {
+  const { t } = useI18n();
   return (
     <section className="card profile-card profile-card--wide" aria-labelledby="profile-appearance">
       <h2 id="profile-appearance">
-        <FiSun aria-hidden="true" /> Ko&apos;rinish
+        <FiSun aria-hidden="true" /> {t('profile.appearance.title')}
       </h2>
-      <p className="profile-hint">Avto — qurilmangiz sozlamasiga (yorug&apos; / qorong&apos;i) mos keladi va u o&apos;zgarsa birga o&apos;zgaradi.</p>
-      <ThemeRadioGroup label="Rejim" heading />
+      <p className="theme-group-label" id="profile-language-heading">
+        {t('layout.language.heading')}
+      </p>
+      <div role="group" aria-labelledby="profile-language-heading">
+        <LanguageSwitcher variant="radios" className="lang-radios" />
+      </div>
+      <p className="profile-hint">{t('layout.language.hint')}</p>
       <div className="profile-appearance__gap" />
-      <p className="profile-hint">Rang sxemasi rejimdan mustaqil: istalgan rejim bilan birga ishlaydi.</p>
-      <SchemeRadioGroup label="Rang sxemasi" heading />
+      <p className="profile-hint">{t('profile.appearance.modeHint')}</p>
+      <ThemeRadioGroup heading />
+      <div className="profile-appearance__gap" />
+      <p className="profile-hint">{t('profile.appearance.schemeHint')}</p>
+      <SchemeRadioGroup heading />
     </section>
   );
 }
 
 export default function Profile() {
-  useDocumentTitle('Profil');
+  const { t } = useI18n();
+  useDocumentTitle(t('layout.user.profile'));
   const { user } = useAuth();
   return (
     <div className="admin-page">
-      <PageHeader title="Profil" description="Shaxsiy ma'lumotlaringiz va xavfsizlik sozlamalari." />
+      <PageHeader title={t('layout.user.profile')} description={t('profile.description')} />
       <div className="profile-grid">
         {/* key={user.id}: boshqa tab akkauntni almashtirsa (storage event) forma eski foydalanuvchi qiymatlarini ushlab qolmasin */}
         <ProfileForm key={user.id} />

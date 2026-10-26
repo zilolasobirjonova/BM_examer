@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { FiCheck, FiCopy } from 'react-icons/fi';
 import { copyText } from '../../utils/clipboard';
 import Button from './Button';
+import { useT } from '../../i18n';
 
 const RESET_MS = 2000;
 
@@ -12,10 +13,10 @@ const RESET_MS = 2000;
  */
 export default function CopyButton({
   text,
-  label = 'Nusxalash',
-  copiedLabel = 'Nusxalandi',
-  successMessage = 'Nusxalandi',
-  failMessage = "Nusxalab bo'lmadi. Matnni qo'lda belgilab nusxalang.",
+  label,
+  copiedLabel,
+  successMessage,
+  failMessage,
   ariaLabel,
   variant = 'secondary',
   size = 'md',
@@ -23,7 +24,10 @@ export default function CopyButton({
   className = '',
   onCopied,
 }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
+  const labelText = label ?? t('common.copy');
+  const copiedText = copiedLabel ?? t('common.copied');
   const timer = useRef(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -32,16 +36,16 @@ export default function CopyButton({
     const ok = await copyText(text);
     if (ok) {
       onCopied?.();
-      toast.success(successMessage);
+      toast.success(successMessage ?? t('common.copied'));
       setCopied(true);
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), RESET_MS);
     } else {
-      toast.error(failMessage);
+      toast.error(failMessage ?? t('common.copyFailed'));
     }
   };
 
-  const shown = copied ? copiedLabel : label;
+  const shown = copied ? copiedText : labelText;
   return (
     <>
       <Button
@@ -55,7 +59,7 @@ export default function CopyButton({
         {iconOnly ? null : shown}
       </Button>
       <span className="sr-only" role="status" aria-live="polite">
-        {copied ? copiedLabel : ''}
+        {copied ? copiedText : ''}
       </span>
     </>
   );

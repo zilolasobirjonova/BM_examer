@@ -1,5 +1,6 @@
 import Skeleton from './Skeleton';
 import './PageSkeleton.css';
+import { useT } from '../../i18n';
 
 /** Sarlavha bloki (PageHeader o'lchamiga mos: h1 ~ 2rem + tavsif). */
 function HeaderBlock() {
@@ -116,11 +117,12 @@ const VARIANTS = {
  * Navbar/Sidebar joyida qoladi, kontent yakuniy ko'rinishga yaqin o'lchamda — layout sakramaydi (CLS).
  * `role="status"` + sr-only matn; animatsiya `prefers-reduced-motion` da o'chadi (Skeleton.css).
  */
-export default function PageSkeleton({ variant = 'dashboard', label = 'Sahifa yuklanmoqda…', header = true }) {
+export default function PageSkeleton({ variant = 'dashboard', label, header = true }) {
+  const t = useT();
   const Body = VARIANTS[variant] || VARIANTS.dashboard;
   return (
     <div className="pskel" role="status" aria-busy="true" data-variant={variant}>
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{label ?? t('common.loadingPage')}</span>
       {header && <HeaderBlock />}
       <div className="pskel__body" aria-hidden="true">
         <Body />
@@ -130,12 +132,13 @@ export default function PageSkeleton({ variant = 'dashboard', label = 'Sahifa yu
 }
 
 /** Imtihon sahifasi (AppLayout'siz, to'liq ekran) uchun yengil fallback: sarlavha paneli + savol kartasi. */
-export function ExamSkeleton({ label = 'Test yuklanmoqda…' }) {
+export function ExamSkeleton({ label }) {
+  const t = useT();
   return (
     <main className="pskel pskel--exam" id="take-main">
-      <h1 className="sr-only">Test</h1>
+      <h1 className="sr-only">{t('common.test')}</h1>
       <div role="status" aria-busy="true" data-variant="exam">
-        <span className="sr-only">{label}</span>
+        <span className="sr-only">{label ?? t('common.loadingTest')}</span>
         <div className="pskel__body" aria-hidden="true">
           <div className="pskel__examhead">
             <Skeleton width={180} height={20} />

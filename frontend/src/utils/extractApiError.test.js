@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  GENERIC_ERROR,
-  NETWORK_ERROR,
-  SERVER_ERROR,
-  THROTTLE_ERROR,
-  TIMEOUT_ERROR,
+  genericError,
+  networkError,
+  serverError,
+  throttleError,
+  timeoutError,
   extractApiError,
   parseApiError,
   parseRetryAfter,
@@ -41,15 +41,15 @@ describe('extractApiError', () => {
   });
 
   it('tarmoq xatosi (javob yo‘q)', () => {
-    expect(extractApiError({ isAxiosError: true, request: {}, message: 'Network Error' })).toBe(NETWORK_ERROR);
+    expect(extractApiError({ isAxiosError: true, request: {}, message: 'Network Error' })).toBe(networkError());
   });
 
   it('timeout', () => {
-    expect(extractApiError({ isAxiosError: true, code: 'ECONNABORTED', request: {} })).toBe(TIMEOUT_ERROR);
+    expect(extractApiError({ isAxiosError: true, code: 'ECONNABORTED', request: {} })).toBe(timeoutError());
   });
 
   it('500 — HTML bo‘lsa ham umumiy server xatosi', () => {
-    expect(extractApiError(axiosErr(500, '<!doctype html><html>trace</html>'))).toBe(SERVER_ERROR);
+    expect(extractApiError(axiosErr(500, '<!doctype html><html>trace</html>'))).toBe(serverError());
   });
 
   it('4xx HTML javob — status matni', () => {
@@ -63,7 +63,7 @@ describe('extractApiError', () => {
 
   it('oddiy Error va bo‘sh qiymat', () => {
     expect(extractApiError(new Error('boom'))).toBe('boom');
-    expect(extractApiError(null)).toBe(GENERIC_ERROR);
+    expect(extractApiError(null)).toBe(genericError());
     expect(extractApiError(undefined, 'Maxsus')).toBe('Maxsus');
   });
 });
@@ -88,9 +88,9 @@ describe('429 (throttle)', () => {
   });
 
   it('Retry-After yoвЂq yoki yaroqsiz boвЂlsa umumiy xabar', () => {
-    expect(extractApiError(err429({}))).toBe(THROTTLE_ERROR);
-    expect(extractApiError(err429(undefined))).toBe(THROTTLE_ERROR);
-    expect(extractApiError(err429({ 'retry-after': 'abc' }))).toBe(THROTTLE_ERROR);
+    expect(extractApiError(err429({}))).toBe(throttleError());
+    expect(extractApiError(err429(undefined))).toBe(throttleError());
+    expect(extractApiError(err429({ 'retry-after': 'abc' }))).toBe(throttleError());
     expect(parseApiError(err429({})).retryAfter).toBeNull();
   });
 

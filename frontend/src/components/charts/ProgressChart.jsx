@@ -1,35 +1,36 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import usePrefersReducedMotion from '../../hooks/usePrefersReducedMotion';
 import { progressSummary } from '../../utils/studentResults';
+import { useT } from '../../i18n';
 import ChartCard from './ChartCard';
 import { AXIS_TICK, TOOLTIP_STYLE } from './chartTheme';
 
-export const PROGRESS_EMPTY_TEXT = 'Grafik uchun kamida 2 ta urinish kerak';
 
 /**
  * O'quvchi progressi: urinishlar bo'yicha foiz dinamikasi (chiziqli grafik).
  * points: [{ id, name (DD.MM), date, percentage, test, attempt }] — vaqt bo'yicha o'sish tartibida (qarang `progressPoints`).
  * Kamida 2 nuqta bo'lmasa grafik o'rniga tushuntirish. Jadval muqobili va aria-label — ChartCard'da.
  */
-export default function ProgressChart({ title = 'Progress', description, points }) {
+export default function ProgressChart({ title, description, points }) {
+  const t = useT();
   const reduced = usePrefersReducedMotion();
   const enough = points.length >= 2;
 
   return (
     <ChartCard
-      title={title}
+      title={title ?? t('results.chart.title')}
       description={description}
       summary={progressSummary(points)}
       empty={!enough}
-      emptyText={PROGRESS_EMPTY_TEXT}
+      emptyText={t('results.chart.needTwo')}
       table={{
         columns: [
-          { key: 'date', header: 'Sana' },
-          { key: 'test', header: 'Test' },
-          { key: 'attempt', header: 'Urinish', align: 'right' },
-          { key: 'percent', header: 'Natija', align: 'right' },
+          { key: 'date', header: t('results.chart.colDate') },
+          { key: 'test', header: t('results.chart.colTest') },
+          { key: 'attempt', header: t('results.chart.colAttempt'), align: 'right' },
+          { key: 'percent', header: t('results.chart.colResult'), align: 'right' },
         ],
-        rows: points.map((p) => ({ id: p.id, date: p.date, test: p.test, attempt: `${p.attempt}-urinish`, percent: `${p.percentage}%` })),
+        rows: points.map((p) => ({ id: p.id, date: p.date, test: p.test, attempt: t('results.attemptNo', { n: p.attempt }), percent: `${p.percentage}%` })),
       }}
     >
       <div aria-hidden="true">
@@ -43,9 +44,9 @@ export default function ProgressChart({ title = 'Progress', description, points 
               cursor={{ stroke: 'var(--chart-grid)' }}
               labelFormatter={(_, payload) => {
                 const p = payload?.[0]?.payload;
-                return p ? `${p.date} · ${p.test}, ${p.attempt}-urinish` : '';
+                return p ? `${p.date} · ${p.test}, ${t('results.attemptNo', { n: p.attempt })}` : '';
               }}
-              formatter={(value) => [`${value}%`, 'Natija']}
+              formatter={(value) => [`${value}%`, t('results.chart.colResult')]}
             />
             <Line
               type="monotone"

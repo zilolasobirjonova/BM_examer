@@ -1,8 +1,9 @@
 import { useId } from 'react';
 import { FiCheck } from 'react-icons/fi';
 import useTheme from '../../hooks/useTheme';
-import { MODE_LABELS, THEME_MODES } from '../../utils/theme';
+import { THEME_MODES } from '../../utils/theme';
 import { MODE_ICONS } from './themeIcons';
+import { useT } from '../../i18n';
 import './ThemeToggle.css';
 
 /**
@@ -10,7 +11,9 @@ import './ThemeToggle.css';
  * Tanlangan variant rangga emas, belgi (check) va qalin yozuvga ham tayanadi. Rang sxemasidan MUSTAQIL (SchemeRadioGroup).
  * `heading` — ko'rinadigan sarlavha (aria-labelledby); aks holda faqat aria-label.
  */
-export default function ThemeRadioGroup({ label = 'Rejim', heading = false, className = '' }) {
+export default function ThemeRadioGroup({ label, heading = false, className = '' }) {
+  const t = useT();
+  const groupLabel = label ?? t('layout.theme.modeLabel');
   const { mode, setMode } = useTheme();
   const name = useId();
   const headingId = `${name}-h`;
@@ -18,12 +21,12 @@ export default function ThemeRadioGroup({ label = 'Rejim', heading = false, clas
     <>
       {heading && (
         <p className="theme-group-label" id={headingId}>
-          {label}
+          {groupLabel}
         </p>
       )}
       <div
         role="radiogroup"
-        aria-label={heading ? undefined : label}
+        aria-label={heading ? undefined : groupLabel}
         aria-labelledby={heading ? headingId : undefined}
         className={`theme-opts ${className}`.trim()}
       >
@@ -34,7 +37,7 @@ export default function ThemeRadioGroup({ label = 'Rejim', heading = false, clas
               <input type="radio" name={name} value={m} checked={mode === m} onChange={() => setMode(m)} className="theme-opt__input" />
               <span className="theme-opt__body">
                 <Icon aria-hidden="true" className="theme-opt__icon" />
-                <span className="theme-opt__text">{MODE_LABELS[m]}</span>
+                <span className="theme-opt__text">{t(`layout.theme.mode.${m}`)}</span>
                 {mode === m && <FiCheck aria-hidden="true" className="theme-opt__check" />}
               </span>
             </label>

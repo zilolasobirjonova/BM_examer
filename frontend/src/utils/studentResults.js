@@ -1,3 +1,4 @@
+import { getLanguage, lazyLabels, translate } from '../i18n/core';
 import { formatDate } from './formatDate';
 import { formatSeconds } from './labels';
 
@@ -33,17 +34,14 @@ export function answersState(row) {
   return 'score_only';
 }
 
-export const ANSWERS_STATE_LABELS = Object.freeze({
-  locked: 'Qulflangan',
-  open: 'Ochiq',
-  score_only: 'Faqat ball',
-});
+// Yorliqlar tarjima kalitlaridan (results.answersState.*), o'qilganda joriy tilda.
+export const ANSWERS_STATE_LABELS = lazyLabels('results.answersState', ['locked', 'open', 'score_only']);
 
 /** Ro'yxat: [{ test, test_title }] — takrorlarsiz, nomi bo'yicha tartiblangan (filtr varianti uchun). */
 export function testOptionsFrom(results) {
   const map = new Map();
   for (const r of results || []) if (r.test != null && !map.has(r.test)) map.set(r.test, r.test_title || `Test #${r.test}`);
-  return [...map.entries()].map(([test, test_title]) => ({ test, test_title })).sort((a, b) => a.test_title.localeCompare(b.test_title, 'uz'));
+  return [...map.entries()].map(([test, test_title]) => ({ test, test_title })).sort((a, b) => a.test_title.localeCompare(b.test_title, getLanguage()));
 }
 
 /** Yig'ma ko'rsatkichlar: { attempts, average, best } (average/best bo'sh ro'yxatda null). `count` — serverdagi jami son. */
@@ -85,10 +83,9 @@ export function progressPoints(results, max = CHART_MAX_POINTS) {
 
 /** Grafik uchun ekran o'quvchi xulosasi (barcha qiymatlar matn ko'rinishida). */
 export function progressSummary(points) {
-  if (!points.length) return "Progress grafigi: ma'lumot yo'q.";
-  return `Progress grafigi: ${points.length} ta urinish, foiz dinamikasi. ${points
-    .map((p) => `${p.date}, ${p.test}, ${p.attempt}-urinish: ${p.percentage}%`)
-    .join('; ')}.`;
+  if (!points.length) return translate('results.chart.noData');
+  const items = points.map((p) => `${p.date}, ${p.test}, ${translate('results.attemptNo', { n: p.attempt })}: ${p.percentage}%`).join('; ');
+  return translate('results.chart.summary', { count: points.length, items });
 }
 
 /**
@@ -113,7 +110,7 @@ export function neighbours(list, currentId) {
 
 /** Reyting qatori uchun aria-label ("1-o'rin"). */
 export function rankLabel(rank) {
-  return `${rank}-o'rin`;
+  return translate('results.rank.place', { n: rank });
 }
 
 /** Reyting vaqti: null -> "—". */

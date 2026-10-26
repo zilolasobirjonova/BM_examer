@@ -4,10 +4,12 @@ import { FiX } from 'react-icons/fi';
 import useAuth from '../../hooks/useAuth';
 import { NAV_ITEMS } from './navItems';
 import { prefetchRoute } from '../../utils/prefetchRoute';
+import { useT } from '../../i18n';
 import './Sidebar.css';
 
 export default function Sidebar({ open, onClose, id }) {
   const { user } = useAuth();
+  const t = useT();
   const items = NAV_ITEMS[user?.role] || [];
 
   // Mobil drawer ochiq bo'lganda Esc yopadi.
@@ -23,8 +25,8 @@ export default function Sidebar({ open, onClose, id }) {
   return (
     <>
       <div className={`sidebar-overlay ${open ? 'is-open' : ''}`} onClick={onClose} aria-hidden="true" />
-      <aside id={id} className={`sidebar ${open ? 'is-open' : ''}`} aria-label="Asosiy menyu">
-        <button type="button" className="icon-btn sidebar__close" onClick={onClose} aria-label="Menyuni yopish">
+      <aside id={id} className={`sidebar ${open ? 'is-open' : ''}`} aria-label={t('layout.menu.main')}>
+        <button type="button" className="icon-btn sidebar__close" onClick={onClose} aria-label={t('layout.menu.close')}>
           <FiX aria-hidden="true" />
         </button>
         <nav>
@@ -32,7 +34,7 @@ export default function Sidebar({ open, onClose, id }) {
             {items.map((item) => {
               const Icon = item.icon;
               return (
-                <li key={item.label}>
+                <li key={item.labelKey}>
                   {item.to ? (
                     <NavLink
                       to={item.to}
@@ -43,12 +45,12 @@ export default function Sidebar({ open, onClose, id }) {
                       className={({ isActive }) => `sidebar__link ${isActive ? 'is-active' : ''}`}
                     >
                       <Icon aria-hidden="true" />
-                      <span>{item.label}</span>
+                      <span>{t(item.labelKey)}</span>
                     </NavLink>
                   ) : (
                     <span className="sidebar__link is-disabled" aria-disabled="true">
                       <Icon aria-hidden="true" />
-                      <span>{item.label}</span>
+                      <span>{t(item.labelKey)}</span>
                       <small className="sidebar__soon">{item.soon}</small>
                     </span>
                   )}

@@ -2,6 +2,7 @@ import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { getPageItems } from '../../utils/pagination';
 import Select from './Select';
 import './Pagination.css';
+import { useT } from '../../i18n';
 
 /**
  * Sahifalash. `count` — jami yozuvlar (backend `count`). Yozuv yo'q bo'lsa hech narsa chiqmaydi.
@@ -15,8 +16,9 @@ export default function Pagination({
   onPageSizeChange,
   pageSizeOptions = [10, 20, 50, 100],
   disabled = false,
-  label = 'Sahifalash',
+  label,
 }) {
+  const t = useT();
   if (!count) return null;
   const totalPages = Math.max(1, Math.ceil(count / pageSize));
   const current = Math.min(Math.max(1, page), totalPages);
@@ -24,9 +26,9 @@ export default function Pagination({
   const to = Math.min(current * pageSize, count);
 
   return (
-    <nav className="pagination" aria-label={label}>
+    <nav className="pagination" aria-label={label ?? t('common.pagination.label')}>
       <p className="pagination__summary">
-        <span className="sr-only">Ko&apos;rsatilmoqda: </span>
+        <span className="sr-only">{t('common.pagination.showing')}</span>
         {from}–{to} / {count}
       </p>
 
@@ -36,7 +38,7 @@ export default function Pagination({
           className="pagination__btn"
           onClick={() => onPageChange(current - 1)}
           disabled={disabled || current <= 1}
-          aria-label="Oldingi sahifa"
+          aria-label={t('common.pagination.prev')}
         >
           <FiChevronLeft aria-hidden="true" />
         </button>
@@ -54,7 +56,7 @@ export default function Pagination({
                   className={`pagination__btn ${item === current ? 'is-current' : ''}`}
                   onClick={() => onPageChange(item)}
                   disabled={disabled}
-                  aria-label={`Sahifa ${item}`}
+                  aria-label={t('common.pagination.page', { n: item })}
                   aria-current={item === current ? 'page' : undefined}
                 >
                   {item}
@@ -72,7 +74,7 @@ export default function Pagination({
           className="pagination__btn"
           onClick={() => onPageChange(current + 1)}
           disabled={disabled || current >= totalPages}
-          aria-label="Keyingi sahifa"
+          aria-label={t('common.pagination.next')}
         >
           <FiChevronRight aria-hidden="true" />
         </button>
@@ -81,10 +83,10 @@ export default function Pagination({
       {onPageSizeChange && (
         <Select
           className="pagination__size"
-          label="Sahifada"
+          label={t('common.pagination.perPage')}
           value={String(pageSize)}
           onChange={(v) => onPageSizeChange(Number(v))}
-          options={pageSizeOptions.map((n) => ({ value: String(n), label: `${n} ta` }))}
+          options={pageSizeOptions.map((n) => ({ value: String(n), label: t('common.pagination.size', { n }) }))}
           disabled={disabled}
         />
       )}

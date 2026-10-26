@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Modal from './Modal';
 import Button from './Button';
 import { extractApiError } from '../../utils/extractApiError';
+import { useT } from '../../i18n';
 import './ConfirmModal.css';
 
 /**
@@ -17,8 +18,8 @@ function ConfirmDialog({
   open,
   title,
   children,
-  confirmLabel = 'Tasdiqlash',
-  cancelLabel = 'Bekor qilish',
+  confirmLabel,
+  cancelLabel,
   danger = false,
   onConfirm,
   onCancel,
@@ -26,6 +27,7 @@ function ConfirmDialog({
   onError,
   mobileFull = false,
 }) {
+  const t = useT();
   const [state, setState] = useState({ busy: false, error: '' });
   const bodyRef = useRef(null);
   const confirmRef = useRef(null);
@@ -50,7 +52,7 @@ function ConfirmDialog({
       setState({ busy: false, error: '' });
     } catch (err) {
       onError?.(err);
-      setState({ busy: false, error: (getErrorMessage ? getErrorMessage(err) : extractApiError(err, "Amalni bajarib bo'lmadi.")) || "Amalni bajarib bo'lmadi." });
+      setState({ busy: false, error: (getErrorMessage ? getErrorMessage(err) : extractApiError(err, t('common.actionFailed'))) || t('common.actionFailed') });
     }
   };
 
@@ -66,10 +68,10 @@ function ConfirmDialog({
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={state.busy}>
-            {cancelLabel}
+            {cancelLabel ?? t('common.cancel')}
           </Button>
           <Button ref={confirmRef} variant={danger ? 'danger' : 'primary'} onClick={confirm} loading={state.busy}>
-            {confirmLabel}
+            {confirmLabel ?? t('common.confirm')}
           </Button>
         </>
       }

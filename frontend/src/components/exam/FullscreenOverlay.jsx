@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { FiMaximize } from 'react-icons/fi';
 import useInertOthers from '../../hooks/useInertOthers';
 import Button from '../common/Button';
+import { useT } from '../../i18n';
 
 /**
  * To'liq ekran talab qilinadigan testda to'liq ekranda bo'lmaganda savollar USTIDAN chiqadigan bloklovchi oyna.
@@ -11,6 +12,7 @@ import Button from '../common/Button';
  * `onSkip` bilan "To'liq ekransiz davom etish" taklif etiladi (oynadan chiqishlar baribir hisoblanadi va o'qituvchiga ko'rinadi).
  */
 export default function FullscreenOverlay({ left = false, switches = 0, denied = false, onEnter, onSkip }) {
+  const t = useT();
   const ref = useRef(null);
   const buttonRef = useRef(null);
   useInertOthers(ref);
@@ -37,30 +39,30 @@ export default function FullscreenOverlay({ left = false, switches = 0, denied =
         <span className="take__lock-icon" aria-hidden="true">
           <FiMaximize />
         </span>
-        <h2 id="fs-title">{left ? "To'liq ekrandan chiqdingiz" : "Davom etish uchun to'liq ekranga o'ting"}</h2>
+        <h2 id="fs-title">{left ? t('exam.fullscreen.leftTitle') : t('exam.fullscreen.enterTitle')}</h2>
         <p id="fs-desc">
           {left
-            ? `Bu test to'liq ekranda yechiladi. Chiqish qayd etildi${switches > 0 ? ` (jami ${switches} marta)` : ''} va o'qituvchi buni ko'radi. Davom etish uchun to'liq ekranga qayting.`
-            : "Bu test to'liq ekranda yechiladi. Savollar ko'rinishi uchun to'liq ekranga o'ting."}{' '}
-          Vaqt to&apos;xtamaydi.
+            ? t('exam.fullscreen.leftDesc', { switches: switches > 0 ? ` ${t('exam.fullscreen.switchesTotal', { count: switches })}` : '' })
+            : t('exam.fullscreen.enterDesc')}{' '}
+          {t('exam.fullscreen.timeNote')}
         </p>
         {denied && (
           <p className="take__lock-error" role="alert">
-            Brauzer to&apos;liq ekranga o&apos;tishga ruxsat bermadi. Yana bir bor bosib ko&apos;ring.
-            {onSkip ? " Agar bu qurilmada to'liq ekran ishlamasa, undan voz kechib davom etishingiz mumkin." : ''}
+            {t('exam.fullscreen.denied')}
+            {onSkip ? ` ${t('exam.fullscreen.deniedSkip')}` : ''}
           </p>
         )}
         <div className="take__lock-actions">
           <Button ref={buttonRef} variant="primary" icon={<FiMaximize aria-hidden="true" />} onClick={onEnter}>
-            To&apos;liq ekranga o&apos;tish
+            {t('exam.fullscreen.enter')}
           </Button>
           {denied && onSkip && (
             <Button variant="secondary" onClick={onSkip}>
-              To&apos;liq ekransiz davom etish
+              {t('exam.fullscreen.skip')}
             </Button>
           )}
         </div>
-        {denied && onSkip && <p className="take__lock-note">Oynadan chiqishlar baribir hisoblanadi va o&apos;qituvchiga ko&apos;rinadi.</p>}
+        {denied && onSkip && <p className="take__lock-note">{t('exam.fullscreen.skipNote')}</p>}
       </div>
     </div>
   );

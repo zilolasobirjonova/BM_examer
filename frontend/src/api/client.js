@@ -1,6 +1,7 @@
 import axios from 'axios';
 import tokenStorage from './tokenStorage';
 import { getDeviceId } from '../utils/deviceId';
+import { getLanguage } from '../i18n/core';
 
 // Prod build'da VITE_API_URL majburiy (fail-fast): berilmasa build 127.0.0.1 ga murojaat qiladigan
 // ilovani jimgina yetkazib qo'ymasin. Dev/test'da default qoladi.
@@ -116,6 +117,8 @@ client.interceptors.request.use((config) => {
   }
   // Bitta urinish — bitta qurilma (Bosqich 10b): har so'rovda doimiy tasodifiy qurilma ID'si.
   config.headers['X-Device-Id'] = getDeviceId();
+  // Bosqich 16a: interfeys tili (backend hozircha e'tiborsiz qoldiradi — kelajakda xabarlarni tilga moslash uchun).
+  config.headers['Accept-Language'] = getLanguage();
   return config;
 });
 

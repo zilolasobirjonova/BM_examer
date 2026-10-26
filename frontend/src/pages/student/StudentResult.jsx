@@ -14,17 +14,16 @@ import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { formatDate } from '../../utils/formatDate';
 import { submitReasonInfo } from '../../utils/grades';
 import { formatPercent, formatSeconds } from '../../utils/labels';
-import { formatPoints } from '../../utils/formatScore';
 import { lockInfo, neighbours, OVERVIEW_LIMIT } from '../../utils/studentResults';
+import { scoreLabel } from '../../utils/formatScore';
+import { useI18n } from '../../i18n';
 import '../admin/Admin.css';
 import './Student.css';
 
-const BACK = { to: '/student/results', label: 'Natijalarim' };
-
-function errorCopy(status) {
-  if (status === 404) return { title: 'Natija topilmadi', message: "Bunday urinish mavjud emas yoki u sizga tegishli emas." };
-  if (status === 403) return { title: 'Natija hali tayyor emas', message: 'Bu urinish hali tugallanmagan. Testni yakunlagach natija shu yerda ko‘rinadi.' };
-  return { title: "Natijani yuklab bo'lmadi", message: null };
+function errorCopy(status, t) {
+  if (status === 404) return { title: t('student.result.notFoundTitle'), message: t('student.result.notFoundMessage') };
+  if (status === 403) return { title: t('student.result.notReadyTitle'), message: t('student.result.notReadyMessage') };
+  return { title: t('student.result.loadFailed'), message: null };
 }
 
 /**
@@ -33,6 +32,8 @@ function errorCopy(status) {
  * Javoblar holatlari: qulflangan (hech qanday to'g'ri javob matni yo'q), faqat ball, correct_answers, detailed.
  */
 export default function StudentResult() {
+  const { t } = useI18n();
+  const BACK = { to: '/student/results', label: t('layout.nav.myResults') };
   const { attemptId } = useParams();
   const location = useLocation();
   const valid = /^[1-9]\d{0,17}$/.test(attemptId || '');
@@ -47,7 +48,7 @@ export default function StudentResult() {
   // useAsync yuklanayotganda OLDINGI ma'lumotni saqlaydi: boshqa urinishniki bo'lsa ko'rsatilmaydi.
   const server = fetched.data && String(fetched.data.id) === String(attemptId) ? fetched.data : null;
   const result = server ?? placeholder;
-  useDocumentTitle(result ? `Natija: ${result.test_title}` : 'Natija');
+  useDocumentTitle(result ? t('student.result.docTitleNamed', { title: result.test_title }) : t('student.result.docTitle'));
 
   const testId = result?.test ?? null;
   const locked = Boolean(server?.answers_locked);
@@ -71,17 +72,17 @@ export default function StudentResult() {
   if (!result) {
     if (fetched.error) {
       const st = fetched.error.status;
-      const copy = errorCopy(st);
+      const copy = errorCopy(st, t);
       return (
         <div className="admin-page student-page">
-          <PageHeader title="Natija" back={BACK} />
+          <PageHeader title={t('student.result.docTitle')} back={BACK} />
           <ErrorState title={copy.title} message={copy.message || fetched.error.message} onRetry={st === 404 || st === 403 ? undefined : fetched.reload} />
         </div>
       );
     }
     return (
       <div className="admin-page student-page" role="status" aria-busy="true">
-        <span className="sr-only">Natija yuklanmoqda…</span>
+        <span className="sr-only">{t('student.result.loading')}</span>
         <Skeleton width="50%" height={32} />
         <Skeleton height={160} radius="18px" style={{ marginTop: 16 }} />
       </div>
@@ -102,11 +103,11 @@ export default function StudentResult() {
   return (
     <div className="admin-page student-page">
       <PageHeader
-        title={justSubmitted ? 'Test yakunlandi' : result.test_title}
+        title={justSubmitted ? t('student.result.finished') : result.test_title}
         description={
           justSubmitted
-            ? `${result.test_title} · ${result.attempt_number}-urinish`
-            : `${result.attempt_number}-urinish · ${formatDate(result.finished_at, { withTime: true })}`
+            ? `${result.test_title} · ${t('results.attemptNo', { n: result.attempt_number })}`
+            : `${t('results.attemptNo', { n: result.attempt_number })} · ${formatDate(result.finished_at, { withTime: true })}`
         }
         back={BACK}
       />
@@ -122,15 +123,15 @@ export default function StudentResult() {
 
       <section className="card card--accent" aria-labelledby="result-title">
         <h2 id="result-title" className="sr-only">
-          Natijangiz
+          {t('student.result.yourResult')}
         </h2>
         <div className="result-hero">
           <div>
-            <p className="result-hero__percent" aria-label={`Natija: ${formatPercent(result.percentage)}`}>
+            <p className="result-hero__percent" aria-label={t('student.result.percentAria', { percent: formatPercent(result.percentage) })}>
               {formatPercent(result.percentage)}
             </p>
             <p className="result-hero__score">
-              {formatPoints(result.score)} / {formatPoints(result.max_score)} ball
+              {scoreLabel(result.score, result.max_score)}
             </p>
           </div>
           <div className="result-hero__bar">
@@ -141,57 +142,57 @@ export default function StudentResult() {
         <dl className="attempt-facts">
           {hasCorrect && (
             <div>
-              <dt>To&apos;g&apos;ri javoblar</dt>
+              <dt>{t('student.result.correct')}</dt>
               <dd>
                 {server.correct_answers} / {result.total_questions}
               </dd>
             </div>
           )}
           <div>
-            <dt>Savollar soni</dt>
+            <dt>{t('student.detail.questionsCount')}</dt>
             <dd>{result.total_questions}</dd>
           </div>
           <div>
-            <dt>Sarflangan vaqt</dt>
+            <dt>{t('student.result.timeSpent')}</dt>
             <dd>{formatSeconds(result.duration_seconds)}</dd>
           </div>
           {result.started_at && (
             <div>
-              <dt>Boshlangan</dt>
+              <dt>{t('student.result.started')}</dt>
               <dd>{formatDate(result.started_at, { withTime: true })}</dd>
             </div>
           )}
           <div>
-            <dt>Tugatilgan</dt>
+            <dt>{t('student.result.ended')}</dt>
             <dd>{formatDate(result.finished_at, { withTime: true })}</dd>
           </div>
           {submitReasonInfo(reasonSource) && (
             <div>
-              <dt>Yakunlanishi</dt>
+              <dt>{t('student.results.colReason')}</dt>
               <dd>
                 <SubmitReasonBadge reason={reasonSource} />
               </dd>
             </div>
           )}
         </dl>
-        <p className="result-hint">Test vaqtida boshqa oyna yoki tabga o&apos;tishlar soni faqat o&apos;qituvchiga ko&apos;rinadi.</p>
+        <p className="result-hint">{t('student.result.hint')}</p>
       </section>
 
       {ignored > 0 && (
         <p className="result-note" style={{ marginTop: 16 }} role="status">
           <FiInfo aria-hidden="true" />
-          <span>Vaqt tugaganidan keyin yuborilgan {ignored} ta javob hisobga olinmadi.</span>
+          <span>{t('student.result.ignored', { count: ignored })}</span>
         </p>
       )}
 
       {analysisFailed && (
         <div style={{ marginTop: 16 }}>
-          <ErrorState compact title="Javoblar holatini yuklab bo'lmadi" message={fetched.error.message} onRetry={fetched.reload} />
+          <ErrorState compact title={t('student.result.answersFailed')} message={fetched.error.message} onRetry={fetched.reload} />
         </div>
       )}
       {!server && !fetched.error && (
         <div role="status" aria-busy="true" style={{ marginTop: 16 }}>
-          <span className="sr-only">Javoblar tahlili yuklanmoqda…</span>
+          <span className="sr-only">{t('student.result.analysisLoading')}</span>
           <Skeleton height={90} radius="18px" />
         </div>
       )}
@@ -201,7 +202,7 @@ export default function StudentResult() {
       {scoreOnly && (
         <p className="result-note" style={{ marginTop: 16 }}>
           <FiEyeOff aria-hidden="true" />
-          <span>O&apos;qituvchi bu test uchun to&apos;g&apos;ri javoblarni ko&apos;rsatmaslikni tanlagan: faqat ball va foiz ko&apos;rinadi.</span>
+          <span>{t('student.result.scoreOnlyNote')}</span>
         </p>
       )}
 
@@ -211,29 +212,29 @@ export default function StudentResult() {
         {certificate && <CertificateButton attemptId={result.id} variant="primary" />}
         <Link to="/student/results" className={`btn ${certificate ? 'btn--secondary' : 'btn--primary'} btn--md`}>
           <FiList aria-hidden="true" />
-          <span className="btn__label">Barcha natijalarim</span>
+          <span className="btn__label">{t('student.result.allMine')}</span>
         </Link>
         <Link to={leaderboardTo} className="btn btn--secondary btn--md">
           <FiTrendingUp aria-hidden="true" />
-          <span className="btn__label">Reytingni ko&apos;rish</span>
+          <span className="btn__label">{t('student.result.viewRanking')}</span>
         </Link>
         {canRetry && (
           <Link to={`/student/tests/${result.test}`} className="btn btn--secondary btn--md">
             <FiRepeat aria-hidden="true" />
-            <span className="btn__label">Qayta urinish{info.remaining != null ? ` (qolgan: ${info.remaining})` : ''}</span>
+            <span className="btn__label">{t('results.retry')}{info.remaining != null ? ` ${t('results.retryRemaining', { count: info.remaining })}` : ''}</span>
           </Link>
         )}
         <Link to="/student/tests" className="btn btn--secondary btn--md">
-          <span className="btn__label">Testlarga qaytish</span>
+          <span className="btn__label">{t('student.result.backToTests')}</span>
         </Link>
         <Link to="/student" className="btn btn--secondary btn--md">
           <FiHome aria-hidden="true" />
-          <span className="btn__label">Bosh sahifa</span>
+          <span className="btn__label">{t('common.home')}</span>
         </Link>
       </div>
       {test && info.exhausted && (
         <p className="test-card__note" style={{ marginTop: 10 }}>
-          Bu testga urinishlar tugagan.
+          {t('student.result.exhaustedNote')}
         </p>
       )}
     </div>

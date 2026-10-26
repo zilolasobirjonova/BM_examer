@@ -9,13 +9,7 @@ import useAuth from '../../hooks/useAuth';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { parseApiError } from '../../utils/extractApiError';
 import { gradeOptions, parseGrade } from '../../utils/grades';
-
-const ROLE_OPTIONS = [
-  { value: 'student', title: "O'quvchi", hint: 'Testlarni yechadi' },
-  { value: 'teacher', title: "O'qituvchi bo'lish uchun so'rov yuborish", hint: 'Admin tasdiqlaydi' },
-];
-
-const GRADE_OPTIONS = gradeOptions("Hozircha tanlamayman");
+import { useI18n } from '../../i18n';
 
 const INITIAL = {
   username: '',
@@ -30,13 +24,19 @@ const INITIAL = {
 };
 
 export default function Register() {
-  useDocumentTitle("Ro'yxatdan o'tish");
+  const { t, tx } = useI18n();
+  useDocumentTitle(t('auth.register.docTitle'));
   const { register, login } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState(INITIAL);
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const roleOptions = [
+    { value: 'student', title: t('auth.register.roleStudent'), hint: t('auth.register.roleStudentHint') },
+    { value: 'teacher', title: t('auth.register.roleTeacher'), hint: t('auth.register.roleTeacherHint') },
+  ];
+  const gradeOpts = gradeOptions(t('auth.register.gradeNone'));
 
   const onChange = (e) => {
     const { name, value } = e.target;
@@ -47,9 +47,9 @@ export default function Register() {
   const onSubmit = async (e) => {
     e.preventDefault();
     const errors = {};
-    if (!form.username.trim()) errors.username = 'Login kiritilishi shart.';
-    if (!form.password) errors.password = 'Parol kiritilishi shart.';
-    else if (form.password !== form.password2) errors.password2 = 'Parollar mos kelmadi.';
+    if (!form.username.trim()) errors.username = t('auth.login.usernameRequired');
+    if (!form.password) errors.password = t('auth.login.passwordRequired');
+    else if (form.password !== form.password2) errors.password2 = t('auth.register.passwordsMismatch');
     setFieldErrors(errors);
     setFormError('');
     if (Object.keys(errors).length) return;
@@ -71,7 +71,7 @@ export default function Register() {
     } catch (err) {
       const parsed = parseApiError(err);
       setFieldErrors(parsed.fieldErrors);
-      setFormError(Object.keys(parsed.fieldErrors).length ? 'Maydonlardagi xatolarni tuzating.' : parsed.message);
+      setFormError(Object.keys(parsed.fieldErrors).length ? t('auth.register.fixErrors') : parsed.message);
       setSubmitting(false);
       return;
     }
@@ -80,15 +80,15 @@ export default function Register() {
     try {
       await login(payload.username, payload.password);
       if (teacherRequested) {
-        toast.success("Ro'yxatdan o'tdingiz. O'qituvchi bo'lish so'rovingiz yuborildi: hozircha o'quvchi sifatida kirdingiz, admin tasdiqlagach o'qituvchi bo'lasiz.", { duration: 8000 });
+        toast.success(t('auth.register.successTeacher'), { duration: 8000 });
       } else {
-        toast.success("Ro'yxatdan o'tdingiz. Xush kelibsiz!");
+        toast.success(t('auth.register.success'));
       }
     } catch {
       toast.success(
         teacherRequested
-          ? "Ro'yxatdan o'tdingiz, o'qituvchi so'rovingiz yuborildi. Endi tizimga kiring (admin tasdiqlagach o'qituvchi bo'lasiz)."
-          : "Ro'yxatdan o'tdingiz. Endi tizimga kiring.",
+          ? t('auth.register.successLoginTeacher')
+          : t('auth.register.successLogin'),
         { duration: teacherRequested ? 8000 : undefined },
       );
       navigate('/login', { replace: true });
@@ -97,13 +97,9 @@ export default function Register() {
 
   return (
     <AuthLayout
-      title="Ro'yxatdan o'tish"
-      subtitle="Yangi hisob yarating"
-      footer={
-        <>
-          Hisobingiz bormi? <Link to="/login">Kirish</Link>
-        </>
-      }
+      title={t('auth.register.title')}
+      subtitle={t('auth.register.subtitle')}
+      footer={tx('auth.register.haveAccount', { link: <Link to="/login">{t('auth.register.loginLink')}</Link> })}
     >
       <form className="auth-form" onSubmit={onSubmit} noValidate>
         {formError && (
@@ -113,9 +109,9 @@ export default function Register() {
         )}
 
         <fieldset className="role-picker">
-          <legend>Men —</legend>
+          <legend>{t('auth.register.roleLegend')}</legend>
           <div className="role-picker__options">
-            {ROLE_OPTIONS.map((opt) => (
+            {roleOptions.map((opt) => (
               <label key={opt.value} className="role-option">
                 <input
                   type="radio"
@@ -134,7 +130,7 @@ export default function Register() {
           </div>
           {form.role === 'teacher' && (
             <p className="role-note" id="role-teacher-note">
-              Dastlab o&apos;quvchi sifatida kirasiz; admin tasdiqlagach o&apos;qituvchi bo&apos;lasiz.
+              {t('auth.register.teacherNote')}
             </p>
           )}
           {fieldErrors.role && (
@@ -145,7 +141,7 @@ export default function Register() {
         </fieldset>
 
         <Input
-          label="Login"
+          label={t('auth.register.username')}
           name="username"
           autoComplete="username"
           required
@@ -155,7 +151,7 @@ export default function Register() {
         />
         <div className="auth-form__row">
           <Input
-            label="Ism"
+            label={t('auth.register.firstName')}
             name="first_name"
             autoComplete="given-name"
             value={form.first_name}
@@ -163,7 +159,7 @@ export default function Register() {
             error={fieldErrors.first_name}
           />
           <Input
-            label="Familiya"
+            label={t('auth.register.lastName')}
             name="last_name"
             autoComplete="family-name"
             value={form.last_name}
@@ -172,7 +168,7 @@ export default function Register() {
           />
         </div>
         <Input
-          label="Email"
+          label={t('auth.register.email')}
           name="email"
           type="email"
           autoComplete="email"
@@ -181,7 +177,7 @@ export default function Register() {
           error={fieldErrors.email}
         />
         <Input
-          label="Telefon"
+          label={t('auth.register.phone')}
           name="phone"
           type="tel"
           autoComplete="tel"
@@ -191,17 +187,17 @@ export default function Register() {
         />
         {form.role === 'student' && (
           <Select
-            label="Sinf darajasi"
+            label={t('auth.register.grade')}
             name="grade_level"
             value={form.grade_level}
             onChange={(value) => onChange({ target: { name: 'grade_level', value } })}
-            options={GRADE_OPTIONS}
+            options={gradeOpts}
             error={fieldErrors.grade_level}
-            hint="Ixtiyoriy. Faqat sizning darajangizdagi testlar ko'rinadi; keyin Profilda o'zgartirishingiz mumkin."
+            hint={t('auth.register.gradeHint')}
           />
         )}
         <Input
-          label="Parol"
+          label={t('auth.register.password')}
           name="password"
           type="password"
           autoComplete="new-password"
@@ -211,7 +207,7 @@ export default function Register() {
           error={fieldErrors.password}
         />
         <Input
-          label="Parolni takrorlang"
+          label={t('auth.register.password2')}
           name="password2"
           type="password"
           autoComplete="new-password"
@@ -221,7 +217,7 @@ export default function Register() {
           error={fieldErrors.password2}
         />
         <Button type="submit" size="lg" fullWidth loading={submitting}>
-          Ro&apos;yxatdan o&apos;tish
+          {t('auth.register.submit')}
         </Button>
       </form>
     </AuthLayout>

@@ -1,3 +1,5 @@
+import { translate } from '../i18n/core';
+
 // O'quvchi sahifalari uchun yordamchilar (urinishlar, natija ko'rsatish qoidalari).
 
 /**
@@ -14,7 +16,7 @@ export function attemptsInfo(test) {
     unlimited,
     exhausted: !unlimited && used >= max,
     remaining: unlimited ? null : Math.max(0, max - used),
-    label: unlimited ? `${used} / cheksiz` : `${used} / ${max}`,
+    label: unlimited ? translate('student.card.attemptsUnlimited', { used }) : `${used} / ${max}`,
   };
 }
 
@@ -22,18 +24,18 @@ export function attemptsInfo(test) {
 export function showResultsRule(test) {
   const level = test?.show_results;
   const unlimited = !Number(test?.max_attempts);
-  const when = unlimited ? "test o'qituvchi tomonidan yakunlangach" : "urinishlaringiz tugagach yoki test yakunlangach";
-  if (level === 'correct_answers') return `Natijangiz (ball va foiz) darhol ko'rsatiladi. To'g'ri javoblar ${when} ochiladi.`;
-  if (level === 'detailed') return `Natijangiz (ball va foiz) darhol ko'rsatiladi. Har bir savol bo'yicha batafsil tahlil ${when} ochiladi.`;
-  return "Faqat ball va foiz ko'rsatiladi (to'g'ri javoblar ko'rsatilmaydi).";
+  const when = translate(unlimited ? 'student.rule.whenUnlimited' : 'student.rule.whenLimited');
+  if (level === 'correct_answers') return translate('student.rule.correctAnswers', { when });
+  if (level === 'detailed') return translate('student.rule.detailed', { when });
+  return translate('student.rule.scoreOnly');
 }
 
 /** Natija sahifasi uchun qulf sababi (backend `reveal_condition`). */
 export function revealConditionText(code) {
   if (code === 'attempts_exhausted_or_test_completed') {
-    return "To'g'ri javoblar urinishlaringiz tugagach yoki o'qituvchi testni yakunlagach ochiladi.";
+    return translate('student.locked.reasonAttempts');
   }
-  return "To'g'ri javoblar hozircha yopiq.";
+  return translate('student.locked.reasonDefault');
 }
 
 /** Davomiylik: 90 -> "1 soat 30 daqiqa", 45 -> "45 daqiqa". */
@@ -41,6 +43,6 @@ export function formatMinutes(minutes) {
   const m = Number(minutes) || 0;
   const h = Math.floor(m / 60);
   const rest = m % 60;
-  if (h === 0) return `${m} daqiqa`;
-  return rest ? `${h} soat ${rest} daqiqa` : `${h} soat`;
+  if (h === 0) return translate('student.duration.minutes', { count: m });
+  return rest ? translate('student.duration.hoursMinutes', { hours: h, minutes: rest }) : translate('student.duration.hours', { count: h });
 }

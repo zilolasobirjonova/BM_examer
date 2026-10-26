@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import Loader from '../common/Spinner';
 import ErrorState from '../common/ErrorState';
 import useAuth from '../../hooks/useAuth';
+import { useT } from '../../i18n';
 
 /**
  * Faqat kirgan foydalanuvchilar uchun. Anonim -> /login (qaytish manzili state.from da).
@@ -13,13 +14,14 @@ export const CHANGE_PASSWORD_PATH = '/change-password';
 
 export default function ProtectedRoute() {
   const { user, loading, bootError, retryBoot } = useAuth();
+  const t = useT();
   const location = useLocation();
 
-  if (loading) return <Loader fullscreen label="Sessiya tekshirilmoqda…" />;
+  if (loading) return <Loader fullscreen label={t('common.checkingSession')} />;
   if (!user && bootError) {
     return (
       <main className="boot-error">
-        <ErrorState title="Sessiyani tekshirib bo'lmadi" message={bootError} onRetry={retryBoot} />
+        <ErrorState title={t('common.sessionCheckFailed')} message={bootError} onRetry={retryBoot} />
       </main>
     );
   }

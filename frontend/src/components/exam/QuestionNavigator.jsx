@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FiCheck, FiFlag } from 'react-icons/fi';
+import { useT } from '../../i18n';
 import './Exam.css';
 
 /**
@@ -15,6 +16,7 @@ import './Exam.css';
  * @param {(i:number) => void} props.onSelect
  */
 export default function QuestionNavigator({ total, current, isAnswered, isFlagged, onSelect, locked = false }) {
+  const t = useT();
   // Tab to'xtash joyi: foydalanuvchi strelka bilan yurgan bo'lsa o'sha, aks holda (yoki joriy savol o'zgarsa) joriy savol.
   const [moved, setMoved] = useState({ base: current, index: current });
   const focusIndex = moved.base === current ? moved.index : current;
@@ -52,7 +54,7 @@ export default function QuestionNavigator({ total, current, isAnswered, isFlagge
   const cells = Array.from({ length: total }, (_, i) => {
     const answered = isAnswered(i);
     const flagged = isFlagged(i);
-    const label = `Savol ${i + 1}: ${answered ? 'javob berilgan' : 'javobsiz'}${flagged ? ', keyinroq ko‘rish uchun belgilangan' : ''}`;
+    const label = `${t(answered ? 'exam.navigator.cellAnswered' : 'exam.navigator.cellUnanswered', { n: i + 1 })}${flagged ? t('exam.navigator.cellFlagged') : ''}`;
     return (
       <li key={i}>
         <button
@@ -76,7 +78,7 @@ export default function QuestionNavigator({ total, current, isAnswered, isFlagge
   });
 
   return (
-    <ol className="qnav" ref={listRef} aria-label="Savollar" data-no-shortcuts>
+    <ol className="qnav" ref={listRef} aria-label={t('exam.navigator.list')} data-no-shortcuts>
       {cells}
     </ol>
   );
@@ -84,22 +86,23 @@ export default function QuestionNavigator({ total, current, isAnswered, isFlagge
 
 /** Belgilar izohi (legenda): ma'no matnda ham beriladi. */
 export function NavigatorLegend() {
+  const t = useT();
   return (
-    <ul className="qnav-legend" aria-label="Belgilar izohi">
+    <ul className="qnav-legend" aria-label={t('exam.navigator.legend')}>
       <li>
         <span className="qnav-legend__swatch is-answered" aria-hidden="true">
           <FiCheck />
         </span>{' '}
-        Javob berilgan
+        {t('exam.navigator.legendAnswered')}
       </li>
       <li>
-        <span className="qnav-legend__swatch" aria-hidden="true" /> Javobsiz
+        <span className="qnav-legend__swatch" aria-hidden="true" /> {t('exam.navigator.legendUnanswered')}
       </li>
       <li>
         <span className="qnav-legend__swatch is-flagged" aria-hidden="true">
           <FiFlag />
         </span>{' '}
-        Keyinroq ko‘raman
+        {t('exam.navigator.legendFlagged')}
       </li>
     </ul>
   );

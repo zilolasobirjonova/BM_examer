@@ -8,10 +8,12 @@ import { OlympiadBadge, TestLanguageBadge } from '../../components/language/Lang
 import { isOlympiad } from '../../utils/languageLevels';
 import { attemptsInfo } from '../../utils/studentTests';
 import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, label } from '../../utils/labels';
+import { useI18n } from '../../i18n';
 import './Student.css';
 
 /** O'quvchi uchun test kartasi. Urinish limiti tugagan bo'lsa tugma o'chiq va sababi yoziladi (backend baribir 403 beradi). */
 export default function TestCard({ test, headingLevel = 2 }) {
+  const { t } = useI18n();
   const Heading = `h${headingLevel}`;
   const reasonId = useId();
   const info = attemptsInfo(test);
@@ -37,25 +39,25 @@ export default function TestCard({ test, headingLevel = 2 }) {
       {test.description && <p className="test-card__desc">{test.description}</p>}
       {test.is_class_test && (
         <p className="test-card__flag">
-          <ClassTestBadge /> <span>Faqat sinfingiz uchun.</span>
+          <ClassTestBadge /> <span>{t('student.card.classOnly')}</span>
         </p>
       )}
       {test.require_fullscreen && (
         <p className="test-card__flag">
-          <Badge variant="info">To&apos;liq ekran</Badge> <span>Test to&apos;liq ekranda yechiladi.</span>
+          <Badge variant="info">{t('student.card.fullscreenBadge')}</Badge> <span>{t('student.card.fullscreenText')}</span>
         </p>
       )}
       <dl className="test-card__facts">
         <div>
-          <dt>Davomiyligi</dt>
-          <dd>{test.duration_minutes} daq</dd>
+          <dt>{t('student.card.duration')}</dt>
+          <dd>{t('student.card.minutes', { count: Number(test.duration_minutes) || 0 })}</dd>
         </div>
         <div>
-          <dt>Savollar</dt>
-          <dd>{test.questions_count ?? 0} ta</dd>
+          <dt>{t('student.card.questions')}</dt>
+          <dd>{t('student.card.countValue', { count: test.questions_count ?? 0 })}</dd>
         </div>
         <div>
-          <dt>Urinishlar</dt>
+          <dt>{t('student.card.attempts')}</dt>
           <dd>{info.label}</dd>
         </div>
       </dl>
@@ -63,15 +65,15 @@ export default function TestCard({ test, headingLevel = 2 }) {
         {info.exhausted ? (
           <>
             <Button disabled icon={<FiLock aria-hidden="true" />} aria-describedby={reasonId}>
-              Urinishlar tugagan
+              {t('student.card.exhausted')}
             </Button>
             <p id={reasonId} className="test-card__note">
-              Bu testga ruxsat etilgan {info.max} ta urinishning hammasini ishlatgansiz.
+              {t('student.card.usedAll', { max: info.max })}
             </p>
           </>
         ) : (
-          <Link to={`/student/tests/${test.id}`} className="btn btn--primary btn--md" aria-label={`${test.title}: batafsil va boshlash`}>
-            <span className="btn__label">Batafsil</span>
+          <Link to={`/student/tests/${test.id}`} className="btn btn--primary btn--md" aria-label={t('student.card.detailsAria', { title: test.title })}>
+            <span className="btn__label">{t('student.card.details')}</span>
             <FiArrowRight aria-hidden="true" />
           </Link>
         )}

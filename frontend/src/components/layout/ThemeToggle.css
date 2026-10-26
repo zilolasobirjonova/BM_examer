@@ -137,3 +137,17 @@
 .scheme-swatch[data-scheme='rose'] {
   background: linear-gradient(135deg, #ec4899 0 58%, #c084fc 58% 100%);
 }
+
+/* ---- Bosqich 16a: til tanlagichi (LanguageSwitcher) ---- */
+.lang-switch__code {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.lang-switch__panel {
+  min-width: 150px;
+}
+/* Profil kartasida (variant="radios") variantlar yonma-yon, tor ekranda ustma-ust. */
+.lang-radios .theme-opt__body {
+  min-width: 108px;
+}

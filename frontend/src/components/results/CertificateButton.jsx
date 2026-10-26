@@ -4,13 +4,16 @@ import { FiAward } from 'react-icons/fi';
 import { downloadCertificate } from '../../api/certificates';
 import Button from '../common/Button';
 import { certificateErrorMessage } from '../../utils/certificateErrors';
+import { useT } from '../../i18n';
 
 /**
  * "Sertifikatni yuklab olish": PDF (blob) JWT bilan so'raladi va brauzer orqali saqlanadi (api/download.js).
  * Yuklanayotganda tugma `loading` (qayta bosishdan himoya), xato — toast (role=alert). `testTitle` — ro'yxatda har qator tugmasi
  * ekran o'quvchi uchun farqlansin (aria-label).
  */
-export default function CertificateButton({ attemptId, testTitle = '', variant = 'secondary', size = 'md', label = 'Sertifikatni yuklab olish', className = '' }) {
+export default function CertificateButton({ attemptId, testTitle = '', variant = 'secondary', size = 'md', label, className = '' }) {
+  const t = useT();
+  const text = label ?? t('results.certificate.download');
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const aliveRef = useRef(true);
@@ -27,7 +30,7 @@ export default function CertificateButton({ attemptId, testTitle = '', variant =
     setBusy(true);
     try {
       const name = await downloadCertificate(attemptId);
-      toast.success(`Sertifikat yuklab olindi: ${name}`, { id: `certificate-${attemptId}` });
+      toast.success(t('results.certificate.downloaded', { name }), { id: `certificate-${attemptId}` });
     } catch (err) {
       toast.error(certificateErrorMessage(err), { id: `certificate-${attemptId}` });
     } finally {
@@ -44,9 +47,9 @@ export default function CertificateButton({ attemptId, testTitle = '', variant =
       icon={<FiAward aria-hidden="true" />}
       loading={busy}
       onClick={onClick}
-      aria-label={testTitle ? `${label}: ${testTitle}` : undefined}
+      aria-label={testTitle ? `${text}: ${testTitle}` : undefined}
     >
-      {label}
+      {text}
     </Button>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { FiSearch, FiX } from 'react-icons/fi';
 import './SearchInput.css';
+import { useT } from '../../i18n';
 
 /**
  * Qidiruv maydoni (debounce). `onChange(value)` faqat foydalanuvchi yozishni to'xtatganidan keyin
@@ -12,11 +13,12 @@ export default function SearchInput({
   onChange,
   defaultValue = '',
   value: externalValue,
-  label = 'Qidirish',
-  placeholder = 'Qidirish…',
+  label,
+  placeholder,
   debounceMs = 300,
   className = '',
 }) {
+  const t = useT();
   const id = useId();
   const [text, setText] = useState(externalValue ?? defaultValue);
   const onChangeRef = useRef(onChange);
@@ -57,7 +59,7 @@ export default function SearchInput({
   return (
     <div className={`search-input ${className}`.trim()}>
       <label className="sr-only" htmlFor={id}>
-        {label}
+        {label ?? t('common.search')}
       </label>
       <FiSearch className="search-input__icon" aria-hidden="true" />
       <input
@@ -65,7 +67,7 @@ export default function SearchInput({
         type="search"
         className="field__input search-input__field"
         value={text}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('common.searchPlaceholder')}
         autoComplete="off"
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
@@ -79,7 +81,7 @@ export default function SearchInput({
         <button
           type="button"
           className="search-input__clear"
-          aria-label="Qidiruvni tozalash"
+          aria-label={t('common.clearSearch')}
           onClick={() => {
             setText('');
             flush('');

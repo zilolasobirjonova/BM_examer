@@ -11,6 +11,7 @@ import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { parseApiError } from '../../utils/extractApiError';
 import { MIN_PASSWORD_LENGTH, PASSWORD_FIELDS, validatePasswordChange } from '../../utils/passwordRules';
 import { isKnownRole, roleHome } from '../../utils/roles';
+import { useI18n } from '../../i18n';
 
 /**
  * Majburiy parol almashtirish (`must_change_password=true`): layout'siz oddiy karta. ProtectedRoute boshqa har qanday
@@ -19,7 +20,8 @@ import { isKnownRole, roleHome } from '../../utils/roles';
  * Parollar faqat shu komponent state'ida turadi (unmount'da yo'qoladi), hech qayerga yozilmaydi.
  */
 export default function ChangePassword() {
-  useDocumentTitle('Parolni almashtirish');
+  const { t } = useI18n();
+  useDocumentTitle(t('auth.changePassword.docTitle'));
   const { user, logout, clearPasswordChangeRequired } = useAuth();
   const navigate = useNavigate();
   const [done, setDone] = useState(false);
@@ -39,7 +41,7 @@ export default function ChangePassword() {
   const submit = async (e) => {
     e.preventDefault();
     if (saving || loggingOut) return;
-    const next = validatePasswordChange(values, { oldLabel: 'Vaqtinchalik parolni kiriting.' });
+    const next = validatePasswordChange(values, { oldLabel: t('auth.changePassword.tempRequired') });
     if (Object.keys(next).length) {
       setErrors(next);
       setBanner('');
@@ -61,7 +63,7 @@ export default function ChangePassword() {
     }
     setDone(true); // navigate bilan BIR batch: bayroq tushishi Profil'ga redirect qilmaydi
     clearPasswordChangeRequired();
-    toast.success("Parol o'zgartirildi. Xush kelibsiz!");
+    toast.success(t('auth.changePassword.success'));
     navigate(isKnownRole(user.role) ? roleHome(user.role) : '/', { replace: true });
   };
 
@@ -70,7 +72,7 @@ export default function ChangePassword() {
     setLoggingOut(true);
     try {
       await logout(); // user=null -> ProtectedRoute /login ga o'tkazadi
-      toast.success('Tizimdan chiqdingiz');
+      toast.success(t('layout.user.loggedOut'));
     } finally {
       setLoggingOut(false);
     }
@@ -80,11 +82,11 @@ export default function ChangePassword() {
 
   return (
     <AuthLayout
-      title="Parolni almashtiring"
-      subtitle={`${name}, hisobingiz uchun vaqtinchalik parol berilgan. Davom etish uchun o'zingizning yangi parolingizni qo'ying.`}
+      title={t('auth.changePassword.title')}
+      subtitle={t('auth.changePassword.subtitle', { name })}
       footer={
         <Button variant="ghost" size="sm" icon={<FiLogOut aria-hidden="true" />} onClick={onLogout} loading={loggingOut} disabled={saving}>
-          Chiqish
+          {t('layout.user.logout')}
         </Button>
       }
     >
@@ -95,7 +97,7 @@ export default function ChangePassword() {
           </p>
         )}
         <Input
-          label="Vaqtinchalik parol"
+          label={t('auth.changePassword.oldLabel')}
           type="password"
           name="old_password"
           autoComplete="current-password"
@@ -105,10 +107,10 @@ export default function ChangePassword() {
           value={values.old}
           onChange={set('old')}
           error={errors.old_password}
-          hint="Sizga admin yoki o'qituvchi bergan parol."
+          hint={t('auth.changePassword.oldHint')}
         />
         <Input
-          label="Yangi parol"
+          label={t('auth.changePassword.newLabel')}
           type="password"
           name="new_password"
           autoComplete="new-password"
@@ -116,10 +118,10 @@ export default function ChangePassword() {
           value={values.next}
           onChange={set('next')}
           error={errors.new_password}
-          hint={`Kamida ${MIN_PASSWORD_LENGTH} ta belgi; vaqtinchalik paroldan farq qilsin.`}
+          hint={t('auth.changePassword.newHint', { min: MIN_PASSWORD_LENGTH })}
         />
         <Input
-          label="Yangi parolni tasdiqlang"
+          label={t('auth.changePassword.confirmLabel')}
           type="password"
           name="confirm_password"
           autoComplete="new-password"
@@ -129,7 +131,7 @@ export default function ChangePassword() {
           error={errors.confirm}
         />
         <Button type="submit" size="lg" fullWidth icon={<FiKey aria-hidden="true" />} loading={saving} disabled={loggingOut}>
-          Parolni almashtirish
+          {t('auth.changePassword.submit')}
         </Button>
       </form>
     </AuthLayout>

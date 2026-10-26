@@ -9,6 +9,8 @@ import Avatar from '../common/Avatar';
 import { Spinner } from '../common/Spinner';
 import { ROLE_LABELS, roleHome } from '../../utils/roles';
 import { prefetchRoute } from '../../utils/prefetchRoute';
+import { useT } from '../../i18n';
+import LanguageSwitcher from './LanguageSwitcher';
 import Logo from './Logo';
 import ThemeToggle from './ThemeToggle';
 import './Navbar.css';
@@ -20,6 +22,7 @@ function displayName(user) {
 
 export default function Navbar({ onMenuClick, menuOpen = false, menuControls }) {
   const { user, logout } = useAuth();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const wrapRef = useRef(null);
@@ -37,7 +40,7 @@ export default function Navbar({ onMenuClick, menuOpen = false, menuControls }) 
     setLoggingOut(true);
     try {
       await logout();
-      toast.success('Tizimdan chiqdingiz');
+      toast.success(t('layout.user.loggedOut'));
     } finally {
       loggingOutRef.current = false;
       setLoggingOut(false);
@@ -52,7 +55,7 @@ export default function Navbar({ onMenuClick, menuOpen = false, menuControls }) 
             type="button"
             className="icon-btn navbar__burger"
             onClick={onMenuClick}
-            aria-label="Menyuni ochish"
+            aria-label={t('layout.menu.open')}
             aria-expanded={menuOpen}
             aria-controls={menuControls}
           >
@@ -63,6 +66,7 @@ export default function Navbar({ onMenuClick, menuOpen = false, menuControls }) 
       </div>
 
       <div className="navbar__right">
+        <LanguageSwitcher />
         <ThemeToggle />
         {user && <NotificationBell />}
         {user && (
@@ -74,7 +78,7 @@ export default function Navbar({ onMenuClick, menuOpen = false, menuControls }) 
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-controls={open ? panelId : undefined}
-              aria-label={`Foydalanuvchi menyusi: ${displayName(user)}`}
+              aria-label={t('layout.user.menu', { name: displayName(user) })}
             >
               <Avatar user={user} />
               <span className="user-menu__name">{displayName(user)}</span>
@@ -88,7 +92,7 @@ export default function Navbar({ onMenuClick, menuOpen = false, menuControls }) 
                   <span className="badge">{ROLE_LABELS[user.role] || user.role}</span>
                 </div>
                 <Link to="/profile" className="user-menu__item" onClick={() => setOpen(false)} onMouseEnter={() => prefetchRoute('/profile')} onFocus={() => prefetchRoute('/profile')}>
-                  <FiUser aria-hidden="true" /> Profil
+                  <FiUser aria-hidden="true" /> {t('layout.user.profile')}
                 </Link>
                 <button
                   type="button"
@@ -97,8 +101,8 @@ export default function Navbar({ onMenuClick, menuOpen = false, menuControls }) 
                   disabled={loggingOut}
                   aria-busy={loggingOut || undefined}
                 >
-                  {loggingOut ? <Spinner size={16} label="Chiqilmoqda…" /> : <FiLogOut aria-hidden="true" />}
-                  <span>{loggingOut ? 'Chiqilmoqda…' : 'Chiqish'}</span>
+                  {loggingOut ? <Spinner size={16} label={t('layout.user.loggingOut')} /> : <FiLogOut aria-hidden="true" />}
+                  <span>{loggingOut ? t('layout.user.loggingOut') : t('layout.user.logout')}</span>
                 </button>
               </div>
             )}

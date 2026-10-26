@@ -6,6 +6,7 @@ import useDocumentTitle from '../../../hooks/useDocumentTitle';
 import { clearActiveAttempt, dropHandoff, getActiveAttempt, peekHandoff, savePending } from '../../../utils/attemptStore';
 import { beginSession } from '../../../utils/examSession';
 import { errorWithHint, parseApiError } from '../../../utils/extractApiError';
+import { useI18n } from '../../../i18n';
 import ExamSession from './ExamSession';
 import './Take.css';
 
@@ -23,16 +24,18 @@ function initialState(testId) {
 }
 
 function StatusScreen({ children }) {
-  useDocumentTitle('Test');
+  const { t } = useI18n();
+  useDocumentTitle(t('common.test'));
   return (
     <main className="take-status" id="take-main">
-      <h1 className="sr-only">Test</h1>
+      <h1 className="sr-only">{t('common.test')}</h1>
       {children}
     </main>
   );
 }
 
 function StaleAttempt({ testId, active }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -55,10 +58,10 @@ function StaleAttempt({ testId, active }) {
   return (
     <>
       <ErrorState
-        title="Oldingi urinish vaqti tugagan"
-        message="Bu urinishning vaqti tugagan ko'rinadi. Avval uni yopib, natijani ko'rishingiz kerak; shundan so'ng testni qayta boshlash mumkin (urinishlar limiti bo'lsa)."
+        title={t('exam.take.staleTitle')}
+        message={t('exam.take.staleMessage')}
         onRetry={busy ? undefined : close}
-        retryLabel="Natijani ko'rish"
+        retryLabel={t('exam.take.viewResult')}
       />
       {error && (
         <p className="take-status__error" role="alert">
@@ -70,6 +73,7 @@ function StaleAttempt({ testId, active }) {
 }
 
 function TakeLoader({ testId }) {
+  const { t } = useI18n();
   const [state, setState] = useState(() => initialState(testId));
   const [tick, setTick] = useState(0);
   const retry = useCallback(() => {
@@ -127,21 +131,28 @@ function TakeLoader({ testId }) {
     const { error } = state;
     const terminal = error.status && error.status < 500 && error.status !== 429 && error.status !== 401;
     const gone = error.status === 404;
-    const title = error.code === 'max_attempts_reached' ? 'Urinishlar tugagan' : error.code === 'test_not_active' ? 'Test faol emas' : gone ? 'Test topilmadi' : "Testni boshlab bo'lmadi";
-    const message = gone ? "Bu test mavjud emas yoki hozir faol emas (o'qituvchi uni yakunlagan bo'lishi mumkin)." : error.hint ? `${error.message} ${error.hint}` : error.message;
+    const title =
+      error.code === 'max_attempts_reached'
+        ? t('exam.take.attemptsExhausted')
+        : error.code === 'test_not_active'
+          ? t('exam.take.notActive')
+          : gone
+            ? t('exam.take.notFound')
+            : t('exam.take.startFailed');
+    const message = gone ? t('exam.take.goneMessage') : error.hint ? `${error.message} ${error.hint}` : error.message;
     return (
       <StatusScreen>
         <ErrorState title={title} message={message} onRetry={terminal ? undefined : retry} />
         <p className="take-status__back">
           <Link to="/student/tests" className="btn btn--secondary btn--md">
-            Testlar ro&apos;yxatiga qaytish
+            {t('exam.take.backToList')}
           </Link>
         </p>
       </StatusScreen>
     );
   }
 
-  return <ExamSkeleton label="Test yuklanmoqda…" />;
+  return <ExamSkeleton label={t('common.loadingTest')} />;
 }
 
 /** /student/take/:id — to'liq ekranli (AppLayout'siz) test yechish sahifasi. */

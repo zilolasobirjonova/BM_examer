@@ -9,19 +9,27 @@ import { ThemeProvider } from './context/ThemeContext';
 import './styles/index.css';
 import './styles/pages.css';
 import { installGlobalErrorHandlers } from './utils/globalErrors';
+import { I18nProvider, initI18n } from './i18n';
 
 installGlobalErrorHandlers();
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <ErrorBoundary variant="root">
-      <BrowserRouter>
-        <ThemeProvider>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
-        </ThemeProvider>
-      </BrowserRouter>
-    </ErrorBoundary>
-  </StrictMode>,
-);
+// Til paketi (uz/ru/en chunk) render'dan OLDIN yuklanadi: birinchi paintda kalit nomlari yoki boshqa til miltillamaydi.
+initI18n()
+  .catch(() => undefined) // chunk yuklanmasa ham ilova ochiladi (kalit nomlari ko'rinadi; ErrorBoundary/chunk reload mantiqi ishlaydi)
+  .then(() => {
+    createRoot(document.getElementById('root')).render(
+      <StrictMode>
+        <I18nProvider>
+          <ErrorBoundary variant="root">
+            <BrowserRouter>
+              <ThemeProvider>
+                <AuthProvider>
+                  <App />
+                </AuthProvider>
+              </ThemeProvider>
+            </BrowserRouter>
+          </ErrorBoundary>
+        </I18nProvider>
+      </StrictMode>,
+    );
+  });

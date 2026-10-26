@@ -1,3 +1,4 @@
+import { translate } from '../i18n/core';
 import { errorWithHint, parseApiError } from './extractApiError';
 
 // Natijalar bilan ishlash yordamchilari (teacher panel).
@@ -41,6 +42,6 @@ export function percentTone(percentage) {
 /** Eksport xatosi: 404 (test yo'q / boshqaniki), 429 va boshqalar uchun o'zbekcha xabar. */
 export function exportErrorMessage(err) {
   const parsed = parseApiError(err);
-  if (parsed.status === 404) return 'Test topilmadi yoki u sizga tegishli emas.';
+  if (parsed.status === 404) return translate('results.exportNotFound');
   return errorWithHint(err);
 }

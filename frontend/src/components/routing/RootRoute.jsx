@@ -4,6 +4,7 @@ import Loader from '../common/Spinner';
 import ErrorState from '../common/ErrorState';
 import PublicLayout from '../public/PublicLayout';
 import useAuth from '../../hooks/useAuth';
+import { useT } from '../../i18n';
 import UnknownRole from '../../pages/UnknownRole';
 import { isKnownRole, roleHome } from '../../utils/roles';
 import { loaders } from '../../utils/routeLoaders';
@@ -20,12 +21,13 @@ const Landing = lazy(loaders.Landing);
  */
 export default function RootRoute() {
   const { user, loading, bootError, retryBoot } = useAuth();
+  const t = useT();
 
-  if (loading) return <Loader fullscreen label="Sessiya tekshirilmoqda…" />;
+  if (loading) return <Loader fullscreen label={t('common.checkingSession')} />;
   if (!user && bootError) {
     return (
       <main className="boot-error">
-        <ErrorState title="Sessiyani tekshirib bo'lmadi" message={bootError} onRetry={retryBoot} />
+        <ErrorState title={t('common.sessionCheckFailed')} message={bootError} onRetry={retryBoot} />
       </main>
     );
   }

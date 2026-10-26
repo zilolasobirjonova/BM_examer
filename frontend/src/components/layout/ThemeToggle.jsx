@@ -1,7 +1,7 @@
 import { useCallback, useId, useRef, useState } from 'react';
 import useDismissable from '../../hooks/useDismissable';
 import useTheme from '../../hooks/useTheme';
-import { MODE_LABELS, SCHEME_LABELS } from '../../utils/theme';
+import { useT } from '../../i18n';
 import SchemeRadioGroup from './SchemeRadioGroup';
 import ThemeRadioGroup from './ThemeRadioGroup';
 import { MODE_ICONS } from './themeIcons';
@@ -15,6 +15,7 @@ import './ThemeToggle.css';
  */
 export default function ThemeToggle() {
   const { mode, scheme } = useTheme();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
   const triggerRef = useRef(null);
@@ -22,7 +23,8 @@ export default function ThemeToggle() {
   const close = useCallback(() => setOpen(false), []);
   useDismissable({ open, onClose: close, containerRef: wrapRef, triggerRef });
   const Icon = MODE_ICONS[mode];
-  const name = `Mavzu: ${MODE_LABELS[mode]}, ${SCHEME_LABELS[scheme]}`;
+  const modeName = t(`layout.theme.mode.${mode}`);
+  const name = t('layout.theme.toggle', { mode: modeName, scheme: t(`layout.theme.scheme.${scheme}`) });
 
   return (
     <div className="theme-toggle" ref={wrapRef}>
@@ -39,7 +41,7 @@ export default function ThemeToggle() {
         <Icon aria-hidden="true" />
         <span className="scheme-swatch scheme-swatch--sm" data-scheme={scheme} aria-hidden="true" />
         <span className="theme-toggle__label" aria-hidden="true">
-          {MODE_LABELS[mode]}
+          {modeName}
         </span>
       </button>
       {open && (

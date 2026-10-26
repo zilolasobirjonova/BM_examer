@@ -6,10 +6,12 @@ import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import useAuth from '../../hooks/useAuth';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
-import { LOGIN_FAILED_MESSAGE, parseApiError } from '../../utils/extractApiError';
+import { loginFailedMessage, parseApiError } from '../../utils/extractApiError';
+import { useI18n } from '../../i18n';
 
 export default function Login() {
-  useDocumentTitle('Kirish');
+  const { t, tx } = useI18n();
+  useDocumentTitle(t('auth.login.docTitle'));
   const { login } = useAuth();
   const [form, setForm] = useState({ username: '', password: '' });
   const [fieldErrors, setFieldErrors] = useState({});
@@ -25,8 +27,8 @@ export default function Login() {
   const onSubmit = async (e) => {
     e.preventDefault();
     const errors = {};
-    if (!form.username.trim()) errors.username = 'Login kiritilishi shart.';
-    if (!form.password) errors.password = 'Parol kiritilishi shart.';
+    if (!form.username.trim()) errors.username = t('auth.login.usernameRequired');
+    if (!form.password) errors.password = t('auth.login.passwordRequired');
     setFieldErrors(errors);
     setFormError('');
     if (Object.keys(errors).length) return;
@@ -35,12 +37,12 @@ export default function Login() {
     try {
       // Muvaffaqiyatda AuthContext user'ni o'rnatadi va PublicOnlyRoute rolga mos sahifaga yo'naltiradi.
       const user = await login(form.username.trim(), form.password);
-      toast.success(`Xush kelibsiz, ${user.first_name || user.username}!`);
+      toast.success(t('auth.login.welcome', { name: user.first_name || user.username }));
     } catch (err) {
       const parsed = parseApiError(err);
       if (parsed.status === 401) {
         // Xabar extractApiError'dan (no_active_account -> "Login yoki parol noto'g'ri."); boshqa 401 uchun ham xavfsiz matn.
-        setFormError(parsed.code === 'no_active_account' ? parsed.message : LOGIN_FAILED_MESSAGE);
+        setFormError(parsed.code === 'no_active_account' ? parsed.message : loginFailedMessage());
       } else {
         setFieldErrors(parsed.fieldErrors);
         setFormError(Object.keys(parsed.fieldErrors).length ? '' : parsed.message);
@@ -51,13 +53,9 @@ export default function Login() {
 
   return (
     <AuthLayout
-      title="Tizimga kirish"
-      subtitle="Hisobingizga kiring"
-      footer={
-        <>
-          Hisobingiz yo&apos;qmi? <Link to="/register">Ro&apos;yxatdan o&apos;ting</Link>
-        </>
-      }
+      title={t('auth.login.title')}
+      subtitle={t('auth.login.subtitle')}
+      footer={tx('auth.login.noAccount', { link: <Link to="/register">{t('auth.login.registerLink')}</Link> })}
     >
       <form className="auth-form" onSubmit={onSubmit} noValidate>
         {formError && (
@@ -66,7 +64,7 @@ export default function Login() {
           </p>
         )}
         <Input
-          label="Login"
+          label={t('auth.login.username')}
           name="username"
           autoComplete="username"
           // eslint-disable-next-line jsx-a11y/no-autofocus -- sahifaning yagona maqsadi shu forma; fokus birinchi maydonda
@@ -77,7 +75,7 @@ export default function Login() {
           error={fieldErrors.username}
         />
         <Input
-          label="Parol"
+          label={t('auth.login.password')}
           name="password"
           type="password"
           autoComplete="current-password"
@@ -87,7 +85,7 @@ export default function Login() {
           error={fieldErrors.password}
         />
         <Button type="submit" size="lg" fullWidth loading={submitting}>
-          Kirish
+          {t('auth.login.submit')}
         </Button>
       </form>
     </AuthLayout>

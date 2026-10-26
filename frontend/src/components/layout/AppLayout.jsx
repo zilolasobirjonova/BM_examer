@@ -10,6 +10,7 @@ import OfflineBanner from '../common/OfflineBanner';
 import useAuth from '../../hooks/useAuth';
 import { prefetchRouteIdle } from '../../utils/prefetchRoute';
 import { roleHome } from '../../utils/roles';
+import { useT } from '../../i18n';
 import './AppLayout.css';
 
 const SIDEBAR_ID = 'app-sidebar';
@@ -17,6 +18,7 @@ const SIDEBAR_ID = 'app-sidebar';
 export default function AppLayout() {
   const { pathname } = useLocation();
   const { user } = useAuth();
+  const t = useT();
   const role = user?.role;
   // Menyu qaysi sahifada ochilganini saqlaymiz: sahifa almashsa avtomatik "yopiq" hisoblanadi.
   const [openedAt, setOpenedAt] = useState(null);
@@ -40,7 +42,7 @@ export default function AppLayout() {
   return (
     <div className="app-shell">
       <a href="#main-content" className="skip-link">
-        Asosiy kontentga o&apos;tish
+        {t('layout.skipLink')}
       </a>
       <Navbar onMenuClick={() => setOpenedAt(sidebarOpen ? null : pathname)} menuOpen={sidebarOpen} menuControls={SIDEBAR_ID} />
       <Sidebar id={SIDEBAR_ID} open={sidebarOpen} onClose={closeSidebar} />

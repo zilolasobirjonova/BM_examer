@@ -4,17 +4,15 @@ import { Badge, Button, Modal } from '../../../components/common';
 import MathRenderer from '../../../components/common/MathRenderer';
 import ChoiceGroup from '../../../components/exam/ChoiceGroup';
 import SaveStatus from '../../../components/exam/SaveStatus';
-import { formatPoints } from '../../../utils/formatScore';
+import { pointsLabel } from '../../../utils/formatScore';
+import { useT } from '../../../i18n';
 
-const TYPE_LABELS = { single: 'Bitta javob', multiple: "Bir nechta javob — barcha to'g'rilarini tanlang", true_false: "Rost / Yolg'on" };
-const LEGENDS = {
-  single: "Bitta to'g'ri javobni tanlang",
-  multiple: "Barcha to'g'ri javoblarni tanlang",
-  true_false: "Rost yoki Yolg'on ekanini tanlang",
-};
+// Savol turi (yorliq va legend) kalitlari: exam.question.type.* / exam.question.legend.*
+const KNOWN_TYPES = ['single', 'multiple', 'true_false'];
 
 /** Savol rasmi: yuklanmasa xato holati + qayta urinish; bosilsa Modal'da kattalashadi. */
 function QuestionImage({ src }) {
+  const t = useT();
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [zoom, setZoom] = useState(false);
@@ -23,7 +21,7 @@ function QuestionImage({ src }) {
     return (
       <div className="qimg qimg--error" role="alert">
         <FiImage aria-hidden="true" />
-        <span>Rasm yuklanmadi.</span>
+        <span>{t('exam.question.imageFailed')}</span>
         <Button
           variant="secondary"
           size="sm"
@@ -33,18 +31,18 @@ function QuestionImage({ src }) {
             setAttempt((n) => n + 1);
           }}
         >
-          Qayta yuklash
+          {t('exam.question.imageRetry')}
         </Button>
       </div>
     );
   }
   return (
     <>
-      <button type="button" className="qimg" onClick={() => setZoom(true)} aria-label="Rasmni kattalashtirish">
-        <img key={attempt} src={src} alt="Savol rasmi" className="qimg__img" loading="eager" decoding="async" onError={() => setFailed(true)} />
+      <button type="button" className="qimg" onClick={() => setZoom(true)} aria-label={t('exam.question.imageZoom')}>
+        <img key={attempt} src={src} alt={t('exam.question.imageAlt')} className="qimg__img" loading="eager" decoding="async" onError={() => setFailed(true)} />
       </button>
-      <Modal open={zoom} onClose={() => setZoom(false)} title="Savol rasmi" size="lg">
-        <img src={src} alt="Savol rasmi (kattalashtirilgan)" className="qimg__zoom" decoding="async" />
+      <Modal open={zoom} onClose={() => setZoom(false)} title={t('exam.question.imageAlt')} size="lg">
+        <img src={src} alt={t('exam.question.imageZoomedAlt')} className="qimg__zoom" decoding="async" />
       </Modal>
     </>
   );
@@ -58,20 +56,21 @@ const QuestionView = forwardRef(function QuestionView(
   { question, number, total, selected, onChange, onClear, flagged, onToggleFlag, locked, status, error },
   headingRef,
 ) {
+  const t = useT();
   const headId = useId();
   const textId = useId();
   const multiple = question.question_type === 'multiple';
-  const type = TYPE_LABELS[question.question_type] ? question.question_type : 'single';
+  const type = KNOWN_TYPES.includes(question.question_type) ? question.question_type : 'single';
 
   return (
     <article className="qview" aria-labelledby={headId}>
       <header className="qview__head">
         <h2 id={headId} ref={headingRef} tabIndex={-1} className="qview__title">
-          Savol {number} / {total}
+          {t('exam.question.title', { number, total })}
         </h2>
         <div className="qview__meta">
-          <Badge variant="info">{formatPoints(question.points)} ball</Badge>
-          <Badge variant={multiple ? 'warning' : 'neutral'}>{TYPE_LABELS[type]}</Badge>
+          <Badge variant="info">{pointsLabel(question.points)}</Badge>
+          <Badge variant={multiple ? 'warning' : 'neutral'}>{t(`exam.question.type.${type}`)}</Badge>
         </div>
       </header>
 
@@ -87,13 +86,13 @@ const QuestionView = forwardRef(function QuestionView(
         multiple={multiple}
         onChange={onChange}
         disabled={locked}
-        legend={LEGENDS[type]}
+        legend={t(`exam.question.legend.${type}`)}
         describedBy={textId}
       />
 
       <div className="qview__tools">
         <Button variant="ghost" size="sm" icon={<FiX aria-hidden="true" />} onClick={onClear} disabled={locked || selected.length === 0}>
-          Javobni tozalash
+          {t('exam.question.clear')}
         </Button>
         <Button
           variant={flagged ? 'secondary' : 'ghost'}
@@ -102,7 +101,7 @@ const QuestionView = forwardRef(function QuestionView(
           onClick={onToggleFlag}
           aria-pressed={flagged}
         >
-          {flagged ? 'Belgi olib tashlash' : "Keyinroq ko'raman"}
+          {flagged ? t('exam.question.unflag') : t('exam.question.flag')}
         </Button>
         <SaveStatus status={status} error={error} />
       </div>

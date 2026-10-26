@@ -1,3 +1,5 @@
+import { INTL_LOCALES, getLanguage } from '../i18n/core';
+
 const PLACEHOLDER = '—';
 
 function toDate(value) {
@@ -10,12 +12,48 @@ function pad(n) {
   return String(n).padStart(2, '0');
 }
 
-/** DD.MM.YYYY (withTime bo'lsa HH:MM). Noto'g'ri qiymat uchun "—". Mahalliy vaqt zonasida. */
-export function formatDate(value, { withTime = false } = {}) {
+// Sana ajratgichi: uz/ru — nuqta (DD.MM.YYYY), en — chiziq (DD/MM/YYYY). Tartib har uch tilda kun-oy-yil.
+const DATE_SEPARATOR = { uz: '.', ru: '.', en: '/' };
+const formatters = {};
+
+function parts(d, lang) {
+  if (!formatters[lang]) {
+    formatters[lang] = new Intl.DateTimeFormat(INTL_LOCALES[lang], {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+  }
+  const out = {};
+  for (const p of formatters[lang].formatToParts(d)) out[p.type] = p.value;
+  return out;
+}
+
+/**
+ * Tilga mos sana: uz/ru "DD.MM.YYYY", en "DD/MM/YYYY" (withTime bo'lsa + " HH:MM", 24 soatlik). Noto'g'ri qiymat uchun "—".
+ * Foydalanuvchining MAHALLIY vaqt zonasida (Intl standart; timeZone berilmaydi).
+ */
+export function formatDate(value, { withTime = false, lang = getLanguage() } = {}) {
   const d = toDate(value);
   if (!d) return PLACEHOLDER;
-  const date = `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
-  return withTime ? `${date} ${pad(d.getHours())}:${pad(d.getMinutes())}` : date;
+  const p = parts(d, lang);
+  const sep = DATE_SEPARATOR[lang] || '.';
+  const date = [p.day, p.month, p.year].join(sep);
+  return withTime ? `${date} ${p.hour}:${p.minute}` : date;
+}
+
+export function formatDateTime(value, options) {
+  return formatDate(value, { ...options, withTime: true });
+}
+
+/** Tilga mos son (ming ajratgich va o'nlik belgisi). Ball (formatPoints) uchun ISHLATILMAYDI: u doim nuqta. */
+export function formatNumber(value, options, lang = getLanguage()) {
+  const n = Number(value);
+  if (value == null || value === '' || !Number.isFinite(n)) return PLACEHOLDER;
+  return new Intl.NumberFormat(INTL_LOCALES[lang], options).format(n);
 }
 
 /** Soniyalarni "MM:SS" yoki "H:MM:SS" ko'rinishiga o'tkazadi (manfiy -> 0). */

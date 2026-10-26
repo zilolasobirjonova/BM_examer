@@ -1,3 +1,5 @@
+import { translate } from '../i18n/core';
+
 // Sinf darajasi (1-11) yordamchilari (Bosqich 12b). Backend: User.grade_level (1..11|null), Test.grade_levels ([int], [] = cheklanmagan).
 
 export const GRADE_MIN = 1;
@@ -6,7 +8,7 @@ export const GRADES = Object.freeze(Array.from({ length: GRADE_MAX - GRADE_MIN +
 
 /** Select uchun: [{value:'1', label:'1-sinf'}, ...]; `emptyLabel` berilsa boshiga bo'sh qiymatli variant qo'shiladi. */
 export function gradeOptions(emptyLabel) {
-  const list = GRADES.map((g) => ({ value: String(g), label: `${g}-sinf` }));
+  const list = GRADES.map((g) => ({ value: String(g), label: translate('grades.single', { n: g }) }));
   return emptyLabel ? [{ value: '', label: emptyLabel }, ...list] : list;
 }
 
@@ -20,7 +22,7 @@ export function parseGrade(value) {
 /** 5 -> "5-sinf"; null/yaroqsiz -> "". */
 export function formatGrade(value) {
   const n = parseGrade(value);
-  return n === null ? '' : `${n}-sinf`;
+  return n === null ? '' : translate('grades.single', { n });
 }
 
 /**
@@ -31,7 +33,7 @@ export function formatGrade(value) {
 export function formatGrades(levels) {
   const list = [...new Set((Array.isArray(levels) ? levels : []).map(parseGrade).filter((n) => n !== null))].sort((a, b) => a - b);
   if (list.length === 0) return '';
-  if (list.length === 1) return `${list[0]}-sinf`;
+  if (list.length === 1) return translate('grades.single', { n: list[0] });
   const parts = [];
   let start = list[0];
   let prev = list[0];
@@ -46,25 +48,34 @@ export function formatGrades(levels) {
     prev = n;
   }
   flush();
-  return `${parts.join(', ')}-sinflar`;
+  return translate('grades.list', { list: parts.join(', ') });
 }
 
 /** Test darajalari ro'yxati: bo'sh -> "Barcha sinflar" (cheklanmagan) — jadval/tavsif uchun. */
 export function gradesOrAll(levels) {
-  return formatGrades(levels) || 'Barcha sinflar';
+  return formatGrades(levels) || translate('grades.all');
 }
 
 // --- Oynadan chiqish: yakunlanish sababi (TestAttempt.submit_reason)
+// `label` — getter: o'qilganda joriy tilda (results.submitReason.*).
+const reason = (key, variant, warn) => ({
+  get label() {
+    return translate(`results.submitReason.${key}`);
+  },
+  variant,
+  warn,
+});
 export const SUBMIT_REASONS = Object.freeze({
-  manual: { label: "Qo'lda", variant: 'neutral', warn: false },
-  timeout: { label: 'Vaqt tugadi', variant: 'neutral', warn: false },
-  leave_limit: { label: 'Oynadan chiqdi (avto)', variant: 'warning', warn: true },
-  test_closed: { label: 'Test yakunlandi', variant: 'info', warn: false },
+  manual: reason('manual', 'neutral', false),
+  timeout: reason('timeout', 'neutral', false),
+  leave_limit: reason('leave_limit', 'warning', true),
+  test_closed: reason('test_closed', 'info', false),
 });
 
 /** submit_reason -> {label, variant, warn, key} yoki null ('' / yo'q -> ko'rsatilmaydi; noma'lum -> "Test yakunlandi"). */
-export function submitReasonInfo(reason) {
-  if (reason == null || reason === '') return null;
-  const known = SUBMIT_REASONS[reason];
-  return { key: known ? reason : 'test_closed', ...(known || SUBMIT_REASONS.test_closed) };
+export function submitReasonInfo(reasonKey) {
+  if (reasonKey == null || reasonKey === '') return null;
+  const known = SUBMIT_REASONS[reasonKey];
+  const info = known || SUBMIT_REASONS.test_closed;
+  return { key: known ? reasonKey : 'test_closed', label: info.label, variant: info.variant, warn: info.warn };
 }

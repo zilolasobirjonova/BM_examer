@@ -2,11 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import VerifyCertificate, { CODE_FORMAT_ERROR } from './VerifyCertificate';
+import VerifyCertificate from './VerifyCertificate';
+import { translate } from '../../i18n/core';
 import * as certApi from '../../api/certificates';
 import PublicLayout from '../../components/public/PublicLayout';
 import { apiError, deferred, renderPage } from '../../test/renderPage';
 import { axeViolations, formatViolations } from '../../test/axe';
+
+const CODE_FORMAT_ERROR = translate('public.verify.codeFormatError');
 
 vi.mock('../../api/certificates', async () => {
   const actual = await vi.importActual('../../api/certificates');

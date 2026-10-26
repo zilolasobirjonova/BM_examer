@@ -1,3 +1,4 @@
+import { translate } from '../i18n/core';
 import { safeInternalPath } from './roles';
 
 // Backend `Notification.kind` qiymatlari (backend/apps/notifications/models.py).
@@ -14,13 +15,13 @@ export const PROFILE_KINDS = new Set([KIND_APPROVED, KIND_REJECTED]);
 
 /** Havola tugmasining yorlig'i (tur bo'yicha). */
 export function linkLabel(kind) {
-  if (kind === KIND_APPROVED) return "Panelga o'tish";
-  if (kind === KIND_REJECTED) return "Profilga o'tish";
-  if (kind === KIND_REQUEST_NEW) return "So'rovni ko'rish";
-  if (kind === KIND_ANSWERS) return "Natijani ko'rish";
-  if (kind === KIND_ASSIGNED) return 'Testni ochish';
-  if (kind === KIND_CLASS_ADDED) return 'Bosh sahifa';
-  return 'Ochish';
+  if (kind === KIND_APPROVED) return translate('notifications.link.approved');
+  if (kind === KIND_REJECTED) return translate('notifications.link.rejected');
+  if (kind === KIND_REQUEST_NEW) return translate('notifications.link.requestNew');
+  if (kind === KIND_ANSWERS) return translate('notifications.link.answers');
+  if (kind === KIND_ASSIGNED) return translate('notifications.link.assigned');
+  if (kind === KIND_CLASS_ADDED) return translate('notifications.link.classAdded');
+  return translate('notifications.link.open');
 }
 
 // Boshqaruv belgilari va bo'shliqlar: brauzer URL parseri tab/yangi qatorni tashlab yuboradi ("/\t/evil.com" -> "//evil.com").

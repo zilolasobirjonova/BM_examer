@@ -3,6 +3,8 @@ import { Link, useInRouterContext } from 'react-router-dom';
 import { FiAlertTriangle, FiHome, FiRefreshCw } from 'react-icons/fi';
 import { isChunkLoadError, reloadOnceForChunkError } from '../../utils/chunkReload';
 import Button from './Button';
+import { translate } from '../../i18n/core';
+import { useT } from '../../i18n';
 import './ErrorBoundary.css';
 
 const sameKeys = (a = [], b = []) => a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
@@ -46,26 +48,24 @@ export default class ErrorBoundary extends Component {
 function copyFor({ chunk, variant, reloading }) {
   if (chunk) {
     return {
-      title: 'Ilova yangilangan',
-      message: reloading
-        ? 'Ilovaning yangi versiyasi chiqdi. Sahifa yangilanmoqda…'
-        : 'Ilovaning yangi versiyasi chiqdi. Davom etish uchun sahifani yangilang.',
+      title: translate('common.boundary.updatedTitle'),
+      message: reloading ? translate('common.boundary.updatedReloading') : translate('common.boundary.updatedMessage'),
     };
   }
   if (variant === 'exam') {
     return {
-      title: 'Kutilmagan xato',
-      message:
-        "Javoblaringiz saqlangan. Sahifani yangilang — test qolgan vaqt va javoblaringiz bilan davom ettiriladi (vaqt ketaveradi, shuning uchun shoshiling).",
+      title: translate('common.boundary.examTitle'),
+      message: translate('common.boundary.examMessage'),
     };
   }
   return {
-    title: "Nimadir noto'g'ri ketdi",
-    message: "Sahifani ko'rsatishda kutilmagan xato yuz berdi. Qayta urinib ko'ring yoki bosh sahifaga o'ting.",
+    title: translate('common.boundary.title'),
+    message: translate('common.boundary.message'),
   };
 }
 
 function ErrorFallback({ error, variant, reloading, onRetry }) {
+  const t = useT();
   const inRouter = useInRouterContext();
   const ref = useRef(null);
   const chunk = isChunkLoadError(error);
@@ -90,30 +90,30 @@ function ErrorFallback({ error, variant, reloading, onRetry }) {
         <div className="error-boundary__actions">
           {(chunk || variant === 'exam') && (
             <Button variant="primary" icon={<FiRefreshCw aria-hidden="true" />} onClick={reloadPage} loading={reloading}>
-              Sahifani yangilash
+              {t('common.boundary.reload')}
             </Button>
           )}
           {!chunk && (
             <Button variant={variant === 'exam' ? 'secondary' : 'primary'} icon={<FiRefreshCw aria-hidden="true" />} onClick={onRetry}>
-              Qayta urinish
+              {t('common.retry')}
             </Button>
           )}
           {variant !== 'exam' &&
             (inRouter ? (
               <Link to="/" className="btn btn--secondary btn--md">
                 <FiHome aria-hidden="true" />
-                <span className="btn__label">Bosh sahifa</span>
+                <span className="btn__label">{t('common.home')}</span>
               </Link>
             ) : (
               <a href="/" className="btn btn--secondary btn--md">
                 <FiHome aria-hidden="true" />
-                <span className="btn__label">Bosh sahifa</span>
+                <span className="btn__label">{t('common.home')}</span>
               </a>
             ))}
         </div>
         {import.meta.env.DEV && (
           <details className="error-boundary__details">
-            <summary>Texnik tafsilot (faqat dev)</summary>
+            <summary>{t('common.boundary.details')}</summary>
             <pre>{String(error?.stack || error?.message || error)}</pre>
           </details>
         )}

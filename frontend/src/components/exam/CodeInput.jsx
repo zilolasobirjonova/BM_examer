@@ -1,6 +1,7 @@
 import { forwardRef, useId } from 'react';
 import { CODE_PREFIX, normalizeCodeBody } from '../../utils/testCode';
 import '../common/Input.css';
+import { useT } from '../../i18n';
 import './Exam.css';
 
 /**
@@ -8,18 +9,19 @@ import './Exam.css';
  * kiritilgan matn avtomatik katta harfga o'tadi, probel/chiziqcha/boshqa belgilar tozalanadi, to'liq kod ("bm-a1b2c3")
  * joylashtirilsa prefiks olib tashlanadi. `value` — prefikssiz tana (normalizeCodeBody natijasi).
  */
-const CodeInput = forwardRef(function CodeInput({ value, onChange, label = 'Test kodi', error, hint, id: idProp, disabled = false, ...rest }, ref) {
+const CodeInput = forwardRef(function CodeInput({ value, onChange, label, error, hint, id: idProp, disabled = false, ...rest }, ref) {
+  const t = useT();
   const autoId = useId();
   const id = idProp || `code-${autoId}`;
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const describedBy = [error && errorId, !error && hint !== null && hintId].filter(Boolean).join(' ') || undefined;
-  const hintText = hint === undefined ? `Kod ${CODE_PREFIX} bilan boshlanadi va 6 ta harf yoki raqamdan iborat. Masalan: ${CODE_PREFIX}A1B2C3` : hint;
+  const hintText = hint === undefined ? t('exam.code.hint', { prefix: CODE_PREFIX, example: `${CODE_PREFIX}A1B2C3` }) : hint;
 
   return (
     <div className={`field code-field ${error ? 'field--error' : ''}`}>
       <label className="field__label" htmlFor={id}>
-        {label}
+        {label ?? t('exam.code.label')}
       </label>
       <div className="code-input">
         <span className="code-input__prefix" aria-hidden="true">

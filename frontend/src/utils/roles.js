@@ -1,3 +1,5 @@
+import { lazyLabels } from '../i18n/core';
+
 export const ROLES = Object.freeze({
   ADMIN: 'admin',
   TEACHER: 'teacher',
@@ -10,11 +12,8 @@ export const ROLE_HOME = Object.freeze({
   student: '/student',
 });
 
-export const ROLE_LABELS = Object.freeze({
-  admin: 'Administrator',
-  teacher: "O'qituvchi",
-  student: "O'quvchi",
-});
+// Yorliqlar tarjima kalitlaridan (common.roles.*), o'qilganda joriy tilda.
+export const ROLE_LABELS = lazyLabels('common.roles', ['admin', 'teacher', 'student']);
 
 /** Rol ma'lum (admin/teacher/student) mi? Noma'lum rolda redirect sikli bo'lmasligi uchun tekshiriladi. */
 export function isKnownRole(role) {

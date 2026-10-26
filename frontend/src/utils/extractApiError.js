@@ -1,3 +1,5 @@
+import { lazyLabels, translate } from '../i18n/core';
+
 // Backend xato formatlarini insoniy matnga aylantiradi.
 //
 // Qo'llab-quvvatlanadigan shakllar:
@@ -7,86 +9,45 @@
 //   ["xato", ...] yoki "matn"
 //   javob yo'q (tarmoq / timeout), 5xx (HTML bo'lishi mumkin)
 
-export const GENERIC_ERROR = "Kutilmagan xatolik yuz berdi. Qayta urinib ko'ring.";
-export const NETWORK_ERROR = "Serverga ulanib bo'lmadi. Internet aloqasini tekshiring.";
-export const TIMEOUT_ERROR = "Server javob bermadi. Keyinroq urinib ko'ring.";
-export const SERVER_ERROR = "Serverda xatolik yuz berdi. Keyinroq urinib ko'ring.";
-export const THROTTLE_ERROR = "Juda ko'p urinish. Birozdan keyin qayta urinib ko'ring.";
+// Barcha matnlar tarjima kalitlaridan (i18n namespace `errors`): til o'zgarsa xabarlar ham o'zgaradi.
+// MA'LUM CHEKLOV: backend `detail` matni hozircha faqat o'zbekcha — kod bo'yicha maslahat (hint) esa tilga mos tarjimalanadi.
+
+/** Umumiy xato matnlari (chaqiruv vaqtida tilga mos): errors.generic / network / timeout / server / throttle. */
+export const genericError = () => translate('errors.generic');
+export const networkError = () => translate('errors.network');
+export const timeoutError = () => translate('errors.timeout');
+export const serverError = () => translate('errors.server');
+export const throttleError = () => translate('errors.throttle');
 
 export const throttleMessage = (seconds) =>
-  seconds > 0 ? `Juda ko'p urinish. ${seconds} soniyadan keyin qayta urinib ko'ring.` : THROTTLE_ERROR;
+  seconds > 0 ? translate('errors.throttleSeconds', { count: seconds }) : throttleError();
 
 // Kod bo'yicha qo'shimcha yo'l-yo'riq (backend xabari `message` da QOLADI, bu — undan KEYIN ko'rsatiladigan maslahat).
-export const CODE_HINTS = Object.freeze({
-  user_has_data: "O'chirish o'rniga foydalanuvchini nofaol qiling (Tahrirlash orqali).",
-  last_admin: "Avval boshqa foydalanuvchini admin qiling, keyin qayta urinib ko'ring.",
-  already_requested: "So'rovingiz ko'rib chiqilmoqda, admin javobini kuting.",
-  no_pending_request: "Ro'yxatni yangilang: so'rov allaqachon ko'rib chiqilgan bo'lishi mumkin.",
-  test_not_active: "Test yakunlangan yoki faol emas, javob qabul qilinmaydi.",
-  max_attempts_reached: "Bu testga urinishlar soni tugagan. Boshqa testni tanlang yoki o'qituvchidan so'rang.",
-  time_expired: "Test vaqti tugagan. Javoblaringiz topshiriladi.",
-  already_submitted: "Bu urinish allaqachon topshirilgan. Natijani ko'ring.",
-  too_many_choices: "Bu savolda faqat bitta variant tanlanadi.",
-  invalid_question: "Savol bu testga tegishli emas. Sahifani yangilang.",
-  invalid_choice: "Variant bu savolga tegishli emas. Sahifani yangilang.",
-  no_active_attempt: "Faol urinish topilmadi. Testni qaytadan boshlang.",
-  attempt_not_completed: "Urinish hali tugallanmagan.",
-  test_has_attempts: "Testni o'chirish o'rniga uni yakunlashingiz mumkin.",
-  no_questions: "Avval \"Savollar\" bo'limida kamida bitta savol qo'shing.",
-  test_not_draft: "Savollarni o'zgartirish uchun test qoralama holatida bo'lishi kerak.",
-  invalid_transition: "Sahifani yangilang: test holati boshqa joyda o'zgargan bo'lishi mumkin.",
-  // --- Bosqich 7c: backend ApiError kodlari to'liqligi (src/utils/codeHints.test.js backend/apps ni skanerlaydi) ---
-  cannot_delete_self: "O'z akkauntingizni o'chirib bo'lmaydi: kerak bo'lsa boshqa admin bilan bog'laning.",
-  subject_in_use: "Avval bu fan bilan bog'liq testlar va savol banklarini boshqa fanga o'tkazing yoki o'chiring.",
-  empty_bank: "Avval bankka kamida bitta savol qo'shing.",
-  invalid_questions: "Bank savollari o'zgargan bo'lishi mumkin: sahifani yangilab, qayta tanlang.",
-  conflict: "Bir lahzadan keyin qayta urinib ko'ring.",
-  invalid_file: "Fayl .xlsx bo'lishi va shablon formatiga mos kelishi kerak (shablonni yuklab oling).",
-  file_required: "Excel (.xlsx) faylni tanlang.",
-  invalid_target: "Sahifani yangilab, qayta urinib ko'ring.",
-  invalid_format: "Boshqa format (masalan, Excel) tanlab ko'ring.",
-  invalid_filter: "Filtrni tozalab, qayta urinib ko'ring.",
-  invalid_token: "Qaytadan kiring.",
-  // --- Bosqich 8b: sinflar ---
-  class_in_use: "Buni sinf tafsilotidagi \"Tayinlangan testlar\" bo'limidan topib, test sozlamalarida \"Kim yecha oladi\" ni o'zgartiring.",
-  invalid_class: "Sinfni qayta tanlang yoki filtrni tozalab, qayta urinib ko'ring.",
-  no_assigned_classes: "\"Kim yecha oladi\" bo'limida kamida bitta sinfni tanlang yoki testni kod bilan hammaga ochiq qiling.",
-  test_completed: "Yakunlangan testning kirish sozlamalarini o'zgartirib bo'lmaydi.",
-  // --- Bosqich 10b: qurilma nazorati, tartib ---
-  attempt_taken_over: "Bu urinish boshqa qurilmada davom ettirilmoqda. Bu yerda davom etish uchun tugmani bosing.",
-  invalid_device_id: "Brauzer qurilma belgisi yaroqsiz. Sahifani yangilab, qayta urinib ko'ring.",
-  invalid_order: "Savollar ro'yxati boshqa joyda o'zgargan. Sahifani yangilab, tartibni qaytadan belgilang.",
-  invalid_ordering: "Tartiblash turini o'zgartirib ko'ring.",
-  // --- Bosqich 9b: parolni tiklash, foydalanuvchi yaratish, ommaviy import ---
-  password_change_required: "Davom etish uchun avval vaqtinchalik parolni o'zingizning yangi parolingizga almashtiring.",
-  cannot_reset_self: "O'z parolingizni Profil sahifasidagi \"Parolni o'zgartirish\" bo'limidan almashtiring.",
-  user_inactive: "Avval foydalanuvchini faollashtiring (Tahrirlash orqali), keyin parolni tiklang.",
-  import_errors: "Hech kim yaratilmadi. Quyidagi qatorlarni faylda tuzatib, qayta yuklang.",
-  too_many_rows: "Faylni 100 tadan ko'p bo'lmagan qatorli qismlarga bo'lib, alohida yuklang.",
-  file_too_large: "Fayl hajmi 2 MB dan oshmasligi kerak. Faylni qismlarga bo'ling.",
-  invalid_file_type: "Faqat .xlsx yoki .csv fayl yuklang (shablonni yuklab olishingiz mumkin).",
-  missing_column: "Faylning birinchi qatorida \"full_name\" sarlavhasi bo'lishi kerak (shablonga qarang).",
-  empty_file: "Faylda kamida bitta o'quvchi qatori bo'lishi kerak.",
-  invalid_name_order: "Ism tartibini qaytadan tanlang (Familiya Ism yoki Ism Familiya).",
-  invalid_response: "Natija formatini qaytadan tanlang (Excel fayl yoki ekranda).",
-  forbidden: "Bu amalni bajarish uchun ruxsatingiz yo'q.",
-  // --- Bosqich 12b: sinf darajasi, oynadan chiqishda avto-yakunlash ---
-  invalid_grade_level: "Sinf darajasi 1 dan 11 gacha butun son bo'lishi kerak (ro'yxatdan tanlang yoki bo'sh qoldiring).",
-  invalid_grade: "Sinf darajasi filtrini tozalab, ro'yxatdan 1 dan 11 gacha bo'lgan darajani tanlang.",
-  // --- Bosqich 13b: til darajasi, kasr ball ---
-  invalid_language: "Til filtrini tozalab, ro'yxatdan Ingliz yoki Rus tilini tanlang.",
-  invalid_language_level: "Til darajasini ro'yxatdan tanlang (A1, A1+, A2, A2+, B1, B1+, B2, B2+, C1) yoki bo'sh qoldiring.",
-  zero_max_score: "Testda kamida bitta savol va jami ball 0 dan katta bo'lishi kerak.",
-  not_found: "Topilmadi: kodni tekshiring yoki sahifani yangilang. Test sizning sinfingiz, sinf darajangiz uchun bo'lmasligi mumkin.",
-  // --- Bosqich 14b: sertifikat ---
-  certificate_unavailable: "Natijalar ochilgach sertifikatni yuklab olishingiz mumkin.",
-  attempt_not_finished: "Sertifikat urinish yakunlangach beriladi. Avval testni yakunlang.",
-  certificate_not_found: "Sertifikat topilmadi. Kodni tekshiring yoki sahifani yangilab, qayta urinib ko'ring.",
-});
+// Matnlar: locales/<til>/errors.js `hint.<kod>`. Bu ro'yxat (src/utils/codeHints.test.js backend/apps ni skanerlaydi) va
+// i18n parite testi bilan sinxron saqlanadi: yangi kod qo'shilsa — shu ro'yxatga VA uchala tilning errors.hint ga.
+export const CODE_HINT_CODES = Object.freeze([
+  'user_has_data', 'last_admin', 'already_requested', 'no_pending_request',
+  'test_not_active', 'max_attempts_reached', 'time_expired', 'already_submitted',
+  'too_many_choices', 'invalid_question', 'invalid_choice', 'no_active_attempt',
+  'attempt_not_completed', 'test_has_attempts', 'no_questions', 'test_not_draft',
+  'invalid_transition', 'cannot_delete_self', 'subject_in_use', 'empty_bank',
+  'invalid_questions', 'conflict', 'invalid_file', 'file_required',
+  'invalid_target', 'invalid_format', 'invalid_filter', 'invalid_token',
+  'class_in_use', 'invalid_class', 'no_assigned_classes', 'test_completed',
+  'attempt_taken_over', 'invalid_device_id', 'invalid_order', 'invalid_ordering',
+  'password_change_required', 'cannot_reset_self', 'user_inactive', 'import_errors',
+  'too_many_rows', 'file_too_large', 'invalid_file_type', 'missing_column',
+  'empty_file', 'invalid_name_order', 'invalid_response', 'forbidden',
+  'invalid_grade_level', 'invalid_grade', 'invalid_language', 'invalid_language_level',
+  'zero_max_score', 'not_found', 'certificate_unavailable', 'attempt_not_finished',
+  'certificate_not_found',
+]);
 
-// Login xatosi: backend "Username yoki parol noto'g'ri." deydi; ilovada maydon yorlig'i "Login" — matn BITTA joyda
-// (shu yerda) izchil qilinadi, sahifalarda alohida tarjima yo'q.
-export const LOGIN_FAILED_MESSAGE = "Login yoki parol noto'g'ri.";
+/** code -> tarjima qilingan maslahat (getter: o'qilganda joriy tilda). `CODE_HINTS[code]` yo'q kod uchun undefined. */
+export const CODE_HINTS = lazyLabels('errors.hint', CODE_HINT_CODES);
+
+/** Login xatosi: backend "Username yoki parol noto'g'ri." deydi; ilovada maydon yorlig'i "Login" — matn BITTA joyda izchil. */
+export const loginFailedMessage = () => translate('errors.loginFailed');
 
 /** Retry-After (soniya yoki HTTP sana) -> butun soniya; yaroqsiz bo'lsa null. */
 export function parseRetryAfter(headers, now = Date.now()) {
@@ -118,7 +79,7 @@ function looksLikeHtml(text) {
  * @returns {{message: string, fieldErrors: Record<string,string>, status: number|null, code: string|null}}
  *   fieldErrors — faqat maydonga tegishli xatolar (`non_field_errors`/`detail` bu yerga tushmaydi).
  */
-export function parseApiError(error, fallback = GENERIC_ERROR) {
+export function parseApiError(error, fallback = genericError()) {
   const result = { message: fallback, fieldErrors: {}, status: null, code: null, retryAfter: null, hint: null };
 
   if (!error) return result;
@@ -133,14 +94,14 @@ export function parseApiError(error, fallback = GENERIC_ERROR) {
 
   const response = error.response;
   if (!response) {
-    result.message = error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT' ? TIMEOUT_ERROR : NETWORK_ERROR;
+    result.message = error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT' ? timeoutError() : networkError();
     return result;
   }
 
   const { status, data } = response;
   result.status = status;
 
-  // Throttle: backend matni (ingliz tilida bo'lishi mumkin) o'rniga o'zbekcha xabar + kutish vaqti.
+  // Throttle: backend matni (ingliz tilida bo'lishi mumkin) o'rniga tilga mos xabar + kutish vaqti.
   if (status === 429) {
     result.retryAfter = parseRetryAfter(response.headers);
     result.code = 'throttled';
@@ -149,7 +110,7 @@ export function parseApiError(error, fallback = GENERIC_ERROR) {
   }
 
   if (status >= 500) {
-    result.message = SERVER_ERROR;
+    result.message = serverError();
     return result;
   }
 
@@ -188,7 +149,7 @@ export function parseApiError(error, fallback = GENERIC_ERROR) {
     } else {
       result.message = statusFallback(status, fallback);
     }
-    if (result.code === 'no_active_account') result.message = LOGIN_FAILED_MESSAGE;
+    if (result.code === 'no_active_account') result.message = loginFailedMessage();
     // Backend matnidagi texnik iboralar ("is_active=false") foydalanuvchiga ko'rsatilmaydi.
     result.message = result.message.replace(/\s*\(is_active=false\)/g, '');
     return result;
@@ -201,25 +162,25 @@ export function parseApiError(error, fallback = GENERIC_ERROR) {
 function statusFallback(status, fallback) {
   switch (status) {
     case 401:
-      return 'Sessiya muddati tugagan. Qaytadan kiring.';
+      return translate('errors.sessionExpired');
     case 403:
-      return "Bu amal uchun ruxsatingiz yo'q.";
+      return translate('errors.forbidden');
     case 404:
-      return "So'ralgan ma'lumot topilmadi.";
+      return translate('errors.notFound');
     case 429:
-      return THROTTLE_ERROR;
+      return throttleError();
     default:
       return fallback;
   }
 }
 
 /** Faqat insoniy xabar matni. */
-export function extractApiError(error, fallback = GENERIC_ERROR) {
+export function extractApiError(error, fallback = genericError()) {
   return parseApiError(error, fallback).message;
 }
 
 /** Backend xabari + (bo'lsa) kod bo'yicha maslahat — dialog/banner uchun bitta matn. */
-export function errorWithHint(error, fallback = GENERIC_ERROR) {
+export function errorWithHint(error, fallback = genericError()) {
   const parsed = parseApiError(error, fallback);
   return parsed.hint ? `${parsed.message} ${parsed.hint}` : parsed.message;
 }

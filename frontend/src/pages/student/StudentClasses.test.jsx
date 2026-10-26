@@ -15,7 +15,10 @@ import * as classesApi from '../../api/classes';
 import { apiError, page, renderPage } from '../../test/renderPage';
 import { axeViolations, formatViolations } from '../../test/axe';
 import { makeUser } from '../../test/renderApp';
-import { CLASS_TEST_GONE, CLASS_TEST_NOT_FOUND } from '../../utils/classes';
+import { classTestGone, classTestNotFound } from '../../utils/classes';
+
+const CLASS_TEST_GONE = classTestGone();
+const CLASS_TEST_NOT_FOUND = classTestNotFound();
 
 vi.mock('../../api/studentTests', () => ({
   listStudentTests: vi.fn(),

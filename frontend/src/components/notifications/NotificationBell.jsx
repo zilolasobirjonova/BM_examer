@@ -13,13 +13,16 @@ import { formatRelative } from '../../utils/formatRelative';
 import { prefetchRoute } from '../../utils/prefetchRoute';
 import { PANEL_LIMIT, PROFILE_KINDS, badgeText, safeNotificationLink } from '../../utils/notifications';
 import Skeleton from '../common/Skeleton';
+import { formatDate } from '../../utils/formatDate';
+import { useT } from '../../i18n';
 import KindIcon from './KindIcon';
 import './Notifications.css';
 
 function PanelSkeleton() {
+  const t = useT();
   return (
     <div className="notif-panel__loading" role="status" aria-busy="true">
-      <span className="sr-only">Bildirishnomalar yuklanmoqda…</span>
+      <span className="sr-only">{t('notifications.panel.loading')}</span>
       {[0, 1, 2].map((i) => (
         <div key={i} className="notif-skel" aria-hidden="true">
           <Skeleton width={32} height={32} radius="10px" />
@@ -34,6 +37,7 @@ function PanelSkeleton() {
 }
 
 function NotificationPanel({ id, onClose }) {
+  const t = useT();
   const { count, version, adjust, refresh } = useNotifications();
   const { refreshUser } = useAuth();
   const navigate = useNavigate();
@@ -98,11 +102,11 @@ function NotificationPanel({ id, onClose }) {
 
   const showSkeleton = loading && !data;
   return (
-    <div className="notif-panel" id={id} role="group" aria-label="Bildirishnomalar paneli">
+    <div className="notif-panel" id={id} role="group" aria-label={t('notifications.panel.group')}>
       <div className="notif-panel__head">
-        <strong>Bildirishnomalar</strong>
+        <strong>{t('notifications.title')}</strong>
         <button type="button" className="notif-link-btn" onClick={markAll} disabled={busyAll || nothingUnread}>
-          <FiCheck aria-hidden="true" /> Hammasini o&apos;qilgan qilish
+          <FiCheck aria-hidden="true" /> {t('notifications.panel.markAll')}
         </button>
       </div>
 
@@ -110,9 +114,9 @@ function NotificationPanel({ id, onClose }) {
 
       {error && !data && (
         <div className="notif-panel__state" role="alert">
-          <p>Bildirishnomalarni yuklab bo&apos;lmadi.</p>
+          <p>{t('notifications.panel.loadFailed')}</p>
           <button type="button" className="notif-link-btn" onClick={reload}>
-            <FiRefreshCw aria-hidden="true" /> Qayta urinish
+            <FiRefreshCw aria-hidden="true" /> {t('common.retry')}
           </button>
         </div>
       )}
@@ -120,7 +124,7 @@ function NotificationPanel({ id, onClose }) {
       {data && items.length === 0 && (
         <div className="notif-panel__state">
           <FiBell aria-hidden="true" className="notif-panel__state-icon" />
-          <p>Hozircha bildirishnoma yo&apos;q.</p>
+          <p>{t('notifications.panel.empty')}</p>
         </div>
       )}
 
@@ -137,13 +141,13 @@ function NotificationPanel({ id, onClose }) {
                       {unread && (
                         <>
                           <span className="notif-item__dot" aria-hidden="true" />
-                          <span className="sr-only">O&apos;qilmagan: </span>
+                          <span className="sr-only">{t('notifications.panel.unreadSr')}</span>
                         </>
                       )}
                       {n.title}
                     </span>
                     {n.body && <span className="notif-item__body">{n.body}</span>}
-                    <time className="notif-item__time" dateTime={n.created_at} title={new Date(n.created_at).toLocaleString('uz-UZ')}>
+                    <time className="notif-item__time" dateTime={n.created_at} title={formatDate(n.created_at, { withTime: true })}>
                       {formatRelative(n.created_at)}
                     </time>
                   </span>
@@ -156,7 +160,7 @@ function NotificationPanel({ id, onClose }) {
 
       <div className="notif-panel__foot">
         <Link to="/notifications" className="notif-panel__all" onMouseEnter={() => prefetchRoute('/notifications')} onFocus={() => prefetchRoute('/notifications')} onClick={() => onClose({ restoreFocus: false })}>
-          Barchasini ko&apos;rish
+          {t('notifications.panel.viewAll')}
         </Link>
       </div>
     </div>
@@ -169,6 +173,7 @@ function NotificationPanel({ id, onClose }) {
  * tashqariga bosish / Tab bilan chiqish ham yopadi.
  */
 export default function NotificationBell() {
+  const t = useT();
   const { count } = useNotifications();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
@@ -192,7 +197,7 @@ export default function NotificationBell() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label={`Bildirishnomalar, ${count} ta o'qilmagan`}
+        aria-label={t('notifications.bellAria', { count })}
       >
         <FiBell aria-hidden="true" />
         {count > 0 && (

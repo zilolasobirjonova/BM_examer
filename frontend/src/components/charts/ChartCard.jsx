@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { FiBarChart2, FiTable } from 'react-icons/fi';
 import EmptyState from '../common/EmptyState';
+import { useT } from '../../i18n';
 import './Charts.css';
 
 /**
@@ -12,7 +13,8 @@ import './Charts.css';
  *
  * table: { columns: [{ key, header, align? }], rows: [{...}] } — rows[i][key] matn/son.
  */
-export default function ChartCard({ title, description, summary, table, empty = false, emptyText = "Ko'rsatish uchun ma'lumot yo'q", children }) {
+export default function ChartCard({ title, description, summary, table, empty = false, emptyText, children }) {
+  const t = useT();
   const id = useId();
   const [view, setView] = useState('chart');
   const showTable = view === 'table' && !empty;
@@ -27,16 +29,16 @@ export default function ChartCard({ title, description, summary, table, empty = 
         {!empty && table && (
           <button type="button" className="chart-card__toggle" aria-pressed={showTable} onClick={() => setView(showTable ? 'chart' : 'table')}>
             {showTable ? <FiBarChart2 aria-hidden="true" /> : <FiTable aria-hidden="true" />}
-            <span>{showTable ? "Grafik ko'rinishi" : "Jadval ko'rinishi"}</span>
+            <span>{showTable ? t('common.chart.chartView') : t('common.chart.tableView')}</span>
           </button>
         )}
       </div>
 
       {empty ? (
-        <EmptyState compact icon={<FiBarChart2 />} title={emptyText} />
+        <EmptyState compact icon={<FiBarChart2 />} title={emptyText ?? t('common.chart.noData')} />
       ) : showTable ? (
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- skroll qilinadigan hudud klaviatura bilan fokuslanishi shart (axe: scrollable-region-focusable)
-        <div className="chart-card__table-wrap" role="region" aria-label={`${title}: jadval`} tabIndex={0}>
+        <div className="chart-card__table-wrap" role="region" aria-label={t('common.chart.tableLabel', { title })} tabIndex={0}>
           <table className="chart-table">
             <caption className="sr-only">{title}</caption>
             <thead>

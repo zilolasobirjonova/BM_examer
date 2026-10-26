@@ -9,11 +9,11 @@ import useMetaDescription from '../../hooks/useMetaDescription';
 import { formatDate } from '../../utils/formatDate';
 import { formatScore } from '../../utils/formatScore';
 import { formatPercent } from '../../utils/labels';
-
-export const CODE_FORMAT_ERROR = 'Sertifikat kodi 6–12 ta harf va raqamdan iborat bo‘lishi kerak (masalan, ABCDE-FGHJK).';
+import { useT } from '../../i18n';
 
 /** Kod kiritish formasi. Yuborilganda kod kanonik ko'rinishga keltiriladi va `/verify/:code` ga o'tiladi. */
 function CodeForm({ initial = '', focusOnMount = false }) {
+  const t = useT();
   const navigate = useNavigate();
   const [value, setValue] = useState(initial);
   const [error, setError] = useState('');
@@ -27,7 +27,7 @@ function CodeForm({ initial = '', focusOnMount = false }) {
     e.preventDefault();
     const code = normalizeCertificateCode(value);
     if (!isPlausibleCertificateCode(code)) {
-      setError(CODE_FORMAT_ERROR);
+      setError(t('public.verify.codeFormatError'));
       inputRef.current?.focus();
       return;
     }
@@ -39,7 +39,7 @@ function CodeForm({ initial = '', focusOnMount = false }) {
     <form className="verify-form" onSubmit={onSubmit} noValidate>
       <Input
         ref={inputRef}
-        label="Sertifikat kodi"
+        label={t('public.verify.codeLabel')}
         name="certificate-code"
         value={value}
         onChange={(e) => {
@@ -47,7 +47,7 @@ function CodeForm({ initial = '', focusOnMount = false }) {
           if (error) setError('');
         }}
         error={error}
-        hint="Sertifikat pastidagi kodni kiriting. Katta-kichik harf va chiziqchaning farqi yo‘q."
+        hint={t('public.verify.codeHint')}
         placeholder="ABCDE-FGHJK"
         autoComplete="off"
         autoCapitalize="characters"
@@ -56,26 +56,27 @@ function CodeForm({ initial = '', focusOnMount = false }) {
         maxLength={32}
       />
       <Button type="submit" variant="primary" icon={<FiSearch aria-hidden="true" />}>
-        Tekshirish
+        {t('public.verify.submit')}
       </Button>
     </form>
   );
 }
 
 function ValidResult({ data }) {
+  const t = useT();
   const rows = [
-    ['O‘quvchi', data.student_name],
-    ['Test', data.test_title],
-    data.subject ? ['Fan', data.subject] : null,
-    ['Ball', data.max_score != null ? formatScore(data.score, data.max_score) : formatScore(data.score)],
-    data.percentage != null ? ['Natija', formatPercent(data.percentage)] : null,
-    data.degree ? ['Daraja', data.degree] : null,
-    data.issued_at ? ['Berilgan sana', formatDate(data.issued_at)] : null,
+    [t('public.verify.facts.student'), data.student_name],
+    [t('public.verify.facts.test'), data.test_title],
+    data.subject ? [t('public.verify.facts.subject'), data.subject] : null,
+    [t('public.verify.facts.score'), data.max_score != null ? formatScore(data.score, data.max_score) : formatScore(data.score)],
+    data.percentage != null ? [t('public.verify.facts.result'), formatPercent(data.percentage)] : null,
+    data.degree ? [t('public.verify.facts.degree'), data.degree] : null,
+    data.issued_at ? [t('public.verify.facts.issued'), formatDate(data.issued_at)] : null,
   ].filter(Boolean);
   return (
     <section className="verify-result verify-result--valid card" aria-labelledby="verify-result-title">
       <h2 id="verify-result-title" className="verify-result__title">
-        <FiCheckCircle aria-hidden="true" /> Sertifikat haqiqiy
+        <FiCheckCircle aria-hidden="true" /> {t('public.verify.validTitle')}
       </h2>
       <dl className="verify-facts">
         {rows.map(([k, v]) => (
@@ -90,10 +91,11 @@ function ValidResult({ data }) {
 }
 
 function InvalidResult({ message }) {
+  const t = useT();
   return (
     <section className="verify-result verify-result--invalid card" aria-labelledby="verify-result-title">
       <h2 id="verify-result-title" className="verify-result__title">
-        <FiAlertCircle aria-hidden="true" /> Bunday sertifikat topilmadi
+        <FiAlertCircle aria-hidden="true" /> {t('public.verify.invalidTitle')}
       </h2>
       <p>{message}</p>
     </section>
@@ -102,37 +104,39 @@ function InvalidResult({ message }) {
 
 /** `/verify/:code` natijasi: so'rov faqat kod yaroqli ko'rinishda bo'lsa yuboriladi. */
 function VerifyResult({ code }) {
+  const t = useT();
   const plausible = isPlausibleCertificateCode(code);
   const { data, error, loading, reload } = useAsync((signal) => (plausible ? verifyCertificate(code, { signal }) : Promise.resolve(null)), code);
 
-  if (!plausible) return <InvalidResult message={CODE_FORMAT_ERROR} />;
+  if (!plausible) return <InvalidResult message={t('public.verify.codeFormatError')} />;
   if (loading) {
     return (
       <div className="card verify-result" role="status" aria-busy="true">
-        <span className="sr-only">Sertifikat tekshirilmoqda…</span>
+        <span className="sr-only">{t('public.verify.checking')}</span>
         <Skeleton width="55%" height={26} />
         <Skeleton height={16} style={{ marginTop: 14 }} />
         <Skeleton height={16} width="80%" style={{ marginTop: 8 }} />
       </div>
     );
   }
-  if (error) return <ErrorState title="Tekshirib bo‘lmadi" message={error.message} onRetry={reload} />;
+  if (error) return <ErrorState title={t('public.verify.failedTitle')} message={error.message} onRetry={reload} />;
   if (data?.valid) return <ValidResult data={data} />;
-  return <InvalidResult message="Kodni tekshirib qayta kiriting. Kod sertifikat pastida yozilgan; harflarni (masalan, O va 0) adashtirmang." />;
+  return <InvalidResult message={t('public.verify.invalidHelp')} />;
 }
 
 /** `/verify` va `/verify/:code`: ommaviy sertifikat tekshiruvi (autentifikatsiya talab qilinmaydi). */
 export default function VerifyCertificate() {
   const { code: rawCode } = useParams();
   const code = rawCode == null ? '' : normalizeCertificateCode(rawCode);
-  useDocumentTitle('Sertifikatni tekshirish');
-  useMetaDescription("Sertifikat kodini kiriting va uning haqiqiyligini tekshiring: o'quvchi ismi, test va ball ko'rsatiladi.");
+  const t = useT();
+  useDocumentTitle(t('public.verify.docTitle'));
+  useMetaDescription(t('public.verify.description'));
 
   return (
     <article className="pub-article verify-page">
       <header className="pub-article__head card card--accent">
-        <h1 className="pub-article__title">Sertifikatni tekshirish</h1>
-        <p className="pub-article__lead">Sertifikat kodini kiriting — haqiqiy bo‘lsa, o‘quvchi ismi, test va ball ko‘rsatiladi. Tizimga kirish shart emas.</p>
+        <h1 className="pub-article__title">{t('public.verify.title')}</h1>
+        <p className="pub-article__lead">{t('public.verify.lead')}</p>
       </header>
 
       <div className="card verify-card">
@@ -146,7 +150,7 @@ export default function VerifyCertificate() {
       )}
 
       <p className="pub-section__more">
-        <Link to="/guide">Yo&apos;riqnoma</Link> · <Link to="/about">Biz haqimizda</Link>
+        <Link to="/guide">{t('public.linkGuide')}</Link> · <Link to="/about">{t('public.linkAbout')}</Link>
       </p>
     </article>
   );

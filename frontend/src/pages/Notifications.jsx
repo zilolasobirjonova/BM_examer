@@ -15,6 +15,7 @@ import { extractApiError } from '../utils/extractApiError';
 import { formatDate } from '../utils/formatDate';
 import { formatRelative } from '../utils/formatRelative';
 import { PROFILE_KINDS, linkLabel, safeNotificationLink } from '../utils/notifications';
+import { useI18n } from '../i18n';
 import './admin/Admin.css';
 import '../components/notifications/Notifications.css';
 
@@ -22,7 +23,8 @@ const DEFAULT_FILTERS = { filter: 'all', page: 1, pageSize: 20 };
 const PAGE_SIZES = [10, 20, 50];
 
 export default function Notifications() {
-  useDocumentTitle('Bildirishnomalar');
+  const { t } = useI18n();
+  useDocumentTitle(t('notifications.title'));
   const navigate = useNavigate();
   const { refreshUser } = useAuth();
   const { count, version, adjust, refresh } = useNotifications();
@@ -78,7 +80,7 @@ export default function Notifications() {
       await deleteNotification(n.id);
       if (!n.is_read) adjust(-1);
       focusAfterLoad.current = true;
-      toast.success("Bildirishnoma o'chirildi");
+      toast.success(t('notifications.page.deleted'));
       // Oxirgi sahifadagi yagona yozuv o'chirilsa oldingi sahifaga o'tamiz.
       if (items.length === 1 && page > 1) update({ page: page - 1 });
       else reload();
@@ -91,7 +93,7 @@ export default function Notifications() {
       await markAllNotificationsRead();
       adjust(-Infinity);
       reload();
-      toast.success("Hammasi o'qilgan deb belgilandi");
+      toast.success(t('notifications.page.allMarked'));
     } catch (err) {
       toast.error(extractApiError(err));
     } finally {
@@ -123,11 +125,11 @@ export default function Notifications() {
 
   const header = (
     <PageHeader
-      title="Bildirishnomalar"
-      description="Hisobingiz va testlaringiz haqidagi xabarlar."
+      title={t('notifications.title')}
+      description={t('notifications.page.description')}
       actions={
         <Button variant="secondary" icon={<FiCheck aria-hidden="true" />} onClick={markAll} loading={busyAll} disabled={count === 0}>
-          Hammasini o&apos;qilgan qilish
+          {t('notifications.panel.markAll')}
         </Button>
       }
     />
@@ -139,10 +141,10 @@ export default function Notifications() {
       <div className="admin-page notif-page">
         {header}
         <ErrorState
-          title={outOfRange ? 'Bu sahifa mavjud emas' : "Bildirishnomalarni yuklab bo'lmadi"}
-          message={outOfRange ? "Bildirishnomalar soni o'zgargan bo'lishi mumkin." : error.message}
+          title={outOfRange ? t('notifications.page.outOfRangeTitle') : t('notifications.page.loadFailedTitle')}
+          message={outOfRange ? t('notifications.page.outOfRangeMessage') : error.message}
           onRetry={outOfRange ? () => update({ page: 1 }) : reload}
-          retryLabel={outOfRange ? '1-sahifaga qaytish' : 'Qayta urinish'}
+          retryLabel={outOfRange ? t('notifications.page.backToFirst') : t('common.retry')}
         />
       </div>
     );
@@ -153,24 +155,24 @@ export default function Notifications() {
       {header}
 
       <div className="notif-page__tools">
-        <div className="notif-page__filters" role="group" aria-label="Filtr">
+        <div className="notif-page__filters" role="group" aria-label={t('notifications.page.filter')}>
           <Button variant="secondary" size="sm" aria-pressed={filter === 'all'} onClick={() => update({ filter: 'all' })}>
-            Hammasi
+            {t('notifications.page.all')}
           </Button>
           <Button variant="secondary" size="sm" aria-pressed={filter === 'unread'} onClick={() => update({ filter: 'unread' })}>
-            O&apos;qilmagan{count > 0 ? ` (${count})` : ''}
+            {count > 0 ? t('notifications.page.unreadCount', { count }) : t('notifications.page.unread')}
           </Button>
         </div>
       </div>
 
       <div ref={wrapRef} tabIndex={-1} className="notif-page__wrap" aria-busy={loading || undefined}>
         <p className="sr-only" role="status">
-          {data ? `${data.count} ta bildirishnoma` : ''}
+          {data ? t('notifications.page.count', { count: data.count }) : ''}
         </p>
 
         {!data && (
           <div role="status" aria-busy="true">
-            <span className="sr-only">Bildirishnomalar yuklanmoqda…</span>
+            <span className="sr-only">{t('notifications.panel.loading')}</span>
             {[0, 1, 2, 3].map((i) => (
               <Skeleton key={i} height={84} radius="14px" style={{ marginBottom: 10 }} />
             ))}
@@ -180,16 +182,12 @@ export default function Notifications() {
         {data && items.length === 0 && (
           <EmptyState
             icon={<FiBell />}
-            title={filter === 'unread' ? "O'qilmagan bildirishnoma yo'q" : "Hozircha bildirishnoma yo'q"}
-            description={
-              filter === 'unread'
-                ? "Hamma bildirishnomalar o'qilgan."
-                : "Yangi xabarlar (masalan, o'qituvchilik so'rovi natijasi yoki test yakunlanishi) shu yerda paydo bo'ladi."
-            }
+            title={filter === 'unread' ? t('notifications.page.emptyUnreadTitle') : t('notifications.page.emptyTitle')}
+            description={filter === 'unread' ? t('notifications.page.emptyUnreadDesc') : t('notifications.page.emptyDesc')}
             action={
               filter === 'unread' ? (
                 <Button variant="secondary" size="sm" onClick={() => update({ filter: 'all' })}>
-                  Hammasini ko&apos;rsatish
+                  {t('notifications.page.showAll')}
                 </Button>
               ) : null
             }
@@ -197,7 +195,7 @@ export default function Notifications() {
         )}
 
         {items.length > 0 && (
-          <ul className="notif-rows" aria-label="Bildirishnomalar ro'yxati">
+          <ul className="notif-rows" aria-label={t('notifications.page.list')}>
             {items.map((n) => {
               const unread = !n.is_read;
               const safe = safeNotificationLink(n.link);
@@ -208,7 +206,7 @@ export default function Notifications() {
                   <div className="notif-row__main">
                     <p className="notif-row__title">
                       <span>{n.title}</span>
-                      {unread && <Badge variant="primary">O&apos;qilmagan</Badge>}
+                      {unread && <Badge variant="primary">{t('notifications.page.unreadBadge')}</Badge>}
                     </p>
                     {n.body && <p className="notif-row__body">{n.body}</p>}
                     <time className="notif-row__time" dateTime={n.created_at} title={formatDate(n.created_at, { withTime: true })}>
@@ -220,7 +218,7 @@ export default function Notifications() {
                           to={safe}
                           className="btn btn--secondary btn--sm"
                           onClick={(e) => onLinkClick(e, n, safe)}
-                          aria-label={`${linkLabel(n.kind)}: ${n.title}`}
+                          aria-label={t('notifications.page.linkAria', { label: linkLabel(n.kind), title: n.title })}
                         >
                           <span className="btn__label">{linkLabel(n.kind)}</span>
                         </Link>
@@ -232,9 +230,9 @@ export default function Notifications() {
                           icon={<FiCheck aria-hidden="true" />}
                           onClick={() => markRead(n)}
                           disabled={rowBusy}
-                          aria-label={`O'qilgan qilish: ${n.title}`}
+                          aria-label={t('notifications.page.markReadAria', { title: n.title })}
                         >
-                          O&apos;qilgan qilish
+                          {t('notifications.page.markRead')}
                         </Button>
                       )}
                       <Button
@@ -243,9 +241,9 @@ export default function Notifications() {
                         icon={<FiTrash2 aria-hidden="true" />}
                         onClick={() => remove(n)}
                         disabled={rowBusy}
-                        aria-label={`O'chirish: ${n.title}`}
+                        aria-label={t('notifications.page.removeAria', { title: n.title })}
                       >
-                        O&apos;chirish
+                        {t('notifications.page.remove')}
                       </Button>
                     </div>
                   </div>
@@ -264,7 +262,7 @@ export default function Notifications() {
             onPageSizeChange={(n) => update({ pageSize: n })}
             pageSizeOptions={PAGE_SIZES}
             disabled={loading}
-            label="Bildirishnomalar sahifalari"
+            label={t('notifications.page.pagination')}
           />
         )}
       </div>

@@ -1,6 +1,7 @@
 import { forwardRef, useId, useState } from 'react';
 import { FiEye, FiEyeOff } from 'react-icons/fi';
 import './Input.css';
+import { useT } from '../../i18n';
 
 /**
  * label (majburiy a11y uchun), error, hint, type="password" bo'lsa ko'rsatish/yashirish tugmasi.
@@ -9,6 +10,7 @@ const Input = forwardRef(function Input(
   { label, error, hint, type = 'text', id: idProp, required = false, className = '', ...rest },
   ref,
 ) {
+  const t = useT();
   const autoId = useId();
   const id = idProp || `input-${autoId}`;
   const [revealed, setRevealed] = useState(false);
@@ -44,7 +46,7 @@ const Input = forwardRef(function Input(
             type="button"
             className="field__toggle"
             onClick={() => setRevealed((v) => !v)}
-            aria-label={revealed ? 'Parolni yashirish' : "Parolni ko'rsatish"}
+            aria-label={revealed ? t('common.hidePassword') : t('common.showPassword')}
             aria-pressed={revealed}
           >
             {revealed ? <FiEyeOff aria-hidden="true" /> : <FiEye aria-hidden="true" />}

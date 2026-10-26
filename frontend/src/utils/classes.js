@@ -1,3 +1,5 @@
+import { lazyLabels, translate } from '../i18n/core';
+
 // Sinflar va testni sinflarga tayinlash (Bosqich 8) uchun toza yordamchilar.
 
 /** Bir so'rovda ko'pi bilan nechta o'quvchi qo'shiladi (backend MAX_BATCH bilan bir xil). */
@@ -9,12 +11,13 @@ export const USERNAME_MAX = 150;
 
 // Backend ataylab "kod noto'g'ri", "sinfingiz uchun emas" va "sinf darajangiz uchun emas" holatlarini farqlamaydi (mavjudligi oshkor bo'lmasin).
 // Matn backend by-code 404 matni bilan bir xil (Bosqich 12a); backend detail kelsa o'sha ko'rsatiladi, bu — zaxira.
-export const CLASS_TEST_NOT_FOUND = "Bunday kodli faol test topilmadi yoki u sizning sinfingiz/sinf darajangiz uchun emas.";
-export const CLASS_TEST_GONE = "Bu test mavjud emas, hozir faol emas yoki u sizning sinfingiz/sinf darajangiz uchun emas.";
+// Matnlar tarjima kalitlaridan (grades.classes.*): funksiya — chaqiruv vaqtida joriy tilda.
+export const classTestNotFound = () => translate('grades.classes.testNotFound');
+export const classTestGone = () => translate('grades.classes.testGone');
 
 export const ACCESS_CODE = 'code';
 export const ACCESS_CLASSES = 'classes';
-export const ACCESS_LABELS = Object.freeze({ code: 'Kod bilan', classes: 'Sinflar' });
+export const ACCESS_LABELS = lazyLabels('grades.classes.access', ['code', 'classes']);
 
 /**
  * Username'lar matnini massivga ajratadi: yangi qator / vergul / nuqtali vergul / probel / tab bo'yicha.
@@ -57,12 +60,12 @@ export function assignedClassNames(test) {
 export function classNamesText(test, max = 3) {
   const names = assignedClassNames(test);
   if (names.length <= max) return names.join(', ');
-  return `${names.slice(0, max).join(', ')} va yana ${names.length - max} ta`;
+  return `${names.slice(0, max).join(', ')} ${translate('grades.classes.andMore', { count: names.length - max })}`;
 }
 
 /** Test tayinlash tanlovi validatsiyasi: 'classes' bo'lsa kamida 1 sinf. @returns {string} xato matni yoki ''. */
 export function validateAccess(access, classIds) {
-  if (access === ACCESS_CLASSES && (!classIds || classIds.length === 0)) return 'Kamida bitta sinfni tanlang.';
+  if (access === ACCESS_CLASSES && (!classIds || classIds.length === 0)) return translate('grades.classes.pickAtLeastOne');
   return '';
 }
 

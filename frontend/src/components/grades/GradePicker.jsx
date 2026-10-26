@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { FiCheck } from 'react-icons/fi';
 import { Button } from '../common';
 import { GRADES, formatGrades } from '../../utils/grades';
+import { useT } from '../../i18n';
 import './Grades.css';
 
 /**
@@ -9,7 +10,8 @@ import './Grades.css';
  * Boshqariladigan: `value` — butun sonlar ro'yxati, `onChange(next)` (saralangan). Bo'sh = cheklanmagan.
  * Tanlanganlik rangga tayanmaydi: belgilangan chipda "✓" ikonka bor, pastda matnli xulosa.
  */
-export default function GradePicker({ value, onChange, disabled = false, error, idPrefix, legend = 'Sinf darajalari', hint }) {
+export default function GradePicker({ value, onChange, disabled = false, error, idPrefix, legend, hint }) {
+  const t = useT();
   const auto = useId();
   const id = idPrefix || `grades-${auto}`;
   const selected = new Set(value);
@@ -24,7 +26,7 @@ export default function GradePicker({ value, onChange, disabled = false, error, 
   return (
     <div className="grade-picker">
       <span className="grade-picker__legend" id={`${id}-legend`}>
-        {legend}
+        {legend ?? t('grades.picker.legend')}
       </span>
       <div role="group" aria-labelledby={`${id}-legend`} aria-describedby={describedBy}>
         <ul className="grade-picker__chips">
@@ -35,7 +37,7 @@ export default function GradePicker({ value, onChange, disabled = false, error, 
                 <span className="grade-chip__box">
                   {selected.has(g) && <FiCheck aria-hidden="true" />}
                   <span aria-hidden="true">{g}</span>
-                  <span className="sr-only">{g}-sinf</span>
+                  <span className="sr-only">{t('grades.single', { n: g })}</span>
                 </span>
               </label>
             </li>
@@ -45,15 +47,15 @@ export default function GradePicker({ value, onChange, disabled = false, error, 
       {!disabled && (
         <div className="grade-picker__tools">
           <Button variant="secondary" size="sm" onClick={() => onChange([...GRADES])} disabled={selected.size === GRADES.length}>
-            Hammasi
+            {t('grades.picker.all')}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => onChange([])} disabled={selected.size === 0}>
-            Tozalash
+            {t('grades.picker.clear')}
           </Button>
         </div>
       )}
       <p className="grade-picker__summary" id={`${id}-summary`} aria-live="polite">
-        {selected.size === 0 ? "Tanlanmagan: daraja bo'yicha cheklanmaydi." : `Tanlangan: ${formatGrades([...selected])}.`}
+        {selected.size === 0 ? t('grades.picker.none') : t('grades.picker.selected', { list: formatGrades([...selected]) })}
       </p>
       {hint && (
         <p className="field__hint" id={`${id}-hint`}>

@@ -2,6 +2,7 @@ import Logo from '../../components/layout/Logo';
 import ThemeToggle from '../../components/layout/ThemeToggle';
 import OfflineBanner from '../../components/common/OfflineBanner';
 import Floral from '../../components/common/Floral';
+import LanguageSwitcher from '../../components/layout/LanguageSwitcher';
 import './Auth.css';
 
 /** Login/Register uchun markazlashgan glass-karta. */
@@ -13,6 +14,7 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
       <Floral name="daisy" className="auth-page__floral auth-page__floral--bl floral--sway" />
       <OfflineBanner />
       <div className="auth-page__theme">
+        <LanguageSwitcher />
         <ThemeToggle />
       </div>
       <main className="auth-card">

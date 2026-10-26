@@ -15,6 +15,7 @@ import { formatDate } from '../../utils/formatDate';
 import { submitReasonInfo } from '../../utils/grades';
 import { formatPercent, formatSeconds } from '../../utils/labels';
 import { formatPoints } from '../../utils/formatScore';
+import { useI18n } from '../../i18n';
 import {
   CHART_MAX_POINTS,
   DEFAULT_RESULT_ORDERING,
@@ -32,20 +33,13 @@ import './Student.css';
 const DEFAULT_FILTERS = { search: '', test: '', ordering: DEFAULT_RESULT_ORDERING, page: 1, pageSize: 10 };
 const PAGE_SIZES = [10, 20, 50];
 const MOBILE_QUERY = '(max-width: 640px)';
-const SORT_OPTIONS = [
-  { value: '-finished_at', label: 'Yangilari avval' },
-  { value: 'finished_at', label: 'Eskilari avval' },
-  { value: '-percentage', label: 'Natija: yuqoridan' },
-  { value: 'percentage', label: 'Natija: pastdan' },
-  { value: '-score', label: 'Ball: yuqoridan' },
-  { value: 'score', label: 'Ball: pastdan' },
-];
+const SORT_KEYS = ['-finished_at', 'finished_at', '-percentage', 'percentage', '-score', 'score'];
 
-function buildColumns() {
+function buildColumns(t) {
   return [
     {
       key: 'test_title',
-      header: 'Test',
+      header: t('student.results.colTest'),
       render: (r) => (
         <>
           <span className="cell-title">{r.test_title}</span>
@@ -53,52 +47,53 @@ function buildColumns() {
         </>
       ),
     },
-    { key: 'attempt_number', header: 'Urinish', render: (r) => `${r.attempt_number}-urinish` },
-    { key: 'score', header: 'Ball', sortable: true, render: (r) => `${formatPoints(r.score)} / ${formatPoints(r.max_score)}` },
-    { key: 'percentage', header: 'Natija', sortable: true, render: (r) => <PercentBar value={r.percentage} /> },
+    { key: 'attempt_number', header: t('student.results.colAttempt'), render: (r) => t('results.attemptNo', { n: r.attempt_number }) },
+    { key: 'score', header: t('student.results.colScore'), sortable: true, render: (r) => `${formatPoints(r.score)} / ${formatPoints(r.max_score)}` },
+    { key: 'percentage', header: t('student.results.colResult'), sortable: true, render: (r) => <PercentBar value={r.percentage} /> },
     {
       key: 'correct_answers',
-      header: "To'g'ri / jami",
+      header: t('student.results.colCorrect'),
       render: (r) =>
         answersState(r) === 'open' ? (
           `${r.correct_answers} / ${r.total_questions}`
         ) : (
           <>
             <span aria-hidden="true">—</span>
-            <span className="sr-only">ko&apos;rsatilmaydi</span>
+            <span className="sr-only">{t('student.results.notShown')}</span>
           </>
         ),
     },
-    { key: 'duration_seconds', header: 'Vaqt', render: (r) => formatSeconds(r.duration_seconds) },
-    { key: 'finished_at', header: 'Tugagan', sortable: true, render: (r) => formatDate(r.finished_at, { withTime: true }) },
-    { key: 'submit_reason', header: 'Yakunlanishi', className: 'wrap', render: (r) => (submitReasonInfo(r.submit_reason) ? <SubmitReasonBadge reason={r.submit_reason} /> : '—') },
-    { key: 'answers', header: 'Javoblar', render: (r) => <AnswersStateBadge state={answersState(r)} /> },
+    { key: 'duration_seconds', header: t('student.results.colTime'), render: (r) => formatSeconds(r.duration_seconds) },
+    { key: 'finished_at', header: t('student.results.colFinished'), sortable: true, render: (r) => formatDate(r.finished_at, { withTime: true }) },
+    { key: 'submit_reason', header: t('student.results.colReason'), className: 'wrap', render: (r) => (submitReasonInfo(r.submit_reason) ? <SubmitReasonBadge reason={r.submit_reason} /> : '—') },
+    { key: 'answers', header: t('student.results.colAnswers'), render: (r) => <AnswersStateBadge state={answersState(r)} /> },
     {
       key: 'actions',
-      header: 'Amallar',
+      header: t('student.results.colActions'),
       hideHeader: true,
       render: (r) => (
         <span className="row-links">
-          <Link to={`/student/results/${r.id}`} aria-label={`Batafsil: ${r.test_title}, ${r.attempt_number}-urinish`}>
-            Batafsil
+          <Link to={`/student/results/${r.id}`} aria-label={t('student.results.detailsAria', { title: r.test_title, attempt: t('results.attemptNo', { n: r.attempt_number }) })}>
+            {t('student.results.details')}
           </Link>
-          <Link to={`/student/tests/${r.test}/leaderboard`} aria-label={`Reyting: ${r.test_title}`}>
-            Reyting
+          <Link to={`/student/tests/${r.test}/leaderboard`} aria-label={t('student.results.rankingAria', { title: r.test_title })}>
+            {t('student.results.ranking')}
           </Link>
-          {r.certificate_available === true && <CertificateButton attemptId={r.id} testTitle={r.test_title} variant="ghost" size="sm" label="Sertifikat" />}
+          {r.certificate_available === true && <CertificateButton attemptId={r.id} testTitle={r.test_title} variant="ghost" size="sm" label={t('student.results.certificate')} />}
         </span>
       ),
     },
   ];
 }
-const COLUMNS = buildColumns();
+
 
 /** Tor ekran (<=640px): jadval o'rniga kartalar — asosiy ko'rsatkichlar gorizontal skrollsiz ko'rinadi. */
 function ResultCards({ rows, loading, emptyContent }) {
+  const { t } = useI18n();
   if (rows.length === 0) {
     return loading ? (
       <div role="status" aria-busy="true">
-        <span className="sr-only">Yuklanmoqda…</span>
+        <span className="sr-only">{t('common.loading')}</span>
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} height={150} radius="18px" style={{ marginBottom: 10 }} />
         ))}
@@ -108,7 +103,7 @@ function ResultCards({ rows, loading, emptyContent }) {
     );
   }
   return (
-    <ul className={`result-cards ${loading ? 'is-refreshing' : ''}`} aria-label="Natijalar tarixi" aria-busy={loading || undefined}>
+    <ul className={`result-cards ${loading ? 'is-refreshing' : ''}`} aria-label={t('student.results.historyLabel')} aria-busy={loading || undefined}>
       {rows.map((r) => {
         const state = answersState(r);
         return (
@@ -117,7 +112,7 @@ function ResultCards({ rows, loading, emptyContent }) {
               <div className="rcard__title">
                 <span className="cell-title">{r.test_title}</span>
                 <span className="cell-sub">
-                  {r.test_code} · {r.attempt_number}-urinish
+                  {r.test_code} · {t('results.attemptNo', { n: r.attempt_number })}
                 </span>
               </div>
               <AnswersStateBadge state={state} />
@@ -125,26 +120,26 @@ function ResultCards({ rows, loading, emptyContent }) {
             <PercentBar value={r.percentage} />
             <dl className="rcard__facts">
               <div>
-                <dt>Ball</dt>
+                <dt>{t('student.results.colScore')}</dt>
                 <dd>
                   {formatPoints(r.score)} / {formatPoints(r.max_score)}
                 </dd>
               </div>
               <div>
-                <dt>To&apos;g&apos;ri / jami</dt>
+                <dt>{t('student.results.colCorrect')}</dt>
                 <dd>{state === 'open' ? `${r.correct_answers} / ${r.total_questions}` : '—'}</dd>
               </div>
               <div>
-                <dt>Vaqt</dt>
+                <dt>{t('student.results.colTime')}</dt>
                 <dd>{formatSeconds(r.duration_seconds)}</dd>
               </div>
               <div>
-                <dt>Tugagan</dt>
+                <dt>{t('student.results.colFinished')}</dt>
                 <dd>{formatDate(r.finished_at, { withTime: true })}</dd>
               </div>
               {submitReasonInfo(r.submit_reason) && (
                 <div>
-                  <dt>Yakunlanishi</dt>
+                  <dt>{t('student.results.colReason')}</dt>
                   <dd>
                     <SubmitReasonBadge reason={r.submit_reason} />
                   </dd>
@@ -152,13 +147,13 @@ function ResultCards({ rows, loading, emptyContent }) {
               )}
             </dl>
             <div className="row-links">
-              <Link to={`/student/results/${r.id}`} aria-label={`Batafsil: ${r.test_title}, ${r.attempt_number}-urinish`}>
-                Batafsil
+              <Link to={`/student/results/${r.id}`} aria-label={t('student.results.detailsAria', { title: r.test_title, attempt: t('results.attemptNo', { n: r.attempt_number }) })}>
+                {t('student.results.details')}
               </Link>
-              <Link to={`/student/tests/${r.test}/leaderboard`} aria-label={`Reyting: ${r.test_title}`}>
-                Reyting
+              <Link to={`/student/tests/${r.test}/leaderboard`} aria-label={t('student.results.rankingAria', { title: r.test_title })}>
+                {t('student.results.ranking')}
               </Link>
-              {r.certificate_available === true && <CertificateButton attemptId={r.id} testTitle={r.test_title} variant="ghost" size="sm" label="Sertifikat" />}
+              {r.certificate_available === true && <CertificateButton attemptId={r.id} testTitle={r.test_title} variant="ghost" size="sm" label={t('student.results.certificate')} />}
             </div>
           </li>
         );
@@ -168,32 +163,33 @@ function ResultCards({ rows, loading, emptyContent }) {
 }
 
 function Overview({ state, scopedTitle }) {
+  const { t } = useI18n();
   const { data, error, loading, reload } = state;
   const results = useMemo(() => data?.results ?? [], [data]);
   const sum = useMemo(() => summarize(results, data?.count), [results, data]);
   const chart = useMemo(() => progressPoints(results, CHART_MAX_POINTS), [results]);
   const partial = Boolean(data) && data.count > results.length;
 
-  if (error) return <ErrorState message={error.message} onRetry={reload} compact title="Ko'rsatkichlarni yuklab bo'lmadi" />;
+  if (error) return <ErrorState message={error.message} onRetry={reload} compact title={t('student.results.kpiFailed')} />;
   const wait = loading && !data;
-  const base = partial ? `so'nggi ${OVERVIEW_LIMIT} urinish` : undefined;
+  const base = partial ? t('student.dashboard.averageHint', { count: OVERVIEW_LIMIT }) : undefined;
 
   const description = chart.truncated
-    ? `So'nggi ${CHART_MAX_POINTS} ta urinish ko'rsatilgan (jami ${data?.count ?? chart.total} ta)`
+    ? t('student.results.chartTruncated', { shown: CHART_MAX_POINTS, total: data?.count ?? chart.total })
     : scopedTitle
       ? scopedTitle
-      : "Urinishlar bo'yicha natija foizi";
+      : t('student.results.chartByAttempt');
 
   return (
     <>
       <section className="admin-section" aria-labelledby="sec-summary" aria-busy={loading}>
         <h2 id="sec-summary" className="sr-only">
-          Umumiy ko&apos;rsatkichlar
+          {t('student.results.summary')}
         </h2>
         <div className="kpi-grid">
-          <StatCard label="Jami urinishlar" value={data ? sum.attempts : undefined} icon={<FiActivity />} loading={wait} />
+          <StatCard label={t('student.results.totalAttempts')} value={data ? sum.attempts : undefined} icon={<FiActivity />} loading={wait} />
           <StatCard
-            label="O'rtacha natija"
+            label={t('student.dashboard.kpiAverage')}
             value={data ? (sum.average == null ? '—' : formatPercent(sum.average)) : undefined}
             hint={base}
             icon={<FiPercent />}
@@ -201,9 +197,9 @@ function Overview({ state, scopedTitle }) {
             loading={wait}
           />
           <StatCard
-            label="Eng yaxshi natija"
+            label={t('student.results.best')}
             value={data ? (sum.best == null ? '—' : formatPercent(sum.best.percentage)) : undefined}
-            hint={sum.best ? `${sum.best.test_title}, ${sum.best.attempt_number}-urinish${base ? ` (${base})` : ''}` : undefined}
+            hint={sum.best ? `${sum.best.test_title}, ${t('results.attemptNo', { n: sum.best.attempt_number })}${base ? ` (${base})` : ''}` : undefined}
             icon={<FiAward />}
             tone="success"
             loading={wait}
@@ -213,15 +209,15 @@ function Overview({ state, scopedTitle }) {
 
       <section className="admin-section" aria-labelledby="sec-progress" aria-busy={loading}>
         <h2 id="sec-progress" className="sr-only">
-          Progress grafigi
+          {t('student.results.progressTitle')}
         </h2>
         {wait ? (
           <div role="status">
-            <span className="sr-only">Grafik yuklanmoqda…</span>
+            <span className="sr-only">{t('student.results.chartLoading')}</span>
             <Skeleton height={260} radius="18px" />
           </div>
         ) : (
-          <ProgressChart title="Natijalar dinamikasi" description={description} points={chart.points} />
+          <ProgressChart title={t('student.results.chartTitle')} description={description} points={chart.points} />
         )}
       </section>
     </>
@@ -229,7 +225,10 @@ function Overview({ state, scopedTitle }) {
 }
 
 export default function StudentResults() {
-  useDocumentTitle('Natijalarim');
+  const { t } = useI18n();
+  useDocumentTitle(t('student.results.docTitle'));
+  const columns = useMemo(() => buildColumns(t), [t]);
+  const sortOptions = SORT_KEYS.map((value) => ({ value, label: t(`student.results.sort.${value}`) }));
   const [filters, update] = useUrlFilters(DEFAULT_FILTERS);
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const ordering = safeOrdering(filters.ordering);
@@ -248,10 +247,10 @@ export default function StudentResults() {
     const list = testOptionsFrom(all.data?.results).map((o) => ({ value: String(o.test), label: o.test_title }));
     if (testId && !list.some((o) => o.value === testId)) {
       const title = table.data?.results?.[0]?.test_title;
-      list.push({ value: testId, label: title || `Test #${testId}` });
+      list.push({ value: testId, label: title || t('student.results.testNo', { id: testId }) });
     }
-    return [{ value: '', label: 'Barcha testlar' }, ...list];
-  }, [all.data, testId, table.data]);
+    return [{ value: '', label: t('student.results.allTests') }, ...list];
+  }, [all.data, testId, table.data, t]);
 
   const overviewState = testId ? scoped : all;
   const scopedTitle = testId ? options.find((o) => o.value === testId)?.label : '';
@@ -273,12 +272,12 @@ export default function StudentResults() {
     <EmptyState
       compact
       icon={<FiClipboard />}
-      title={hasFilters ? 'Hech narsa topilmadi' : 'Natijalar yo‘q'}
-      description={hasFilters ? "Qidiruv yoki filtrni o'zgartirib ko'ring." : "Testni topshirgach natija shu yerda ko'rinadi."}
+      title={hasFilters ? t('student.tests.nothingTitle') : t('student.results.noneTitle')}
+      description={hasFilters ? t('student.results.nothingDesc') : t('student.results.noneDesc')}
       action={
         hasFilters ? undefined : (
           <Link to="/student/tests" className="btn btn--primary btn--md">
-            <span className="btn__label">Testlarga o&apos;tish</span>
+            <span className="btn__label">{t('student.results.toTests')}</span>
           </Link>
         )
       }
@@ -287,16 +286,16 @@ export default function StudentResults() {
 
   return (
     <div className="admin-page student-page">
-      <PageHeader title="Natijalarim" description="Topshirgan urinishlaringiz, natijalaringiz dinamikasi va tahlili." />
+      <PageHeader title={t('student.results.title')} description={t('student.results.description')} />
 
       {brandNew ? (
         <EmptyState
           icon={<FiClipboard />}
-          title="Hali test topshirmagansiz"
-          description="Birinchi testni yeching — natijalaringiz va progressingiz shu yerda ko'rinadi."
+          title={t('student.dashboard.noResultsTitle')}
+          description={t('student.results.brandNewDesc')}
           action={
             <Link to="/student/tests" className="btn btn--primary btn--md">
-              <span className="btn__label">Testlarga o&apos;tish</span>
+              <span className="btn__label">{t('student.results.toTests')}</span>
             </Link>
           }
         />
@@ -307,21 +306,21 @@ export default function StudentResults() {
           <section className="admin-section" aria-labelledby="sec-list">
             <div className="section-head">
               <h2 id="sec-list" className="admin-section__title">
-                <FiTrendingUp aria-hidden="true" className="title-icon" /> Urinishlar tarixi
+                <FiTrendingUp aria-hidden="true" className="title-icon" /> {t('student.results.history')}
               </h2>
             </div>
             <div className="toolbar">
-              <SearchInput label="Natijalarni qidirish" placeholder="Test nomi yoki kodi (BM-…)" value={filters.search} onChange={(search) => update({ search })} />
-              <Select label="Test bo'yicha" hideLabel value={testId} onChange={(test) => update({ test })} options={options} />
-              {isMobile && <Select label="Tartiblash" hideLabel value={ordering} onChange={(next) => update({ ordering: next })} options={SORT_OPTIONS} />}
+              <SearchInput label={t('student.results.searchLabel')} placeholder={t('student.results.searchPlaceholder')} value={filters.search} onChange={(search) => update({ search })} />
+              <Select label={t('student.results.byTest')} hideLabel value={testId} onChange={(test) => update({ test })} options={options} />
+              {isMobile && <Select label={t('student.results.sortLabel')} hideLabel value={ordering} onChange={(next) => update({ ordering: next })} options={sortOptions} />}
             </div>
 
             {badTest ? (
               <ErrorState
-                title="Bunday test topilmadi"
-                message="Tanlangan test mavjud emas yoki sizda u bo'yicha natija yo'q. Filtrni tozalang."
+                title={t('student.results.badTestTitle')}
+                message={t('student.results.badTestMessage')}
                 onRetry={() => update({ test: '' })}
-                retryLabel="Filtrni tozalash"
+                retryLabel={t('student.results.clearFilter')}
               />
             ) : table.error ? (
               <ErrorState message={table.error.message} onRetry={handleRetry} />
@@ -331,8 +330,8 @@ export default function StudentResults() {
                   <ResultCards rows={rows} loading={table.loading} emptyContent={emptyNode} />
                 ) : (
                   <DataTable
-                    caption="Natijalar tarixi"
-                    columns={COLUMNS}
+                    caption={t('student.results.historyLabel')}
+                    columns={columns}
                     rows={rows}
                     loading={table.loading}
                     ordering={ordering}
@@ -350,7 +349,7 @@ export default function StudentResults() {
                   onPageSizeChange={(pageSize) => update({ pageSize })}
                 />
                 <p className="sr-only" role="status" aria-live="polite">
-                  {table.loading ? '' : `${count} ta natija`}
+                  {table.loading ? '' : t('student.results.countSr', { count })}
                 </p>
               </>
             )}

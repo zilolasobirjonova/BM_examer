@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { FiX } from 'react-icons/fi';
 import './Modal.css';
+import { useT } from '../../i18n';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -51,6 +52,7 @@ export default function Modal({
   closeOnEsc = true,
   mobileFull = false,
 }) {
+  const t = useT();
   const titleId = useId();
   const dialogRef = useRef(null);
   const onCloseRef = useRef(onClose);
@@ -152,7 +154,7 @@ export default function Modal({
               {title}
             </h2>
           )}
-          <button type="button" className="modal__close" onClick={() => onClose?.()} aria-label="Yopish">
+          <button type="button" className="modal__close" onClick={() => onClose?.()} aria-label={t('common.close')}>
             <FiX aria-hidden="true" />
           </button>
         </div>

@@ -20,13 +20,16 @@ import { exitFullscreen } from '../../../utils/fullscreen';
 import { clearAttempt, loadFlags, loadPending, saveFlags } from '../../../utils/attemptStore';
 import { loadSoundPref, playBeeps, primeAudio, saveSoundPref } from '../../../utils/examSound';
 import { errorWithHint, parseApiError } from '../../../utils/extractApiError';
+import { translate } from '../../../i18n/core';
+import { useI18n } from '../../../i18n';
 import QuestionView from './QuestionView';
 import './Take.css';
 
 export const MOBILE_QUERY = '(max-width: 899px)';
 export const FS_REQUEST_TIMEOUT_MS = 2500;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const TEST_ENDED_NOTICE = "Test o'qituvchi tomonidan yakunlandi — urinishingiz avtomatik topshirildi.";
+// Xabarlar chaqiruv vaqtida tarjima qilinadi (callback'larda `translate`, renderda `t`).
+const testEndedNotice = () => translate('exam.session.testEnded');
 
 function initialIndex(questions, saved, attemptId, resumed) {
   if (!resumed) return 0;
@@ -62,8 +65,9 @@ export default function ExamSession({ testId, session, onReclaim }) {
   const { attempt, test, questions, saved_answers: savedAnswers } = data;
   const attemptId = attempt.id;
   const navigate = useNavigate();
+  const { t, tx } = useI18n();
   const isMobile = useMediaQuery(MOBILE_QUERY);
-  useDocumentTitle(`Test: ${test.title}`);
+  useDocumentTitle(t('exam.session.docTitle', { title: test.title }));
 
   // ---- holat
   const [index, setIndex] = useState(() => initialIndex(questions, savedAnswers, attemptId, attempt.resumed));
@@ -111,7 +115,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
 
   // Boshqa qurilmadan ko'chirilgani start javobida aytilgan bo'lsa — kichik ma'lumot (bir id: takror toast yaratmaydi).
   useEffect(() => {
-    if (attempt.device_taken_over) toast("Test boshqa qurilmadan ko'chirildi — endi shu qurilmada davom etasiz.", { id: `device-takeover-${attemptId}` });
+    if (attempt.device_taken_over) toast(translate('exam.session.deviceTakeover'), { id: `device-takeover-${attemptId}` });
   }, [attempt.device_taken_over, attemptId]);
 
   // ---- tugatish (bir marta)
@@ -135,7 +139,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
     api.current?.close();
     setConfirmOpen(false);
     setSheetOpen(false);
-    setTakenOver({ message: message || 'Bu test boshqa qurilmada davom ettirilmoqda.' });
+    setTakenOver({ message: message || translate('exam.session.takenOverDefault') });
   }, []);
 
   // Bitta urinish: avval kutayotgan javoblar yuboriladi (flush), keyin submit (tana — xavfsizlik to'ri). Parallel chaqiruvlar
@@ -155,7 +159,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
           return;
         }
         if (parsed.code === 'test_not_active') {
-          finish(null, TEST_ENDED_NOTICE);
+          finish(null, testEndedNotice());
           return;
         }
         if (parsed.code === 'attempt_taken_over') {
@@ -201,7 +205,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
       if (endedRef.current) return; // server allaqachon yakunlagan (oynadan chiqish): "avto-yakunlandi" oynasi turadi
       if (fatal.code === 'time_expired') startExpiry();
       else if (fatal.code === 'already_submitted') finish(null);
-      else if (fatal.code === 'test_not_active') finish(null, TEST_ENDED_NOTICE);
+      else if (fatal.code === 'test_not_active') finish(null, testEndedNotice());
       else if (fatal.code === 'attempt_taken_over') markTakenOver(fatal.message);
       else setFatalMessage(fatal.message);
     },
@@ -325,7 +329,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
             // Doimiy xato yoki qayta urinishlar tugadi: hodisa mahalliy hisobga olinmaydi, jim emas.
             setTabSwitches((n) => Math.max(0, n - 1));
             toast.error(
-              c.kind === 'retry' ? 'Oynadan chiqish hodisasi serverga yetmadi (aloqa muammosi). Test davom etmoqda.' : errorWithHint(err),
+              c.kind === 'retry' ? translate('exam.session.leaveEventFailed') : errorWithHint(err),
               { id: 'leave-event-failed' },
             );
             break;
@@ -470,15 +474,15 @@ export default function ExamSession({ testId, session, onReclaim }) {
 
   const summary = (
     <p className="take__summary">
-      <strong>Javobsiz: {unanswered} ta</strong>
-      {flaggedCount > 0 && <span> · Belgilangan: {flaggedCount} ta</span>}
+      <strong>{t('exam.session.unanswered', { count: unanswered })}</strong>
+      {flaggedCount > 0 && <span> · {t('exam.session.flagged', { count: flaggedCount })}</span>}
     </p>
   );
 
   const prevNext = (
     <div className="take__steps">
       <Button variant="secondary" icon={<FiArrowLeft aria-hidden="true" />} onClick={() => goTo(index - 1)} disabled={index === 0 || locked}>
-        Oldingi
+        {t('exam.session.prev')}
       </Button>
       {isMobile && (
         <Button
@@ -489,11 +493,11 @@ export default function ExamSession({ testId, session, onReclaim }) {
           aria-controls="qnav-sheet"
           onClick={() => setSheetOpen((v) => !v)}
         >
-          Savollar ({unanswered})
+          {t('exam.session.questionsBtn', { count: unanswered })}
         </Button>
       )}
       <Button variant="secondary" onClick={() => goTo(index + 1)} disabled={index === total - 1 || locked}>
-        <span className="btn__label-inline">Keyingi</span>
+        <span className="btn__label-inline">{t('exam.session.next')}</span>
         <FiArrowRight aria-hidden="true" />
       </Button>
     </div>
@@ -507,11 +511,11 @@ export default function ExamSession({ testId, session, onReclaim }) {
             {test.title}
           </h1>
           <p className="take__progress">
-            Savol {index + 1} / {total}
+            {t('exam.session.progress', { current: index + 1, total })}
             <span className="take__sep" aria-hidden="true">
               {' · '}
             </span>
-            <span className="take__unanswered">Javobsiz: {unanswered} ta</span>
+            <span className="take__unanswered">{t('exam.session.unanswered', { count: unanswered })}</span>
           </p>
         </div>
         <ExamTimer expiresAt={attempt.expires_at} serverOffsetMs={serverOffsetMs} onExpire={startExpiry} onThreshold={onTimerThreshold} />
@@ -524,11 +528,11 @@ export default function ExamSession({ testId, session, onReclaim }) {
             aria-pressed={fs.active}
             onClick={() => (fs.active ? fs.exit() : fs.request())}
           >
-            To&apos;liq ekran
+            {t('exam.session.fullscreen')}
           </Button>
         )}
         <Button variant="primary" size="sm" icon={<FiCheckCircle aria-hidden="true" />} onClick={() => setConfirmOpen(true)} disabled={locked}>
-          Yakunlash
+          {t('exam.session.finish')}
         </Button>
       </header>
 
@@ -547,7 +551,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
             <div className="exam-banner exam-banner--warning" role="status">
               <FiInfo className="exam-banner__icon" aria-hidden="true" />
               <div className="exam-banner__text">
-                Oldingi urinishingiz vaqti tugagani uchun yopildi (natijasi &quot;Natijalarim&quot; da). Yangi urinish boshlandi.
+                {t('exam.session.replaced')}
               </div>
             </div>
           )}
@@ -556,9 +560,9 @@ export default function ExamSession({ testId, session, onReclaim }) {
             <div className="exam-banner exam-banner--info" role="status">
               <FiRefreshCw className="exam-banner__icon" aria-hidden="true" />
               <div className="exam-banner__text">
-                <strong>Davom ettirilmoqda.</strong> Oldingi javoblaringiz tiklandi; vaqt boshlanishdan hisoblanadi (server soati bo&apos;yicha).
+                <strong>{t('exam.session.resumedTitle')}</strong> {t('exam.session.resumedText')}
               </div>
-              <Button variant="ghost" size="sm" icon={<FiX aria-hidden="true" />} onClick={() => setResumeDismissed(true)} aria-label="Xabarni yopish" />
+              <Button variant="ghost" size="sm" icon={<FiX aria-hidden="true" />} onClick={() => setResumeDismissed(true)} aria-label={t('exam.session.closeMessage')} />
             </div>
           )}
 
@@ -566,8 +570,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
             <div className="exam-banner exam-banner--info" role="status">
               <FiInfo className="exam-banner__icon" aria-hidden="true" />
               <div className="exam-banner__text">
-                Bu qurilmada to&apos;liq ekran qo&apos;llab-quvvatlanmaydi — talab qo&apos;llanmaydi, test odatdagidek davom etadi. Boshqa oynaga o&apos;tishlar
-                baribir qayd etiladi.
+                {t('exam.session.fsUnsupported')}
               </div>
             </div>
           )}
@@ -575,7 +578,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
           {requireFs && fs.supported && fsWaived && (
             <div className="exam-banner exam-banner--info" role="status">
               <FiInfo className="exam-banner__icon" aria-hidden="true" />
-              <div className="exam-banner__text">To&apos;liq ekransiz davom etmoqdasiz. Boshqa oynaga o&apos;tishlar baribir qayd etiladi.</div>
+              <div className="exam-banner__text">{t('exam.session.fsWaived')}</div>
             </div>
           )}
 
@@ -583,14 +586,12 @@ export default function ExamSession({ testId, session, onReclaim }) {
             <div className="exam-banner exam-banner--warning" role="status">
               <FiEye className="exam-banner__icon" aria-hidden="true" />
               <div className="exam-banner__text">
-                {fsEnforced ? "Boshqa oynaga o'tish yoki to'liq ekrandan chiqish" : "Boshqa oynaga o'tish"} qayd etildi
-                {leaveLimit ? (
-                  <>. O&apos;qituvchi buni ko&apos;radi; limitga ({leaveLimit} marta) yetsangiz test avtomatik yakunlanadi.</>
-                ) : (
-                  <>
-                    : <strong>{tabSwitches} marta</strong>. O&apos;qituvchi buni ko&apos;radi.
-                  </>
-                )}
+                {leaveLimit
+                  ? t('exam.session.recordedLimit', { what: t(fsEnforced ? 'exam.session.whatFs' : 'exam.session.what'), limit: leaveLimit })
+                  : tx('exam.session.recordedCount', {
+                      what: t(fsEnforced ? 'exam.session.whatFs' : 'exam.session.what'),
+                      count: <strong>{t('exam.leave.times', { count: tabSwitches })}</strong>,
+                    })}
               </div>
             </div>
           ) : (
@@ -598,17 +599,17 @@ export default function ExamSession({ testId, session, onReclaim }) {
               <div className="exam-banner exam-banner--info">
                 <FiInfo className="exam-banner__icon" aria-hidden="true" />
                 <div className="exam-banner__text">
-                  Diqqat: test davomida boshqa oynaga yoki ilovaga o&apos;tish{fsEnforced ? " hamda to'liq ekrandan chiqish" : ''} qayd etiladi.
+                  {fsEnforced ? t('exam.session.infoNoticeFs') : t('exam.session.infoNotice')}
                 </div>
-                <Button variant="ghost" size="sm" icon={<FiX aria-hidden="true" />} onClick={() => setInfoDismissed(true)} aria-label="Ogohlantirishni yopish" />
+                <Button variant="ghost" size="sm" icon={<FiX aria-hidden="true" />} onClick={() => setInfoDismissed(true)} aria-label={t('exam.session.closeWarning')} />
               </div>
             )
           )}
 
           <div className="take__sound">
             <Switch
-              label="Vaqt ogohlantirishi (ovoz)"
-              hint={soundOn ? 'Qolgan 5 daqiqa va 1 daqiqada qisqa signal chiqadi (ekranda matnli ogohlantirish ham bor).' : "Qolgan 5 va 1 daqiqada qisqa signal. Ekranda matnli ogohlantirish doim ko'rsatiladi."}
+              label={t('exam.session.soundLabel')}
+              hint={soundOn ? t('exam.session.soundHintOn') : t('exam.session.soundHintOff')}
               checked={soundOn}
               onChange={toggleSound}
             />
@@ -633,8 +634,8 @@ export default function ExamSession({ testId, session, onReclaim }) {
         </main>
 
         {!isMobile && (
-          <aside className="take__aside" aria-label="Savol navigatori">
-            <h2 className="take__aside-title">Savollar</h2>
+          <aside className="take__aside" aria-label={t('exam.session.navigator')}>
+            <h2 className="take__aside-title">{t('exam.session.questions')}</h2>
             {summary}
             <QuestionNavigator {...navigatorProps} />
             <NavigatorLegend />
@@ -645,7 +646,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
       {isMobile && (
         <div className="take__dock">
           {sheetOpen && (
-            <section id="qnav-sheet" className="take__sheet" aria-label="Savol navigatori">
+            <section id="qnav-sheet" className="take__sheet" aria-label={t('exam.session.navigator')}>
               {summary}
               <QuestionNavigator {...navigatorProps} />
               <NavigatorLegend />
@@ -657,34 +658,34 @@ export default function ExamSession({ testId, session, onReclaim }) {
 
       <ConfirmModal
         open={confirmOpen && phase === 'active'}
-        title="Testni yakunlash"
+        title={t('exam.session.confirmTitle')}
         mobileFull
-        confirmLabel="Ha, yakunlash"
-        cancelLabel="Testga qaytish"
+        confirmLabel={t('exam.session.confirmYes')}
+        cancelLabel={t('exam.session.confirmBack')}
         onConfirm={confirmFinish}
         onCancel={() => setConfirmOpen(false)}
         getErrorMessage={errorWithHint}
       >
-        <p>{unanswered > 0 ? `${unanswered} ta savolga javob berilmagan.` : 'Barcha savollarga javob berilgan.'}</p>
-        {flaggedCount > 0 && <p>{flaggedCount} ta savol &quot;keyinroq ko&apos;raman&quot; deb belgilangan.</p>}
-        <p>Yakunlagandan keyin javoblarni o&apos;zgartirib bo&apos;lmaydi.</p>
+        <p>{unanswered > 0 ? t('exam.session.confirmUnanswered', { count: unanswered }) : t('exam.session.confirmAllAnswered')}</p>
+        {flaggedCount > 0 && <p>{t('exam.session.confirmFlagged', { count: flaggedCount })}</p>}
+        <p>{t('exam.session.confirmFinal')}</p>
       </ConfirmModal>
 
       <ConfirmModal
         open={Boolean(guard.pending) && phase === 'active'}
         danger
-        title="Testdan chiqmoqchimisiz?"
+        title={t('exam.session.leaveTitle')}
         mobileFull
-        confirmLabel="Chiqish"
-        cancelLabel="Testda qolish"
+        confirmLabel={t('exam.session.leaveConfirm')}
+        cancelLabel={t('exam.session.leaveStay')}
         onConfirm={async () => {
           leavingRef.current = true; // chiqishdagi to'liq ekrandan chiqish hisoblanmasin
           guard.confirmLeave();
         }}
         onCancel={guard.stay}
       >
-        <p>Test davom etmoqda. Chiqsangiz ham vaqt ketaveradi va tugagach javoblaringiz avtomatik topshiriladi.</p>
-        <p>Qaytib kelsangiz, testni davom ettirishingiz mumkin.</p>
+        <p>{t('exam.session.leaveText1')}</p>
+        <p>{t('exam.session.leaveText2')}</p>
       </ConfirmModal>
 
       {leaveWarning && !autoEnded && !takenOver && !finished && (
@@ -716,6 +717,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
 }
 
 function TakenOverOverlay({ message, onReclaim, onHome }) {
+  const { t } = useI18n();
   const ref = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -745,12 +747,9 @@ function TakenOverOverlay({ message, onReclaim, onHome }) {
         <span className="take__lock-icon" aria-hidden="true">
           <FiMonitor />
         </span>
-        <h2 id="takeover-title">Test boshqa qurilmada davom etmoqda</h2>
+        <h2 id="takeover-title">{t('exam.session.takenOverTitle')}</h2>
         <p id="takeover-desc">{message}</p>
-        <p>
-          Bu qurilmada javoblar saqlanmaydi va test topshirilmaydi. Shu yerda davom etsangiz, boshqa qurilma bloklanadi; javoblaringiz serverdan tiklanadi,
-          vaqt server soati bo&apos;yicha davom etadi.
-        </p>
+        <p>{t('exam.session.takenOverText')}</p>
         {error && (
           <p className="take__lock-error" role="alert">
             {error}
@@ -758,10 +757,10 @@ function TakenOverOverlay({ message, onReclaim, onHome }) {
         )}
         <div className="take__lock-actions">
           <Button variant="primary" onClick={reclaim} loading={busy} icon={<FiRefreshCw aria-hidden="true" />}>
-            Shu qurilmada davom etish
+            {t('exam.session.reclaim')}
           </Button>
           <Button variant="secondary" onClick={onHome} disabled={busy}>
-            Bosh sahifaga
+            {t('exam.session.toHome')}
           </Button>
         </div>
       </div>
@@ -770,6 +769,7 @@ function TakenOverOverlay({ message, onReclaim, onHome }) {
 }
 
 function ExpiredOverlay({ error, onRetry, unsaved }) {
+  const { t } = useI18n();
   const ref = useRef(null);
   useEffect(() => {
     ref.current?.focus();
@@ -784,20 +784,20 @@ function ExpiredOverlay({ error, onRetry, unsaved }) {
   return (
     <div className="take__lock" role="alertdialog" aria-modal="true" aria-labelledby="expired-title" aria-describedby="expired-desc" tabIndex={-1} ref={ref}>
       <div className="take__lock-card">
-        <h2 id="expired-title">Vaqt tugadi</h2>
+        <h2 id="expired-title">{t('exam.session.expiredTitle')}</h2>
         <p id="expired-desc">
-          Javoblaringiz topshirilmoqda…
-          {unsaved > 0 ? ' Saqlanmagan javoblar topshirish bilan birga yuboriladi.' : ''}
+          {t('exam.session.expiredDesc')}
+          {unsaved > 0 ? ` ${t('exam.session.expiredUnsaved')}` : ''}
         </p>
-        {!error && <Spinner size={32} label="Topshirilmoqda…" />}
+        {!error && <Spinner size={32} label={t('exam.session.submitting')} />}
         {error && (
           <>
             <p className="take__lock-error" role="alert">
               {error}
             </p>
-            <p>Javoblaringiz yo&apos;qolmaydi: aloqa tiklanishi bilan avtomatik qayta uriniladi.</p>
+            <p>{t('exam.session.expiredSafe')}</p>
             <Button variant="primary" onClick={onRetry} icon={<FiRefreshCw aria-hidden="true" />}>
-              Hozir qayta urinish
+              {t('exam.session.retryNow')}
             </Button>
           </>
         )}

@@ -30,7 +30,8 @@ describe("Profil: 'Ko'rinish' kartasi — rang sxemasi tanlagichi", () => {
   it("ikkita radiogroup: 'Rejim' (3) va 'Rang sxemasi' (3, matn nomlari bilan); standart = Ko'k-oltin", async () => {
     const card = await openCard();
     const groups = within(card).getAllByRole('radiogroup');
-    expect(groups).toHaveLength(2);
+    expect(groups).toHaveLength(3); // Bosqich 16a: + 'Til' (interfeys tili)
+    expect(within(card).getByRole('radiogroup', { name: 'Til' })).toBeInTheDocument();
     expect(within(card).getByRole('radiogroup', { name: 'Rejim' })).toBeInTheDocument();
     const schemes = within(card).getByRole('radiogroup', { name: 'Rang sxemasi' });
     const radios = within(schemes).getAllByRole('radio');

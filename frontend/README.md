@@ -561,3 +561,37 @@ Har katakda eng yomon juftlik (maqsad: matn >= 4.5, UI/grafik/fokus >= 3). Karta
 Yangi/yangilangan testlar: `styles/tokens.test.js` (6 kombinatsiya x majburiy tokenlar, `rose` avvalgidek, blue/emerald da pushti qoldiq yo'q, kontrast hisobi), `context/ThemeContext.test.jsx` (sxema saqlash, noma'lum qiymat, storage xatosi, boshqa tab sinxroni, rejimdan mustaqillik), `utils/theme.test.js` (`theme-init.js`: data-scheme erta, theme-color, migratsiya), `pages/Profile.appearance.test.jsx` (radiogroup, klaviatura, saqlash, axe), `components/common/Floral.test.jsx` (gul faqat `rose`), `utils/toastConfig.test.js`.
 
 Brauzer (Claude Browser pane, Vite dev, haqiqiy backend, 375 va 1024px): axe (rang bo'yicha tekshiruvsiz qoidalar) + qo'lda kontrast skaneri (gradient chekkalari bilan; axe `backdrop`/gradient fonda noto'g'ri `#fff` hisoblagani uchun) — landing, about, guide, verify (guide/verify faqat 375px), login, register, student dashboard/testlar/natijalar/profil, teacher dashboard/testlar/natijalar, admin dashboard/foydalanuvchilar/fanlar, 3 sxema x 2 rejim: 0 buzilish.
+
+## Bosqich 16a: ko'p tillilik (i18n) — uz (manba), ru, en
+
+Tashqi kutubxonasiz yengil yechim (`src/i18n/`). Bu qism: infratuzilma + umumiy / kirish / ommaviy / o'quvchi sahifalari. O'qituvchi/admin (16b) keyin.
+
+### Arxitektura
+- `src/i18n/core.js` — modul darajasidagi holat (singleton): til aniqlash, lug'at yuklash, `translate(key, params)`, `setLanguage`, `lazyLabels`. Sabab: tarjima `utils/*` (extractApiError, formatDate, toast) ichida ham kerak, faqat React'da emas.
+- `I18nProvider` (`useSyncExternalStore`) + `useT()` / `useI18n()` (`{ lang, t, tx, setLanguage }`). Provider'siz ham ishlaydi (joriy global til). Til o'zgarsa `useT()` chaqirgan komponentlar qayta renderlanadi — **tarjima qilinadigan har bir komponent `useT()` chaqirishi shart**.
+- Lug'at: `src/i18n/locales/<uz|ru|en>/<namespace>.js` (ichma-ich obyekt -> yassi kalit `namespace.yo'l.nom`). Namespace'lar: `common, layout, auth, public, student, exam, results, profile, grades, notifications, errors, format`. Har til paketi bitta dinamik chunk (`index.js`); `main.jsx` render'dan oldin `initI18n()` ni kutadi. Fallback: tanlangan til -> uz -> kalit nomi (dev'da `console.warn` bir marta).
+- Til aniqlash: `localStorage.bm_lang` (xatoga chidamli) -> `navigator.languages` (uz*/ru*/en*) -> `uz`. `<html lang>` yangilanadi, boshqa tab bilan `storage` hodisasi orqali sinxron. `api/client.js` har so'rovga `Accept-Language: <til>` qo'shadi (backend hozircha e'tiborsiz).
+- `LanguageSwitcher` (`components/layout`): `variant="menu"` (Navbar, ommaviy sarlavha, AuthLayout: globus + "UZ", ochilganda radiogroup) va `variant="radios"` (Profil "Ko'rinish" kartasi). Har tilning o'z nomi: O'zbekcha / Русский / English.
+- Formatlash: `utils/formatDate.js` (`formatDate`, `formatDateTime`, `formatNumber`; Intl, mahalliy vaqt zonasi; uz/ru `DD.MM.YYYY`, en `DD/MM/YYYY`), `formatRelative.js` (kalit + ko'plik), `utils/format.js` — yagona kirish. `formatPoints` o'nlik ajratgichi har tilda NUQTA; birlik `pointsLabel/scoreLabel` (ball / балл-балла-баллов / point(s)).
+
+### Kalit nomlash va ko'plik
+- `namespace.bo'lim.nom`, camelCase (`student.tests.filters.allGrades`). Eski doimiy yorliq obyektlari (`STATUS_LABELS`, `ROLE_LABELS`, `NAV_ITEMS[..].label`, `CODE_HINTS`) `lazyLabels` / getter bilan joriy tilda o'qiladi — chaqiruv joylari o'zgarmaydi.
+- Interpolatsiya: `t('x', { n: 5 })`, matnda `{n}`. Element qo'yish (havola/qalin): `tx('x', { link: <Link/> })`, matnda `{link}`.
+- Ko'plik: `kalit_one`, `kalit_few`, `kalit_many`, `kalit_other` + `t('kalit', { count })` (Intl.PluralRules). uz/en — `one/other`, ru — `one/few/many/other`. `count` bo'lmasa oddiy kalit.
+
+### Yangi matn qo'shish tartibi
+1. Komponentda `const t = useT()`, matn o'rniga `t('ns.kalit')`.
+2. Kalitni **uchala** tilga (`locales/uz|ru|en/<ns>.js`) bir xil nom va `{placeholder}`lar bilan qo'shing (uz = manba).
+3. `npx vitest run src/i18n` — parite testi (kalitlar, placeholder, ko'plik shakllari, bo'sh satr), qattiq matn skaneri va sahifa testlari yiqilsa, tarjima to'liq emas.
+4. Yangi backend xato kodi: `utils/extractApiError.js` `CODE_HINT_CODES` ga va uchala tilning `errors.hint` ga.
+
+### Yangi til qo'shish
+`locales/<kod>/` ni nusxalab tarjima qiling, `core.js` dagi `LANGS`, `LANG_NAMES`, `INTL_LOCALES`, `PLURAL_FORMS`, `loaders` ga qo'shing, `formatDate.js` `DATE_SEPARATOR` ga ajratgich qo'shing. Parite testi yangi tilni ham tekshiradi (`LANGS` bo'yicha).
+
+### Ma'lum cheklovlar
+- **Backend xabarlari hozircha faqat o'zbekcha:** `detail`/maydon xatolari, bildirishnoma `title/body` backenddan keladi. `extractApiError` avval xato KODI bo'yicha tarjimalangan maslahatni (`errors.hint.<kod>`) ko'rsatadi; backend matni o'zbekcha qoladi.
+- Test, fan, savol nomlari — ma'lumot (o'zbekcha), tarjima qilinmaydi. "Olimpiada" belgisi `title.startsWith('Olimpiada')` mantig'i saqlangan.
+- ru va en tarjimalarni ona tilida so'zlashuvchi tekshirishi kerak (mashina-sifatli birinchi variant).
+- Brend nomi tarjima qilinmaydi; `index.html`/manifest statik (`lang="uz"`, runtime'da yangilanadi).
+- 16b hali o'tkazilmagan (o'zbekcha qoladi): `pages/teacher/**`, `pages/admin/**`, `components/classes/*` (MyClasses/ClassTestBadge dan tashqari), `components/users/*`, `pages/teacher` ichidagi modallar, `ResultsTab`, `utils/{userErrors,questionForm,testForm,bulkStudents,onboarding,deviceSignal}.js`, `components/results/DeviceSwitches.jsx`, `components/charts/{BarChartCard,DonutChart}` matnlari.
+- Qattiq matn skaneri (`i18n/hardcoded.test.js`) oddiy regex: apostrofsiz o'zbekcha so'zlarni (ro'yxatdan tashqari) topolmaydi.

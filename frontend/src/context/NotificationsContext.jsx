@@ -6,6 +6,7 @@ import { getUnreadCount, listNotifications } from '../api/notifications';
 import useAuth from '../hooks/useAuth';
 import { PANEL_LIMIT, PROFILE_KINDS, isExamPath } from '../utils/notifications';
 import { ROLE_HOME, ROLE_LABELS, roleHome } from '../utils/roles';
+import { translate } from '../i18n/core';
 import { EVENT_MIN_GAP_MS, NotificationsContext, POLL_INTERVAL_MS, backoffDelay } from './notifications-context';
 
 /**
@@ -85,7 +86,7 @@ export function NotificationsProvider({ children }) {
       const prev = prevCount.current;
       prevCount.current = next;
       if (prev !== null && next > prev) {
-        toast('Yangi bildirishnoma', { id: 'new-notification', icon: <FiBell aria-hidden="true" />, duration: 4000 });
+        toast(translate('notifications.toast.new'), { id: 'new-notification', icon: <FiBell aria-hidden="true" />, duration: 4000 });
         setVersion((v) => v + 1);
         profileCheck();
       }
@@ -205,9 +206,9 @@ export function NotificationsProvider({ children }) {
     const label = ROLE_LABELS[user.role] || user.role;
     if (underOld && !isExamPath(here)) {
       go(roleHome(user.role), { replace: true });
-      toast.success(`Rolingiz yangilandi: endi siz ${label}siz. Bosh sahifaga o'tdingiz.`, { id: 'role-changed', duration: 6000 });
+      toast.success(translate('notifications.toast.roleChangedHome', { label }), { id: 'role-changed', duration: 6000 });
     } else {
-      toast.success(`Rolingiz yangilandi: ${label}.`, { id: 'role-changed', duration: 6000 });
+      toast.success(translate('notifications.toast.roleChanged', { label }), { id: 'role-changed', duration: 6000 });
     }
   }, [user]);
 

@@ -1,10 +1,13 @@
+import { lazyLabels, translate } from '../i18n/core';
+
 // Til darajasi (A1..C1) yordamchilari (Bosqich 13b). Backend: Test.language ''|'en'|'ru', Test.language_level ''|daraja,
 // (User.english_level/russian_level backendda qoladi, lekin o'quvchi UI'da tanlamaydi — qaror.) Ro'yxat doimiy (backend `LANGUAGE_LEVELS` tartibida) — GET endpoint yo'q.
 
 export const LANGUAGE_LEVELS = Object.freeze(['A1', 'A1+', 'A2', 'A2+', 'B1', 'B1+', 'B2', 'B2+', 'C1']);
 
 export const LANGUAGES = Object.freeze(['en', 'ru']);
-export const LANGUAGE_LABELS = Object.freeze({ en: 'Ingliz tili', ru: 'Rus tili' });
+// Til nomlari tarjima kalitlaridan (grades.language.en/ru): uz 'Ingliz tili', ru 'Английский язык', en 'English'.
+export const LANGUAGE_LABELS = lazyLabels('grades.language', ['en', 'ru']);
 
 /** 'en' -> "Ingliz tili"; noma'lum/bo'sh -> "". */
 export const languageName = (language) => LANGUAGE_LABELS[language] || '';
@@ -15,13 +18,13 @@ export function parseLanguageLevel(value) {
 }
 
 /** Select uchun: [{value:'', label:emptyLabel}, {value:'A1', label:'A1'}, ...] */
-export function languageLevelOptions(emptyLabel = 'Tanlanmagan') {
+export function languageLevelOptions(emptyLabel = translate('grades.language.levelNone')) {
   const list = LANGUAGE_LEVELS.map((l) => ({ value: l, label: l }));
   return emptyLabel ? [{ value: '', label: emptyLabel }, ...list] : list;
 }
 
 /** Til select'i: Yo'q / Ingliz tili / Rus tili. */
-export function languageOptions(emptyLabel = "Yo'q") {
+export function languageOptions(emptyLabel = translate('grades.language.none')) {
   return [{ value: '', label: emptyLabel }, ...LANGUAGES.map((l) => ({ value: l, label: LANGUAGE_LABELS[l] }))];
 }
 

@@ -1,6 +1,7 @@
 import { FiWifi, FiWifiOff } from 'react-icons/fi';
 import useOnlineStatus from '../../hooks/useOnlineStatus';
 import './OfflineBanner.css';
+import { useT } from '../../i18n';
 
 /**
  * Global oflayn banner (AppLayout va auth sahifalari). `navigator.onLine` faqat TEZKOR signal: u "online" desa ham
@@ -11,19 +12,20 @@ import './OfflineBanner.css';
  * jonli hudud matn paydo bo'lishidan OLDIN mavjud bo'lishi kerak.
  */
 export default function OfflineBanner() {
+  const t = useT();
   const { online, restored } = useOnlineStatus();
   return (
     <div className="net-slot" role="status" aria-live="polite" aria-atomic="true">
       {!online && (
         <div className="net-banner net-banner--offline">
           <FiWifiOff aria-hidden="true" />
-          <span>Internet aloqasi yo&apos;q — o&apos;zgarishlar saqlanmasligi mumkin</span>
+          <span>{t('common.offline.offline')}</span>
         </div>
       )}
       {online && restored && (
         <div className="net-banner net-banner--restored">
           <FiWifi aria-hidden="true" />
-          <span>Aloqa tiklandi</span>
+          <span>{t('common.offline.restored')}</span>
         </div>
       )}
     </div>
