@@ -467,6 +467,13 @@ def answers_revealed(test, completed_attempts_count):
     return bool(test.max_attempts) and completed_attempts_count >= test.max_attempts
 
 
+def certificate_available(attempt):
+    # lokal import: certificate.py export/models'ni import qiladi (services bilan sikl bo'lmasin)
+    from . import certificate
+
+    return certificate.certificate_available(attempt)
+
+
 def build_attempt_result(attempt, level, request=None, staff=False):
     """
     level: score_only | correct_answers | detailed (teacher belgilagan daraja).
@@ -508,6 +515,7 @@ def build_attempt_result(attempt, level, request=None, staff=False):
         'show_results': level,
         'configured_show_results': configured,
         'answers_locked': locked,
+        'certificate_available': certificate_available(attempt),  # tugallangan va ball ko'rinadigan
         'submit_reason': attempt.submit_reason,  # '' | manual | timeout | leave_limit | test_closed (o'quvchiga ham)
     }
     if locked:

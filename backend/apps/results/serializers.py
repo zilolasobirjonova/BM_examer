@@ -40,6 +40,7 @@ class StudentAttemptListSerializer(serializers.ModelSerializer):
         if level == 'score_only' or locked:
             data.pop('correct_answers', None)
         data['answers_locked'] = locked
+        data['certificate_available'] = services.certificate_available(instance)
         if locked:
             data['reveal_condition'] = services.REVEAL_CONDITION
         return data

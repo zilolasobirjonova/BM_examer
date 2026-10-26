@@ -77,6 +77,36 @@ Zaxiralar xostda `deploy/backups/`. Ularni boshqa serverga ko'chiring (`rsync`, 
 Tiklash: `docker compose exec -T db pg_restore --clean --if-exists --no-owner -U $POSTGRES_USER -d $POSTGRES_DB < backups/db-....pgdump`.
 `cleanup_media` ni avval `--dry-run` bilan ko'ring, ishonch hosil qilgach `--dry-run` siz ishga tushiring.
 
+### Avtomatik zaxira (Windows)
+
+`deploy/windows/` (PowerShell 5.1+, administrator shart emas; skriptlar loyiha ildizidan `backend\venv` ni o'zi topadi):
+
+```powershell
+cd deploy\windows
+# 1) bir martalik qo'lda sinash (zaxira + log; -CopyTo ixtiyoriy: flesh/OneDrive papkasi)
+.\backup_task.ps1 -CopyTo "E:\BM_zaxira" -Keep 14
+# 2) tiklab tekshirish (haqiqiy bazaga tegmaydi)
+.\restore_check.ps1
+# 3) Task Scheduler: har kuni 03:00 (kompyuter o'chiq bo'lsa yoqilgach ishga tushadi)
+.\install_backup_task.ps1 -WhatIf          # avval ko'ring
+.\install_backup_task.ps1 -CopyTo "E:\BM_zaxira" -Keep 30
+Start-ScheduledTask -TaskName BM_Examer_Backup   # darrov sinash
+.\install_backup_task.ps1 -Remove          # olib tashlash
+```
+
+Log: `backend\backups\backup.log` (1 MB dan oshsa qirqiladi). Vazifa "faqat foydalanuvchi tizimga kirgan bo'lsa" ishlaydi
+(administrator huquqisiz o'rnatish uchun); kompyuter butunlay o'chiq bo'lsa o'sha kuni zaxira olinmaydi. Media papkasi
+(`backend\media`) alohida nusxalanadi. Zaxira bir xil kompyuter diskida qolmasin: `-CopyTo` bilan tashqi joyga yozing.
+Chiqish kodlari: 0 OK, 1 zaxira xatosi, 2 nusxalash xatosi.
+
+Linux cron (Docker'siz oddiy server, venv bilan):
+
+```bash
+30 3 * * *  cd /srv/bm/backend && ./venv/bin/python manage.py backup_db --output-dir /var/backups/bm --keep 14 >> /var/log/bm_backup.log 2>&1
+```
+
+Sertifikat QR-kodi uchun `.env` da `SITE_URL=https://<domen>` ni albatta bering (default `http://localhost:5173`).
+
 ## 7. Yangilash va rollback
 
 ```bash

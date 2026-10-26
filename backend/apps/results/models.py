@@ -32,6 +32,8 @@ class TestAttempt(models.Model):
     device_switches = models.PositiveIntegerField(default=0)
     # Yakunlanish sababi: '' (eski urinishlar / hali ochiq) | manual | timeout | leave_limit | test_closed
     submit_reason = models.CharField(max_length=12, choices=SubmitReason.choices, blank=True, default='')
+    # Sertifikat tekshiruv kodi (10 belgi, chalkash belgilarsiz): birinchi so'ralganda hosil bo'ladi
+    certificate_code = models.CharField(max_length=12, unique=True, null=True, blank=True)
 
     class Meta:
         ordering = ['-started_at']

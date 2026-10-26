@@ -17,8 +17,9 @@ from django.db.models import (
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.exceptions import ApiError
@@ -28,7 +29,7 @@ from apps.classes.models import ClassMembership, SchoolClass
 from apps.tests_app.models import Question, Test
 from apps.tests_app.views import IgnoreFormatNegotiation, owned_tests
 
-from . import services
+from . import certificate, services
 from .export import build_results_pdf, build_results_xlsx
 from .models import Answer, AnswerChoice, SubmitReason, TestAttempt
 from .serializers import StudentAttemptListSerializer, TestResultSerializer, duration_seconds
@@ -476,3 +477,64 @@ class LeaderboardView(APIView):
         resp = paginator.get_paginated_response(page)
         resp.data['test'] = {'id': test.id, 'title': test.title, 'test_code': test.test_code}
         return resp
+
+
+# --------------------------------------------------------------------------- sertifikat
+
+class CertificateView(APIView):
+    """GET /api/results/attempt/{id}/certificate/ -> PDF. Student — o'ziniki; teacher — o'z testiniki; admin — hammasi.
+    Begona urinish: 404. Tugallanmagan: 409 attempt_not_finished. Ball o'quvchidan yashirin bo'lsa: 403."""
+
+    permission_classes = [IsAuthenticated]
+    content_negotiation_class = IgnoreFormatNegotiation
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'certificate'
+
+    def get(self, request, pk):
+        user = request.user
+        qs = TestAttempt.objects.select_related('test', 'test__subject', 'student')
+        staff = is_admin(user) or is_teacher(user)
+        if is_teacher(user) and not is_admin(user):
+            qs = qs.filter(test__created_by=user)
+        elif not staff:
+            qs = qs.filter(student=user)
+        attempt = get_object_or_404(qs, pk=pk)
+        if not attempt.is_completed and not services.within_grace(attempt):
+            # vaqti o'tgan ochiq urinish: avval yopamiz (AttemptDetailView bilan bir xil)
+            services.finalize_attempt(
+                attempt.pk, finished_at=services.attempt_deadline(attempt), reason=SubmitReason.TIMEOUT
+            )
+            attempt = get_object_or_404(qs, pk=pk)
+        if not attempt.is_completed:
+            raise ApiError('Urinish hali tugallanmagan.', 'attempt_not_finished', status=409)
+        if not staff and not certificate.score_visible_to_student(attempt):
+            raise ApiError('Natijalar hali ochilmagan.', 'certificate_unavailable', status=403)
+        certificate.ensure_certificate_code(attempt)
+        resp = HttpResponse(certificate.build_certificate_pdf(attempt), content_type='application/pdf')
+        resp['Content-Disposition'] = f'attachment; filename="sertifikat-{attempt.certificate_code}.pdf"'
+        resp['Cache-Control'] = 'private'
+        return resp
+
+
+class CertificateVerifyView(APIView):
+    """GET /api/certificates/verify/<kod>/ — ommaviy (autentifikatsiyasiz) tekshiruv. Faqat ism, test va ball."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'certificate_verify'
+
+    def get(self, request, code):
+        normalized = certificate.normalize_code(code)
+        attempt = None
+        if normalized:
+            attempt = (
+                TestAttempt.objects.select_related('test', 'test__subject', 'student')
+                .filter(certificate_code=normalized, is_completed=True).first()
+            )
+        if attempt is None:
+            return Response(
+                {'valid': False, 'detail': 'Bunday sertifikat topilmadi.', 'code': 'certificate_not_found'},
+                status=404,
+            )
+        return Response(certificate.public_payload(attempt))

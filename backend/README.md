@@ -616,3 +616,40 @@ Ma'lumot (faqat Python): `apps/tests_app/olympiad_data/{math,english,russian}.py
 cd backend
 .\venv\Scripts\python.exe manage.py seed_olympiad_tests --teacher oqituvchi --only math
 ```
+
+## Bosqich 14a: sertifikat (PDF), ommaviy tekshiruv, avtomatik zaxira
+
+### Sertifikat: `GET /api/results/attempt/{id}/certificate/`
+- Javob: `application/pdf`, `Content-Disposition: attachment; filename="sertifikat-<kod>.pdf"`. A4 landscape, o'zbek (lotin), yumshoq pushti gulli uslub (hammasi reportlab bilan chizilgan, tashqi rasm yo'q).
+- Ruxsat: urinish egasi (student), uning testining o'qituvchisi, admin. Begona student/o'qituvchi: 404; anonim: 401.
+- Tugallanmagan urinish: 409 `attempt_not_finished` (vaqti o'tgan ochiq urinish avval yopiladi, `AttemptDetailView` kabi).
+- Throttle: scope `certificate`, 30/min (env `DJANGO_THROTTLE_CERTIFICATE`), foydalanuvchi bo'yicha.
+- Tekshiruv kodi `TestAttempt.certificate_code`: 10 belgi, katta lotin harf + raqam, `0 O 1 I L` yo'q, `secrets` bilan; birinchi so'rovda hosil bo'ladi va o'zgarmaydi (unique, null=True; parallel so'rovda ham bitta kod). Django admin'da read-only.
+- Ball ko'rinishi: o'quvchi o'z ballini HAR DOIM ko'radi (`score_only` ham ballni beradi, `answers_locked` faqat to'g'ri javoblarni yashiradi). Qoida bitta funksiyada: `certificate.score_visible_to_student()`. Kelajakda ball yashirin bo'lsa: PDF 403 `certificate_unavailable` ("Natijalar hali ochilmagan."), `certificate_available=false`, tekshiruv ballsiz. O'qituvchi/admin uchun bu cheklov yo'q.
+- `certificate_available` (bool: tugallangan va ball ko'rinadigan) `GET /results/my/`, `GET /results/attempt/{id}/` va submit javobida.
+
+### Daraja qoidalari (foiz, Decimal aniqligi)
+| Foiz | Matn | Sarlavha |
+|---|---|---|
+| >= 90 | I daraja diplomi | DIPLOM |
+| >= 75 | II daraja diplomi | DIPLOM |
+| >= 60 | III daraja diplomi | DIPLOM |
+| < 60 | Ishtirokchi sertifikati | SERTIFIKAT |
+
+Foiz sifatida urinishda saqlangan `percentage` (2 belgigacha ROUND_HALF_UP) olinadi: 89.99 -> II, 90.00 -> I. PDF'da ko'rinadigan foiz bilan daraja doim mos.
+
+### Ommaviy tekshiruv: `GET /api/certificates/verify/<kod>/`
+- Autentifikatsiyasiz (AllowAny; noto'g'ri token bo'lsa ham ishlaydi), throttle `certificate_verify` 60/min IP bo'yicha (env `DJANGO_THROTTLE_CERTIFICATE_VERIFY`).
+- Kod katta-kichik harfni farqlamaydi, bo'shliq/chiziqni qabul qiladi (`abcde-fghjk`).
+- 200: `{"valid": true, "student_name", "test_title", "subject", "score", "max_score", "percentage", "degree", "issued_at"}` (ballar raqam). Maxfiylik: login/email/sinf/id CHIQARILMAYDI.
+- Topilmasa yoki urinish tugallanmagan bo'lsa: 404 `{"valid": false, "detail": "Bunday sertifikat topilmadi.", "code": "certificate_not_found"}`.
+- Ball yashirin bo'lsa (hozir bunday holat yo'q): 200, `valid: true`, `score/max_score/percentage/degree = null` (404 emas: sertifikat haqiqiy, faqat ball oshkor qilinmaydi).
+
+### SITE_URL va sayt nomi
+`SITE_URL` (default `http://localhost:5173`, oxirida slashsiz) — FRONTEND ommaviy manzili; QR-kod `<SITE_URL>/verify/<kod>` ga olib boradi. `SITE_NAME` (default `BM Examer`) — PDF pastidagi nom. Prodda `SITE_URL=https://exam.example.com` bering (aks holda QR localhost'ga yo'naltiradi).
+
+### Shrift yechimi
+`results/export.py` shrifti OS shriftlariga bog'liq (Windows'da Arial, Linux'da DejaVu o'rnatilgan bo'lsa) — Docker `python:slim` da shrift yo'q, shuning uchun sertifikat uchun **DejaVu Sans (Regular + Bold) loyihaga qo'shilgan**: `backend/assets/fonts/` (`LICENSE_DEJAVU` bilan; Bitstream Vera/DejaVu litsenziyasi erkin tarqatishga ruxsat beradi; matplotlib 3.11.2 g'ildiragidan olingan). Lotin (oʻ gʻ), kirill (Ғ Қ Ў Ҳ) qo'llaydi. Shrift yuklanmasa `export.py` shrifti ishlatiladi (ogohlantirish bilan); shriftda yo'q belgi `?` ga almashtiriladi (kvadrat chiqmaydi). Uzun ism/test nomi: avval shrift kichraytiriladi, keyin 2 qatorga o'raladi, oxirida `…` bilan qisqartiriladi.
+
+### Avtomatik zaxira (Windows)
+`deploy/windows/`: `backup_task.ps1` (`backup_db` + log + `-CopyTo` tashqi papka + `-Keep`), `install_backup_task.ps1` (Task Scheduler, har kuni 03:00; `-WhatIf`, `-Remove`), `restore_check.ps1` (oxirgi zaxirani vaqtinchalik papkada ochib tekshiradi). Batafsil: `deploy/README.md`.

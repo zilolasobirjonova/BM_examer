@@ -233,6 +233,9 @@ REST_FRAMEWORK = {
         'bulk_users': os.environ.get('DJANGO_THROTTLE_BULK_USERS', '10/min'),
         # Test/savol nusxalash (DB yozuvi ko'p): foydalanuvchi bo'yicha
         'duplicate': os.environ.get('DJANGO_THROTTLE_DUPLICATE', '30/min'),
+        # Sertifikat PDF (foydalanuvchi bo'yicha) va ommaviy tekshiruv (IP bo'yicha; kodni terib topishga qarshi)
+        'certificate': os.environ.get('DJANGO_THROTTLE_CERTIFICATE', '30/min'),
+        'certificate_verify': os.environ.get('DJANGO_THROTTLE_CERTIFICATE_VERIFY', '60/min'),
     },
 }
 
@@ -255,6 +258,11 @@ def _resolve_leave_limit(raw):
 
 
 EXAM_LEAVE_LIMIT = _resolve_leave_limit(os.environ.get('EXAM_LEAVE_LIMIT', '2'))
+
+# Sertifikat: QR-kod shu manzilga yo'naltiradi (<SITE_URL>/verify/<kod>) va PDF pastida sayt nomi chiqadi.
+# SITE_URL — FRONTEND ning ommaviy manzili (prodda https://exam.example.com), oxirida slashsiz.
+SITE_URL = os.environ.get('SITE_URL', 'http://localhost:5173').strip().rstrip('/')
+SITE_NAME = os.environ.get('SITE_NAME', 'BM Examer').strip() or 'BM Examer'
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),

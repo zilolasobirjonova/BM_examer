@@ -19,7 +19,7 @@ from .testing import PASSWORD, User, client_for, make_user
 
 NEW_PASSWORD = 'N3w!strong-pass-77'
 # Autentifikatsiyasiz view'lar (authentication_classes=[]): majburlash ularga tegishli emas
-UNAUTH_VIEWS = {'auth-register', 'auth-login', 'auth-logout', 'auth-refresh'}
+UNAUTH_VIEWS = {'auth-register', 'auth-login', 'auth-logout', 'auth-refresh', 'certificate-verify'}
 ALLOWED = {('auth-change-password', 'POST'), ('auth-profile', 'GET'), ('auth-logout', 'POST')}
 
 

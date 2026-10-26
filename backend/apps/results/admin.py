@@ -14,6 +14,7 @@ class TestAttemptAdmin(admin.ModelAdmin):
         'student', 'test', 'attempt_number', 'percentage', 'is_completed', 'submit_reason', 'tab_switches',
         'device_switches',
     )
+    search_fields = ('certificate_code', 'student__username', 'test__title')
     list_filter = ('is_completed', 'submit_reason', 'test')
-    readonly_fields = ('device_id', 'device_switches')
+    readonly_fields = ('device_id', 'device_switches', 'certificate_code')
     inlines = [AnswerInline]
