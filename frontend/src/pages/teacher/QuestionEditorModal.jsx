@@ -5,6 +5,7 @@ import { createQuestion, deleteQuestionImage, updateQuestion, uploadQuestionImag
 import { Button, ConfirmModal, FileInput, Input, Modal, RadioGroup, Select, Switch, Textarea } from '../../components/common';
 import MathRenderer from '../../components/common/MathRenderer';
 import { errorWithHint, parseApiError } from '../../utils/extractApiError';
+import { useT } from '../../i18n';
 import { IMAGE_TYPES, validateImageFile } from '../../utils/image';
 import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS } from '../../utils/labels';
 import {
@@ -25,13 +26,6 @@ import {
   validateQuestionForm,
 } from '../../utils/questionForm';
 
-const TYPE_OPTIONS = Object.entries(QUESTION_TYPE_LABELS).map(([value, text]) => ({ value, label: text }));
-const DIFFICULTY_OPTIONS = Object.entries(DIFFICULTY_LABELS).map(([value, text]) => ({ value, label: text }));
-const TYPE_HINTS = {
-  single: "Aynan bitta variant to'g'ri.",
-  multiple: "Bir yoki bir nechta variant to'g'ri bo'lishi mumkin.",
-  true_false: "Ikkita variant (Rost / Yolg'on) — bittasi to'g'ri.",
-};
 const NO_ERRORS = { fields: {}, choices: {}, group: '' };
 const letter = (i) => String.fromCharCode(65 + i);
 
@@ -42,6 +36,9 @@ const letter = (i) => String.fromCharCode(65 + i);
  */
 /** `bankId` berilsa savol bankka, aks holda `testId` testga yaratiladi (tahrirlash ikkalasida bir xil: PATCH /questions/{id}/). */
 export default function QuestionEditorModal({ testId, bankId, question, onClose, onSaved }) {
+  const t = useT();
+  const TYPE_OPTIONS = Object.entries(QUESTION_TYPE_LABELS).map(([value, text]) => ({ value, label: text }));
+  const DIFFICULTY_OPTIONS = Object.entries(DIFFICULTY_LABELS).map(([value, text]) => ({ value, label: text }));
   const isEdit = Boolean(question);
   const uid = useId();
   const [form, setForm] = useState(() => (question ? questionToForm(question) : blankQuestionForm()));
@@ -192,9 +189,9 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
     } catch (err) {
       // Savol saqlandi, rasm — yo'q. Ro'yxat orqada yangilanadi; oyna ochiq qoladi.
       onSaved(saved, { isNew: createdRef.current, partial: true });
-      const what = removeImage && !imageFile ? "Rasm olib tashlanmadi" : 'Rasm yuklanmadi';
+      const what = removeImage && !imageFile ? t('questions.editor.imageNotRemoved') : t('questions.editor.imageNotUploaded');
       const parsed = parseApiError(err);
-      setBanner(`Savol saqlandi, lekin ${what.toLowerCase()}: ${parsed.fieldErrors.image || parsed.message} Rasmni qayta tanlab "Saqlash"ni bosing yoki oynani yoping.`);
+      setBanner(t('questions.editor.imageBanner', { what, error: parsed.fieldErrors.image || parsed.message }));
       setFocusNonce((n) => n + 1);
       setSaving(false);
       return;
@@ -229,22 +226,22 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
       <Modal
         open
         onClose={requestClose}
-        title={isEdit ? 'Savolni tahrirlash' : "Savol qo'shish"}
+        title={isEdit ? t('questions.editor.titleEdit') : t('questions.editor.titleAdd')}
         size="lg"
         closeOnBackdrop={false}
         closeOnEsc={!confirmClose}
         footer={
           <>
             <Button variant="secondary" onClick={requestClose} disabled={saving}>
-              Bekor qilish
+              {t('common.cancel')}
             </Button>
             {!isEdit && !savedQuestion && (
               <Button variant="secondary" onClick={() => save(true)} disabled={saving}>
-                Saqlash va yana qo&apos;shish
+                {t('questions.editor.saveAndAdd')}
               </Button>
             )}
             <Button type="submit" form="question-form" loading={saving}>
-              Saqlash
+              {t('common.save')}
             </Button>
           </>
         }
@@ -265,17 +262,17 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
           }}
         >
           <RadioGroup
-            legend="Savol turi"
+            legend={t('questions.editor.type')}
             layout="inline"
             value={form.type}
             onChange={onTypeChange}
             options={TYPE_OPTIONS}
-            hint={TYPE_HINTS[form.type]}
+            hint={t(`questions.editor.typeHint.${form.type}`)}
           />
 
           <Textarea
             ref={textRef}
-            label="Savol matni"
+            label={t('questions.editor.text')}
             required
             rows={4}
             value={form.text}
@@ -284,26 +281,26 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
               clearError('fields', 'text');
             }}
             error={errors.fields.text}
-            hint="Formula uchun $...$ (qator ichida) yoki $$...$$ (alohida qatorda) yozing, masalan $x^2 + \frac{1}{2}$."
+            hint={t('questions.editor.textHint')}
           />
           {form.text.trim() && (
-            <div className="qeditor__preview" role="group" aria-label="Savol matni ko'rinishi">
-              <span className="qeditor__preview-label">Ko&apos;rinishi</span>
+            <div className="qeditor__preview" role="group" aria-label={t('questions.editor.previewAria')}>
+              <span className="qeditor__preview-label">{t('questions.editor.preview')}</span>
               <MathRenderer as="div" text={form.text} />
             </div>
           )}
 
           <Switch
-            label="Matnda formula bor"
+            label={t('questions.editor.hasFormula')}
             checked={hasFormula}
             onChange={(checked) => patch({ hasFormula: checked, formulaTouched: true })}
-            hint={autoFormula ? "Matnda $...$ topildi — avtomatik yoqildi. Xohlasangiz o'chirib qo'yishingiz mumkin." : "Formulali savollarni o'quvchi ekranida to'g'ri chiqarish uchun belgi."}
+            hint={autoFormula ? t('questions.editor.formulaAuto') : t('questions.editor.formulaHint')}
           />
 
           <div className="form-grid">
             {/* type="text" + inputMode="decimal": type="number" vergulni ("0,9") qabul qilmaydi (brauzer tiliga bog'liq). */}
             <Input
-              label="Ball"
+              label={t('questions.editor.points')}
               required
               type="text"
               inputMode="decimal"
@@ -315,19 +312,24 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
                 clearError('fields', 'points');
               }}
               error={errors.fields.points}
-              hint={`${POINTS_MIN} dan ${POINTS_MAX} gacha; kasr bo'lishi mumkin (masalan 0,9 yoki 2.5)`}
+              hint={t('questions.editor.pointsHint', { min: POINTS_MIN, max: POINTS_MAX })}
             />
-            <Select label="Qiyinlik" value={form.difficulty} onChange={(difficulty) => patch({ difficulty })} options={DIFFICULTY_OPTIONS} />
+            <Select label={t('questions.editor.difficulty')} value={form.difficulty} onChange={(difficulty) => patch({ difficulty })} options={DIFFICULTY_OPTIONS} />
           </div>
 
           <fieldset className="qeditor__choices">
             <legend className="radio-group__legend">
-              Javob variantlari <span className="field__required" aria-hidden="true">*</span>
+              {t('questions.editor.choices')} <span className="field__required" aria-hidden="true">*</span>
             </legend>
             <p className="field__hint">
               {tf
-                ? "Variantlar qulflangan. To'g'ri javobni belgilang."
-                : `${MIN_CHOICES} dan ${MAX_CHOICES} gacha variant (hozir ${form.choices.length}). ${form.type === 'multiple' ? "To'g'ri variantlarni belgilang." : "To'g'ri variantni belgilang."}`}
+                ? t('questions.editor.choicesLocked')
+                : t('questions.editor.choicesHint', {
+                    min: MIN_CHOICES,
+                    max: MAX_CHOICES,
+                    n: form.choices.length,
+                    mark: form.type === 'multiple' ? t('questions.editor.markMultiple') : t('questions.editor.markSingle'),
+                  })}
             </p>
             {errors.group && (
               <p className="field__error" role="alert" data-error-focus tabIndex={-1}>
@@ -344,17 +346,17 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
                         type={form.type === 'multiple' ? 'checkbox' : 'radio'}
                         name={radioName}
                         checked={c.correct}
-                        aria-label={`${letter(i)} varianti to'g'ri`}
+                        aria-label={t('questions.editor.correctAria', { letter: letter(i) })}
                         onChange={(e) => {
                           setCorrect(i, e.target.checked);
                           setErrors((cur) => (cur.group ? { ...cur, group: '' } : cur));
                         }}
                       />
-                      <span>To&apos;g&apos;ri</span>
+                      <span>{t('questions.editor.correct')}</span>
                     </label>
                     <div className="qchoice-edit__field">
                       <Input
-                        label={`${letter(i)} varianti`}
+                        label={t('questions.editor.choiceLabel', { letter: letter(i) })}
                         value={c.text}
                         readOnly={tf}
                         maxLength={500}
@@ -366,7 +368,7 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
                         }}
                       />
                       {!tf && looksLikeFormula(c.text) && (
-                        <div className="qeditor__preview qeditor__preview--inline" aria-label={`${letter(i)} varianti ko'rinishi`} role="group">
+                        <div className="qeditor__preview qeditor__preview--inline" aria-label={t('questions.editor.choicePreview', { letter: letter(i) })} role="group">
                           <MathRenderer text={c.text} />
                         </div>
                       )}
@@ -379,7 +381,7 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
                         icon={<FiTrash2 aria-hidden="true" />}
                         onClick={() => removeChoice(i)}
                         disabled={form.choices.length <= MIN_CHOICES}
-                        aria-label={`${letter(i)} variantini olib tashlash`}
+                        aria-label={t('questions.editor.choiceRemove', { letter: letter(i) })}
                       />
                     )}
                   </li>
@@ -388,16 +390,16 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
             </ul>
             {!tf && (
               <Button variant="secondary" size="sm" icon={<FiPlus aria-hidden="true" />} onClick={addChoice} disabled={form.choices.length >= MAX_CHOICES}>
-                Variant qo&apos;shish
+                {t('questions.editor.addChoice')}
               </Button>
             )}
           </fieldset>
 
           <fieldset className="qeditor__image">
-            <legend className="radio-group__legend">Rasm (ixtiyoriy)</legend>
+            <legend className="radio-group__legend">{t('questions.editor.image')}</legend>
             {currentImage && !imageFile && !removeImage && (
               <div className="qeditor__image-current">
-                <img src={currentImage} alt="Savolning hozirgi rasmi" decoding="async" />
+                <img src={currentImage} alt={t('questions.editor.imageCurrentAlt')} decoding="async" />
                 <Button variant="secondary" size="sm" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setRemoveImage(true)}>
                   Rasmni olib tashlash
                 </Button>
@@ -405,7 +407,7 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
             )}
             {currentImage && removeImage && !imageFile && (
               <p className="form-note-box" role="status">
-                <span>Rasm saqlaganingizda olib tashlanadi.</span>
+                <span>{t('questions.editor.imageWillRemove')}</span>
                 <Button variant="ghost" size="sm" onClick={() => setRemoveImage(false)}>
                   Bekor qilish
                 </Button>
@@ -413,17 +415,17 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
             )}
             {imageFile && previewUrl && (
               <div className="qeditor__image-current">
-                <img src={previewUrl} alt="Tanlangan rasm ko'rinishi" decoding="async" />
+                <img src={previewUrl} alt={t('questions.editor.imageSelectedAlt')} decoding="async" />
               </div>
             )}
             <FileInput
-              label={currentImage && !removeImage ? 'Rasmni almashtirish' : 'Rasm tanlash'}
+              label={currentImage && !removeImage ? t('questions.editor.imageReplace') : t('questions.editor.imagePick')}
               accept={IMAGE_TYPES.join(',')}
               value={imageFile}
               onChange={onPickImage}
               error={imageError}
-              hint="JPEG, PNG, GIF yoki WEBP; 5 MB gacha. Rasm savol saqlangandan keyin yuklanadi."
-              clearLabel="Tanlangan rasmni bekor qilish"
+              hint={t('questions.editor.imageHint')}
+              clearLabel={t('questions.editor.imageClear')}
             />
           </fieldset>
         </form>
@@ -432,13 +434,13 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
       <ConfirmModal
         open={confirmClose}
         danger
-        title="Oynani yopish"
-        confirmLabel="Ha, yopish"
-        cancelLabel="Davom etish"
+        title={t('questions.editor.closeTitle')}
+        confirmLabel={t('questions.editor.closeConfirm')}
+        cancelLabel={t('questions.editor.closeKeep')}
         onConfirm={() => onClose()}
         onCancel={() => setConfirmClose(false)}
       >
-        <p>Saqlanmagan o&apos;zgarishlar bor. Oynani yopsangiz, ular yo&apos;qoladi.</p>
+        <p>{t('questions.editor.closeBody')}</p>
       </ConfirmModal>
     </>
   );

@@ -2,21 +2,23 @@ import { useState } from 'react';
 import { FiInfo } from 'react-icons/fi';
 import { createUser } from '../../api/users';
 import { Button, Input, Modal, Select } from '../common';
+import { useI18n } from '../../i18n';
 import { parseApiError } from '../../utils/extractApiError';
 import { gradeOptions, parseGrade } from '../../utils/grades';
 import { validateNewUser } from '../../utils/userErrors';
 import { ROLE_LABELS } from '../../utils/roles';
 import './Users.css';
 
-const ROLE_OPTIONS = ['student', 'teacher', 'admin'].map((value) => ({ value, label: ROLE_LABELS[value] }));
 const FIELDS = ['username', 'first_name', 'last_name', 'email', 'phone', 'role', 'grade_level'];
-const GRADE_OPTIONS = gradeOptions('Tanlanmagan');
 /**
  * Admin: yangi foydalanuvchi. QAROR: parol maydoni YO'Q — backend parol qabul qilsa ham UI faqat avtomatik vaqtinchalik
  * parol oqimini beradi (admin parol bilmaydi/o'ylab topmaydi, har doim must_change_password). Muvaffaqiyatda `onCreated(user)`
  * ((user.temporary_password) bilan) — chaqiruvchi natija oynasini ko'rsatadi.
  */
 export default function UserCreateModal({ onClose, onCreated }) {
+  const { t, tx } = useI18n();
+  const roleOptions = ['student', 'teacher', 'admin'].map((value) => ({ value, label: ROLE_LABELS[value] }));
+  const gradeOptionList = gradeOptions(t('users.create.gradeNone'));
   const [values, setValues] = useState({ username: '', first_name: '', last_name: '', email: '', phone: '', role: 'student', grade_level: '' });
   const [errors, setErrors] = useState({});
   const [banner, setBanner] = useState('');
@@ -49,7 +51,7 @@ export default function UserCreateModal({ onClose, onCreated }) {
     if (grade !== null) payload.grade_level = grade;
     try {
       const created = await createUser(payload);
-      if (!created?.temporary_password) throw new Error('Server vaqtinchalik parol qaytarmadi.');
+      if (!created?.temporary_password) throw new Error(t('users.create.noPassword'));
       onCreated(created);
     } catch (err) {
       const parsed = parseApiError(err);
@@ -68,15 +70,15 @@ export default function UserCreateModal({ onClose, onCreated }) {
     <Modal
       open
       onClose={close}
-      title="Yangi foydalanuvchi"
+      title={t('users.create.title')}
       closeOnBackdrop={false}
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={saving}>
-            Bekor qilish
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="user-create-form" loading={saving}>
-            Yaratish
+            {t('users.create.submit')}
           </Button>
         </>
       }
@@ -89,7 +91,7 @@ export default function UserCreateModal({ onClose, onCreated }) {
       <form id="user-create-form" className="form-grid" onSubmit={submit} noValidate>
         <Input
           className="span-2"
-          label="Login"
+          label={t('users.create.login')}
           required
           value={values.username}
           onChange={set('username')}
@@ -98,39 +100,36 @@ export default function UserCreateModal({ onClose, onCreated }) {
           autoComplete="off"
           spellCheck={false}
           autoCapitalize="none"
-          hint="3-30 belgi: lotin harflari, raqamlar va . _ -"
+          hint={t('users.create.loginHint')}
           data-autofocus
         />
-        <Input label="Ism" value={values.first_name} onChange={set('first_name')} error={errors.first_name} maxLength={150} autoComplete="off" />
-        <Input label="Familiya" value={values.last_name} onChange={set('last_name')} error={errors.last_name} maxLength={150} autoComplete="off" />
-        <Input className="span-2" label="Email (ixtiyoriy)" type="email" value={values.email} onChange={set('email')} error={errors.email} autoComplete="off" />
-        <Input className="span-2" label="Telefon (ixtiyoriy)" type="tel" value={values.phone} onChange={set('phone')} error={errors.phone} maxLength={20} autoComplete="off" />
+        <Input label={t('users.create.firstName')} value={values.first_name} onChange={set('first_name')} error={errors.first_name} maxLength={150} autoComplete="off" />
+        <Input label={t('users.create.lastName')} value={values.last_name} onChange={set('last_name')} error={errors.last_name} maxLength={150} autoComplete="off" />
+        <Input className="span-2" label={t('users.create.email')} type="email" value={values.email} onChange={set('email')} error={errors.email} autoComplete="off" />
+        <Input className="span-2" label={t('users.create.phone')} type="tel" value={values.phone} onChange={set('phone')} error={errors.phone} maxLength={20} autoComplete="off" />
         <Select
           className="span-2"
-          label="Rol"
+          label={t('users.create.role')}
           required
           value={values.role}
           onChange={(role) => setValues((v) => ({ ...v, role }))}
-          options={ROLE_OPTIONS}
+          options={roleOptions}
           error={errors.role}
         />
         {values.role === 'student' && (
           <Select
             className="span-2"
-            label="Sinf darajasi (ixtiyoriy)"
+            label={t('users.create.grade')}
             value={values.grade_level}
             onChange={(grade_level) => setValues((v) => ({ ...v, grade_level }))}
-            options={GRADE_OPTIONS}
+            options={gradeOptionList}
             error={errors.grade_level}
-            hint="Darajali testlar faqat mos darajadagi o'quvchilarga ko'rinadi."
+            hint={t('users.create.gradeHint')}
           />
         )}
         <p className="span-2 users-note" role="note">
           <FiInfo aria-hidden="true" />
-          <span>
-            Parolni siz kiritmaysiz: tizim avtomatik <strong>vaqtinchalik parol</strong> yaratadi va uni yaratgandan keyin bir marta ko&apos;rsatadi.
-            Foydalanuvchi kirgach darhol o&apos;z parolini qo&apos;yishi shart.
-          </span>
+          <span>{tx('users.create.note', { bold: <strong>{t('users.create.noteBold')}</strong> })}</span>
         </p>
       </form>
     </Modal>

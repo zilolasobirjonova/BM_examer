@@ -1,5 +1,6 @@
 import { FiAlertTriangle } from 'react-icons/fi';
 import { Button, CopyButton, Modal } from '../common';
+import { useI18n } from '../../i18n';
 import { credentialsMessage } from '../../utils/bulkStudents';
 import './Users.css';
 
@@ -9,61 +10,57 @@ import './Users.css';
  * state'ni `null` qiladi -> parol xotiradan o'chadi (localStorage/log'ga yozilmaydi). Backdrop bosilishi yopmaydi
  * (parolni tasodifan yo'qotmaslik uchun); Esc va "Yopish" yopadi.
  */
-export default function TemporaryPasswordModal({ account, title = 'Vaqtinchalik parol', intro, onClose }) {
+export default function TemporaryPasswordModal({ account, title, intro, onClose }) {
+  const { t, tx } = useI18n();
   const { username, full_name: fullName, temporary_password: password } = account;
   return (
     <Modal
       open
       onClose={onClose}
-      title={title}
+      title={title ?? t('users.temp.title')}
       closeOnBackdrop={false}
       footer={
-        <Button onClick={onClose}>
-          Yopish
-        </Button>
+        <Button onClick={onClose}>{t('common.close')}</Button>
       }
     >
       {intro && <p className="temp-pass__intro">{intro}</p>}
       <dl className="temp-pass__meta">
         <div>
-          <dt>Login</dt>
+          <dt>{t('users.temp.login')}</dt>
           <dd>
             <code>{username}</code>
           </dd>
         </div>
         {fullName && (
           <div>
-            <dt>F.I.Sh.</dt>
+            <dt>{t('users.temp.fullName')}</dt>
             <dd>{fullName}</dd>
           </div>
         )}
       </dl>
 
       <div className="temp-pass__box">
-        <span className="temp-pass__label">Vaqtinchalik parol:</span>
+        <span className="temp-pass__label">{t('users.temp.label')}</span>
         {/* Fokus parolga tushadi (Enter tasodifan oynani yopmasin; ekran o'quvchi parolni o'qiydi). */}
         <code className="temp-pass__value" tabIndex={-1} data-autofocus data-testid="temp-password">
           {password}
         </code>
-        <CopyButton text={password} label="Parolni nusxalash" ariaLabel="Vaqtinchalik parolni nusxalash" successMessage="Parol nusxalandi" />
+        <CopyButton text={password} label={t('users.temp.copyPass')} ariaLabel={t('users.temp.copyPassAria')} successMessage={t('users.temp.passCopied')} />
       </div>
 
       <p className="users-note users-note--warn temp-pass__warn" role="note">
         <FiAlertTriangle aria-hidden="true" />
-        <span>
-          <strong>Bu parol faqat bir marta ko&apos;rsatiladi.</strong> Oynani yopgach uni qayta ko&apos;ra olmaysiz (kerak bo&apos;lsa, parolni yana tiklang). Foydalanuvchi
-          kirgach darhol o&apos;z parolini qo&apos;yishi kerak.
-        </span>
+        <span>{tx('users.temp.warn', { bold: <strong>{t('users.temp.warnBold')}</strong> })}</span>
       </p>
 
       <div className="temp-pass__share">
-        <p className="temp-pass__share-title">Foydalanuvchiga uzatish uchun matn</p>
+        <p className="temp-pass__share-title">{t('users.temp.shareTitle')}</p>
         <pre className="temp-pass__message">{credentialsMessage(account)}</pre>
         <CopyButton
           text={credentialsMessage(account)}
-          label="Matnni nusxalash"
-          ariaLabel="Foydalanuvchiga uzatish uchun matnni nusxalash"
-          successMessage="Matn nusxalandi"
+          label={t('users.temp.copyText')}
+          ariaLabel={t('users.temp.copyTextAria')}
+          successMessage={t('users.temp.textCopied')}
         />
       </div>
     </Modal>

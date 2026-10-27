@@ -1,3 +1,5 @@
+import { translate } from '../i18n/core';
+
 const DISMISS_PREFIX = 'bm:onboarding-dismissed:';
 
 export function isOnboardingDismissed(userId) {
@@ -24,25 +26,18 @@ export function onboardingSteps({ classes, tests }) {
   const students = (classes?.results ?? []).reduce((n, c) => n + (Number(c.students_count) || 0), 0);
   const total = tests?.total ?? 0;
   const live = (tests?.active ?? 0) + (tests?.completed ?? 0);
+  const step = (id, done, to) => ({
+    id,
+    title: translate(`teacher.onboarding.steps.${id}.title`),
+    text: translate(`teacher.onboarding.steps.${id}.text`),
+    done,
+    to,
+    cta: translate(`teacher.onboarding.steps.${id}.cta`),
+  });
   return [
-    { id: 'class', title: 'Sinf yarating', text: "O'quvchilarni guruhlash va testni faqat ularga ochish uchun.", done: classCount > 0, to: '/teacher/classes', cta: 'Sinflar' },
-    {
-      id: 'students',
-      title: "O'quvchilarni qo'shing",
-      text: "Sinf sahifasida login bo'yicha yoki fayldan (ommaviy) qo'shing.",
-      done: students > 0,
-      to: '/teacher/classes',
-      cta: "O'quvchi qo'shish",
-    },
-    { id: 'test', title: 'Test yarating', text: 'Nom, fan, davomiylik va savollar — test kodi avtomatik beriladi.', done: total > 0, to: '/teacher/tests/new', cta: 'Test yaratish' },
-    {
-      id: 'activate',
-      title: 'Testni faollashtiring / tayinlang',
-      text: "Testni faollashtiring va sinflarga tayinlang yoki kodni ulashing.",
-      done: live > 0,
-      to: '/teacher/tests?status=draft',
-      cta: 'Testlarim',
-    },
+    step('class', classCount > 0, '/teacher/classes'),
+    step('students', students > 0, '/teacher/classes'),
+    step('test', total > 0, '/teacher/tests/new'),
+    step('activate', live > 0, '/teacher/tests?status=draft'),
   ];
 }
-

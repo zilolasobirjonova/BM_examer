@@ -4,19 +4,11 @@ import { FiPlus, FiUsers } from 'react-icons/fi';
 import { listClasses } from '../../api/classes';
 import { Button, EmptyState, RadioGroup, Skeleton } from '../common';
 import useAsync from '../../hooks/useAsync';
+import { useI18n } from '../../i18n';
 import { ACCESS_CLASSES, ACCESS_CODE } from '../../utils/classes';
 import ClassFormModal from './ClassFormModal';
 import ClassPicker from './ClassPicker';
 import './Classes.css';
-
-const OPTIONS = [
-  { value: ACCESS_CODE, label: 'Hamma — test kodi bilan', description: "Test kodini bilgan har bir o'quvchi uni topib, yecha oladi." },
-  {
-    value: ACCESS_CLASSES,
-    label: 'Faqat tanlangan sinflar',
-    description: "Faqat tanlangan sinflarning o'quvchilari testni ko'radi va yecha oladi; boshqalarga u mavjud emasdek ko'rinadi.",
-  },
-];
 
 /**
  * "Kimlar yecha oladi": RadioGroup (kod / sinflar) + sinflar ro'yxati (faqat 'classes' tanlanganda yuklanadi) + "Yangi sinf".
@@ -33,6 +25,11 @@ export default function AccessPicker({
   error,
   idPrefix = 'access',
 }) {
+  const { t, lang } = useI18n();
+  const options = [
+    { value: ACCESS_CODE, label: t('classes.access.optCode'), description: t('classes.access.optCodeDesc') },
+    { value: ACCESS_CLASSES, label: t('classes.access.optClasses'), description: t('classes.access.optClassesDesc') },
+  ];
   const [requested, setRequested] = useState(access === ACCESS_CLASSES);
   const [created, setCreated] = useState([]);
   const [modal, setModal] = useState(false);
@@ -51,8 +48,8 @@ export default function AccessPicker({
     knownClasses.forEach((c) => {
       if (!byId.has(String(c.id))) byId.set(String(c.id), { id: c.id, name: c.name });
     });
-    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'uz'));
-  }, [state.data, created, knownClasses]);
+    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, lang));
+  }, [state.data, created, knownClasses, lang]);
 
   const changeAccess = (value) => {
     if (value === ACCESS_CLASSES) setRequested(true);
@@ -63,7 +60,7 @@ export default function AccessPicker({
     setCreated((list) => [...list, saved]);
     onClassIdsChange([...new Set([...classIds.map(String), String(saved.id)])]);
     setModal(false);
-    toast.success(`"${saved.name}" sinfi yaratildi`);
+    toast.success(t('classes.access.created', { name: saved.name }));
     setTimeout(() => addRef.current?.focus(), 0);
   };
 
@@ -72,40 +69,40 @@ export default function AccessPicker({
 
   return (
     <div className="access-picker">
-      <RadioGroup legend="Test kimlarga ochiq" name={`${idPrefix}-radio`} options={OPTIONS} value={access} onChange={changeAccess} disabled={disabled} required />
+      <RadioGroup legend={t('classes.access.legend')} name={`${idPrefix}-radio`} options={options} value={access} onChange={changeAccess} disabled={disabled} required />
       {showList && (
         <div className="access-picker__classes">
           {loadingFirst ? (
             <div role="status">
-              <span className="sr-only">Sinflar yuklanmoqda…</span>
+              <span className="sr-only">{t('classes.access.loading')}</span>
               <Skeleton height={20} width="50%" />
               <Skeleton height={20} width="40%" style={{ marginTop: 10 }} />
             </div>
           ) : state.error && classes.length === 0 ? (
             <p className="field__error" role="alert">
-              Sinflar ro&apos;yxatini yuklab bo&apos;lmadi: {state.error.message}{' '}
+              {t('classes.access.loadError', { message: state.error.message })}{' '}
               <button type="button" className="link-btn" onClick={state.reload}>
-                Qayta urinish
+                {t('common.retry')}
               </button>
             </p>
           ) : classes.length === 0 ? (
             <EmptyState
               compact
               icon={<FiUsers />}
-              title="Sizda hali sinflar yo'q"
-              description="Testni sinflarga tayinlash uchun avval sinf yarating, so'ng unga o'quvchilarni qo'shing."
+              title={t('classes.access.emptyTitle')}
+              description={t('classes.access.emptyDesc')}
               action={
                 <Button ref={addRef} icon={<FiPlus aria-hidden="true" />} onClick={() => setModal(true)} disabled={disabled}>
-                  Birinchi sinfni yaratish
+                  {t('classes.access.createFirst')}
                 </Button>
               }
             />
           ) : (
             <>
-              <ClassPicker legend="Sinflarni tanlang" classes={classes} value={classIds} onChange={onClassIdsChange} disabled={disabled} error={error} />
+              <ClassPicker legend={t('classes.access.pickLegend')} classes={classes} value={classIds} onChange={onClassIdsChange} disabled={disabled} error={error} />
               {!disabled && (
                 <Button ref={addRef} variant="secondary" size="sm" icon={<FiPlus aria-hidden="true" />} onClick={() => setModal(true)}>
-                  Yangi sinf
+                  {t('classes.access.newClass')}
                 </Button>
               )}
             </>

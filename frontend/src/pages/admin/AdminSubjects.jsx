@@ -18,6 +18,7 @@ import {
 import useUrlFilters from '../../hooks/useUrlFilters';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
+import { useI18n } from '../../i18n';
 import { extractApiError, parseApiError } from '../../utils/extractApiError';
 import { formatDate } from '../../utils/formatDate';
 import './Admin.css';
@@ -25,6 +26,7 @@ import './Admin.css';
 const FORM_FIELDS = ['name', 'description', 'icon'];
 
 function SubjectFormModal({ subject, onClose, onSaved }) {
+  const { t } = useI18n();
   const isEdit = Boolean(subject);
   const [values, setValues] = useState({ name: subject?.name || '', description: subject?.description || '', icon: subject?.icon || '' });
   const [saving, setSaving] = useState(false);
@@ -37,7 +39,7 @@ function SubjectFormModal({ subject, onClose, onSaved }) {
     e.preventDefault();
     const name = values.name.trim();
     if (!name) {
-      setErrors({ name: 'Fan nomi majburiy.' });
+      setErrors({ name: t('admin.subjects.form.nameRequired') });
       return;
     }
     setSaving(true);
@@ -64,15 +66,15 @@ function SubjectFormModal({ subject, onClose, onSaved }) {
     <Modal
       open
       onClose={close}
-      title={isEdit ? 'Fanni tahrirlash' : "Yangi fan qo'shish"}
+      title={isEdit ? t('admin.subjects.form.editTitle') : t('admin.subjects.form.newTitle')}
       closeOnBackdrop={false}
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={saving}>
-            Bekor qilish
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="subject-form" loading={saving}>
-            Saqlash
+            {t('common.save')}
           </Button>
         </>
       }
@@ -83,16 +85,16 @@ function SubjectFormModal({ subject, onClose, onSaved }) {
         </p>
       )}
       <form id="subject-form" className="form-grid" onSubmit={submit} noValidate>
-        <Input className="span-2" label="Nomi" required value={values.name} onChange={set('name')} error={errors.name} maxLength={100} autoComplete="off" />
-        <Textarea className="span-2" label="Tavsif" value={values.description} onChange={set('description')} error={errors.description} />
+        <Input className="span-2" label={t('admin.subjects.form.name')} required value={values.name} onChange={set('name')} error={errors.name} maxLength={100} autoComplete="off" />
+        <Textarea className="span-2" label={t('admin.subjects.form.description')} value={values.description} onChange={set('description')} error={errors.description} />
         <Input
           className="span-2"
-          label="Belgi (icon)"
+          label={t('admin.subjects.form.icon')}
           value={values.icon}
           onChange={set('icon')}
           error={errors.icon}
           maxLength={50}
-          hint="Ixtiyoriy: emoji yoki qisqa nom, masalan 📐"
+          hint={t('admin.subjects.form.iconHint')}
           autoComplete="off"
         />
       </form>
@@ -103,7 +105,8 @@ function SubjectFormModal({ subject, onClose, onSaved }) {
 const DEFAULT_FILTERS = { search: '', ordering: 'name', page: 1, pageSize: 20 };
 
 export default function AdminSubjects() {
-  useDocumentTitle('Fanlar');
+  const { t, tx } = useI18n();
+  useDocumentTitle(t('admin.subjects.docTitle'));
   const [filters, update] = useUrlFilters(DEFAULT_FILTERS);
   const [formFor, setFormFor] = useState(undefined); // undefined = yopiq, null = yangi, obyekt = tahrirlash
   const [deleting, setDeleting] = useState(null);
@@ -121,7 +124,7 @@ export default function AdminSubjects() {
 
   const onSaved = (saved, wasEdit) => {
     setFormFor(undefined);
-    toast.success(wasEdit ? `"${saved.name}" saqlandi` : `"${saved.name}" fani qo'shildi`);
+    toast.success(wasEdit ? t('admin.subjects.saved', { name: saved.name }) : t('admin.subjects.added', { name: saved.name }));
     reload();
   };
 
@@ -131,32 +134,32 @@ export default function AdminSubjects() {
       await deleteSubject(target.id);
     } catch (err) {
       // subject_in_use (409) matni modal ichida ko'rsatiladi (ConfirmModal catch qiladi); toast ham beramiz.
-      if (err?.response?.status === 409) toast.error("Fan o'chirilmadi: u ishlatilmoqda");
+      if (err?.response?.status === 409) toast.error(t('admin.subjects.deleteBlocked'));
       throw err;
     }
     setDeleting(null);
-    toast.success(`"${target.name}" o'chirildi`);
+    toast.success(t('admin.subjects.deleted', { name: target.name }));
     if (rows.length === 1 && filters.page > 1) update({ page: filters.page - 1 });
     else reload();
   };
 
   const columns = [
-    { key: 'icon', header: 'Belgi', render: (s) => (s.icon ? <span aria-hidden="true">{s.icon}</span> : <span className="cell-muted">—</span>) },
-    { key: 'name', header: 'Nomi', sortable: true, render: (s) => <span className="cell-title">{s.name}</span> },
-    { key: 'description', header: 'Tavsif', className: 'wrap', render: (s) => s.description || <span className="cell-muted">—</span> },
-    { key: 'tests_count', header: 'Testlar', className: 'is-num', render: (s) => s.tests_count ?? 0 },
-    { key: 'created_at', header: 'Yaratilgan', sortable: true, render: (s) => formatDate(s.created_at) },
+    { key: 'icon', header: t('admin.subjects.colIcon'), render: (s) => (s.icon ? <span aria-hidden="true">{s.icon}</span> : <span className="cell-muted">—</span>) },
+    { key: 'name', header: t('admin.subjects.colName'), sortable: true, render: (s) => <span className="cell-title">{s.name}</span> },
+    { key: 'description', header: t('admin.subjects.colDescription'), className: 'wrap', render: (s) => s.description || <span className="cell-muted">—</span> },
+    { key: 'tests_count', header: t('admin.subjects.colTests'), className: 'is-num', render: (s) => s.tests_count ?? 0 },
+    { key: 'created_at', header: t('admin.subjects.colCreated'), sortable: true, render: (s) => formatDate(s.created_at) },
     {
       key: 'actions',
-      header: 'Amallar',
+      header: t('admin.subjects.colActions'),
       hideHeader: true,
       render: (s) => (
         <div className="row-actions">
-          <Button variant="secondary" size="sm" icon={<FiEdit2 aria-hidden="true" />} onClick={() => setFormFor(s)} aria-label={`Tahrirlash: ${s.name}`}>
-            Tahrirlash
+          <Button variant="secondary" size="sm" icon={<FiEdit2 aria-hidden="true" />} onClick={() => setFormFor(s)} aria-label={t('admin.subjects.editAria', { name: s.name })}>
+            {t('admin.edit')}
           </Button>
-          <Button variant="danger" size="sm" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setDeleting(s)} aria-label={`O'chirish: ${s.name}`}>
-            O&apos;chirish
+          <Button variant="danger" size="sm" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setDeleting(s)} aria-label={t('admin.subjects.deleteAria', { name: s.name })}>
+            {t('admin.delete')}
           </Button>
         </div>
       ),
@@ -166,17 +169,17 @@ export default function AdminSubjects() {
   return (
     <div className="admin-page">
       <PageHeader
-        title="Fanlar"
-        description="Testlar tegishli bo'ladigan fanlarni boshqarish."
+        title={t('admin.subjects.title')}
+        description={t('admin.subjects.description')}
         actions={
           <Button icon={<FiPlus aria-hidden="true" />} onClick={() => setFormFor(null)}>
-            Fan qo&apos;shish
+            {t('admin.subjects.add')}
           </Button>
         }
       />
 
       <div className="toolbar">
-        <SearchInput label="Fanni qidirish" placeholder="Nomi yoki tavsif…" value={filters.search} onChange={(search) => update({ search })} />
+        <SearchInput label={t('admin.subjects.searchLabel')} placeholder={t('admin.subjects.searchPlaceholder')} value={filters.search} onChange={(search) => update({ search })} />
       </div>
 
       {error ? (
@@ -184,7 +187,7 @@ export default function AdminSubjects() {
       ) : (
         <>
           <DataTable
-            caption="Fanlar ro'yxati"
+            caption={t('admin.subjects.caption')}
             columns={columns}
             rows={rows}
             loading={loading}
@@ -193,8 +196,8 @@ export default function AdminSubjects() {
             emptyContent={
               <EmptyState
                 icon={<FiBookOpen />}
-                title={filters.search ? 'Hech narsa topilmadi' : "Hozircha fanlar yo'q"}
-                description={filters.search ? "Boshqa so'z bilan qidirib ko'ring." : "Birinchi fanni \"Fan qo'shish\" tugmasi orqali yarating."}
+                title={filters.search ? t('admin.nothingFound') : t('admin.subjects.emptyTitle')}
+                description={filters.search ? t('admin.retrySearch') : t('admin.subjects.emptyDesc')}
               />
             }
           />
@@ -214,22 +217,16 @@ export default function AdminSubjects() {
       <ConfirmModal
         open={Boolean(deleting)}
         danger
-        title="Fanni o'chirish"
-        confirmLabel="Ha, o'chirish"
+        title={t('admin.subjects.confirm.title')}
+        confirmLabel={t('admin.subjects.confirm.confirm')}
         onConfirm={confirmDelete}
         onCancel={() => setDeleting(null)}
         getErrorMessage={extractApiError}
       >
         {deleting && (
           <>
-            <p>
-              <strong>{deleting.name}</strong> fani o&apos;chiriladi. Amalni qaytarib bo&apos;lmaydi.
-            </p>
-            {deleting.tests_count > 0 && (
-              <p>
-                Diqqat: bu fanda {deleting.tests_count} ta test bor — testi yoki savol banki bor fanni o&apos;chirib bo&apos;lmaydi.
-              </p>
-            )}
+            <p>{tx('admin.subjects.confirm.body', { name: <strong>{deleting.name}</strong> })}</p>
+            {deleting.tests_count > 0 && <p>{t('admin.subjects.confirm.inUse', { count: Number(deleting.tests_count) })}</p>}
           </>
         )}
       </ConfirmModal>

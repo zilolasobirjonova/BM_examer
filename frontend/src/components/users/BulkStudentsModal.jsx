@@ -6,33 +6,11 @@ import { listClasses } from '../../api/classes';
 import { downloadFile, saveBlob } from '../../api/download';
 import { Button, ConfirmModal, CopyButton, DataTable, FileInput, Modal, RadioGroup, Select } from '../common';
 import useAsync from '../../hooks/useAsync';
+import { useI18n } from '../../i18n';
 import { BULK_MAX_MB, BULK_MAX_ROWS, BULK_TEMPLATE_URL, accountsToCsv, accountsToTsv, validateBulkFile } from '../../utils/bulkStudents';
 import { extractApiError, parseApiError } from '../../utils/extractApiError';
 import { gradeOptions, parseGrade } from '../../utils/grades';
 import './Users.css';
-
-const GRADE_OPTIONS = gradeOptions('Belgilanmagan');
-const NAME_ORDER_OPTIONS = [
-  { value: 'last_first', label: 'Familiya Ism', description: 'Masalan: Karimov Azizbek' },
-  { value: 'first_last', label: 'Ism Familiya', description: 'Masalan: Azizbek Karimov' },
-];
-const RESPONSE_OPTIONS = [
-  {
-    value: 'xlsx',
-    label: 'Excel faylini yuklab olish (tavsiya)',
-    description: "Login va vaqtinchalik parollar faylga yoziladi, ekranda ko'rsatilmaydi.",
-  },
-  {
-    value: 'json',
-    label: "Ekranda ko'rsatish",
-    description: "Parollar jadvalda bir marta ko'rsatiladi; nusxalash yoki CSV sifatida saqlash mumkin.",
-  },
-];
-
-export const CANCELLED_MESSAGE =
-  "So'rov bekor qilindi. Eslatma: server ishni allaqachon boshlagan bo'lishi mumkin — qayta yuborishdan oldin ro'yxatni tekshiring (yaratilgan loginlar takror yaratilmaydi, xato beradi).";
-export const TIMEOUT_MESSAGE =
-  "Server 5 daqiqa ichida javob bermadi. Akkauntlar yaratilgan bo'lishi mumkin: ro'yxatni tekshiring, keyin (kerak bo'lsa) faylni qismlarga bo'lib qayta yuboring.";
 
 const pad = (n) => String(n).padStart(2, '0');
 const formatElapsed = (ms) => `${pad(Math.floor(ms / 60000))}:${pad(Math.floor(ms / 1000) % 60)}`;
@@ -46,6 +24,16 @@ const today = () => new Date().toISOString().slice(0, 10);
  * `onDone()` — muvaffaqiyatda (yoki server ishni bajargan bo'lishi mumkin bo'lgan holatlarda) ro'yxatlarni yangilash uchun.
  */
 export default function BulkStudentsModal({ classId = null, className = '', showOwner = false, onClose, onDone }) {
+  const { t, tx } = useI18n();
+  const gradeOptionList = gradeOptions(t('users.bulk.gradeNone'));
+  const nameOrderOptions = [
+    { value: 'last_first', label: t('users.bulk.nameOrder.lastFirst'), description: t('users.bulk.nameOrder.lastFirstDesc') },
+    { value: 'first_last', label: t('users.bulk.nameOrder.firstLast'), description: t('users.bulk.nameOrder.firstLastDesc') },
+  ];
+  const responseOptions = [
+    { value: 'xlsx', label: t('users.bulk.response.xlsx'), description: t('users.bulk.response.xlsxDesc') },
+    { value: 'json', label: t('users.bulk.response.json'), description: t('users.bulk.response.jsonDesc') },
+  ];
   const [file, setFile] = useState(null);
   const [fileError, setFileError] = useState('');
   const [nameOrder, setNameOrder] = useState('last_first');
@@ -68,7 +56,7 @@ export default function BulkStudentsModal({ classId = null, className = '', show
     `bulk-classes:${classId || ''}`,
   );
   const classOptions = [
-    { value: '', label: 'Sinfsiz (faqat akkaunt yaratish)' },
+    { value: '', label: t('users.bulk.classNone') },
     ...(classes.data?.results ?? []).map((c) => ({ value: String(c.id), label: showOwner && c.owner_name ? `${c.name} (${c.owner_name})` : c.name })),
   ];
   const effectiveClass = classId || pickedClass;
@@ -108,9 +96,9 @@ export default function BulkStudentsModal({ classId = null, className = '', show
     setTemplateBusy(true);
     try {
       const name = await downloadFile(BULK_TEMPLATE_URL, { fallbackName: 'oquvchilar_shablon.xlsx' });
-      toast.success(`Shablon yuklab olindi: ${name}`);
+      toast.success(t('users.bulk.file.templateDone', { name }));
     } catch (err) {
-      toast.error(extractApiError(err, "Shablonni yuklab bo'lmadi."));
+      toast.error(extractApiError(err, t('users.bulk.file.templateFailed')));
     } finally {
       setTemplateBusy(false);
     }
@@ -120,7 +108,7 @@ export default function BulkStudentsModal({ classId = null, className = '', show
     e?.preventDefault();
     if (busyRef.current) return; // double-submit himoyasi
     if (!file) {
-      setFileError('Avval .xlsx yoki .csv faylni tanlang.');
+      setFileError(t('users.bulk.file.pickFirst'));
       return;
     }
     const problem = validateBulkFile(file);
@@ -149,11 +137,11 @@ export default function BulkStudentsModal({ classId = null, className = '', show
       onDone?.();
     } catch (err) {
       if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') {
-        setBanner({ tone: 'info', message: CANCELLED_MESSAGE });
+        setBanner({ tone: 'info', message: t('users.bulk.cancelled') });
         setPhase('form');
         onDone?.(); // server ishni bajargan bo'lishi mumkin: ro'yxat yangilansin
       } else if (err?.code === 'ECONNABORTED' || err?.code === 'ETIMEDOUT') {
-        setBanner({ tone: 'error', message: TIMEOUT_MESSAGE });
+        setBanner({ tone: 'error', message: t('users.bulk.timeout') });
         setPhase('form');
         onDone?.();
       } else {
@@ -198,67 +186,67 @@ export default function BulkStudentsModal({ classId = null, className = '', show
   if (phase === 'busy') {
     footer = (
       <Button variant="secondary" icon={<FiX aria-hidden="true" />} onClick={cancelRequest}>
-        So&apos;rovni bekor qilish
+        {t('users.bulk.cancel')}
       </Button>
     );
   } else if (phase === 'json') {
     footer = (
       <>
         <Button variant="secondary" icon={<FiDownload aria-hidden="true" />} onClick={downloadCsv}>
-          CSV yuklab olish
+          {t('users.bulk.downloadCsv')}
         </Button>
         <CopyButton
           text={accountsToTsv(result.accounts)}
-          label="Hammasini nusxalash"
-          ariaLabel="Barcha akkaunt ma'lumotlarini nusxalash"
-          successMessage={`${result.accounts.length} ta akkaunt nusxalandi`}
+          label={t('users.bulk.copyAll')}
+          ariaLabel={t('users.bulk.copyAllAria')}
+          successMessage={t('users.bulk.copiedAccounts', { count: result.accounts.length })}
           onCopied={() => setAcknowledged(true)}
         />
-        <Button onClick={requestClose}>Yopish</Button>
+        <Button onClick={requestClose}>{t('common.close')}</Button>
       </>
     );
   } else if (phase === 'xlsx') {
     footer = (
       <>
         <Button variant="secondary" icon={<FiDownload aria-hidden="true" />} onClick={() => saveBlob(result.blob, result.name)}>
-          Faylni qayta yuklab olish
+          {t('users.bulk.redownload')}
         </Button>
-        <Button onClick={requestClose}>Yopish</Button>
+        <Button onClick={requestClose}>{t('common.close')}</Button>
       </>
     );
   } else if (phase === 'errors') {
     footer = (
       <>
         <Button variant="secondary" onClick={backToForm}>
-          Boshqa fayl tanlash
+          {t('users.bulk.pickOther')}
         </Button>
-        <Button onClick={requestClose}>Yopish</Button>
+        <Button onClick={requestClose}>{t('common.close')}</Button>
       </>
     );
   } else {
     footer = (
       <>
         <Button variant="secondary" onClick={requestClose}>
-          Bekor qilish
+          {t('common.cancel')}
         </Button>
         <Button type="submit" form="bulk-students-form" icon={<FiUpload aria-hidden="true" />}>
-          Yaratish
+          {t('users.bulk.submit')}
         </Button>
       </>
     );
   }
 
   const accountColumns = [
-    { key: 'row', header: 'Qator', width: 70, render: (a) => a.row },
-    { key: 'full_name', header: 'F.I.Sh.', className: 'wrap', render: (a) => a.full_name },
-    { key: 'username', header: 'Login', render: (a) => <code>{a.username}</code> },
-    { key: 'temporary_password', header: 'Vaqtinchalik parol', render: (a) => <code className="bulk__pass">{a.temporary_password}</code> },
+    { key: 'row', header: t('users.bulk.colRow'), width: 70, render: (a) => a.row },
+    { key: 'full_name', header: t('users.bulk.colName'), className: 'wrap', render: (a) => a.full_name },
+    { key: 'username', header: t('users.bulk.colLogin'), render: (a) => <code>{a.username}</code> },
+    { key: 'temporary_password', header: t('users.bulk.colPassword'), render: (a) => <code className="bulk__pass">{a.temporary_password}</code> },
   ];
   const errorColumns = [
-    { key: 'row', header: 'Qator', width: 80, render: (r) => r.row },
+    { key: 'row', header: t('users.bulk.colRow'), width: 80, render: (r) => r.row },
     {
       key: 'errors',
-      header: 'Xatolar',
+      header: t('users.bulk.colErrors'),
       className: 'wrap',
       render: (r) => (
         <ul className="bulk__row-errors">
@@ -270,7 +258,7 @@ export default function BulkStudentsModal({ classId = null, className = '', show
     },
   ];
 
-  const title = phase === 'json' || phase === 'xlsx' ? 'Akkauntlar yaratildi' : phase === 'errors' ? 'Fayldagi xatolar' : "O'quvchilarni fayldan yaratish";
+  const title = phase === 'json' || phase === 'xlsx' ? t('users.bulk.doneTitle') : phase === 'errors' ? t('users.bulk.errorsTitle') : t('users.bulk.title');
 
   return (
     <>
@@ -285,59 +273,56 @@ export default function BulkStudentsModal({ classId = null, className = '', show
 
           <div className="bulk__section">
             <FileInput
-              label="Fayl (.xlsx yoki .csv)"
+              label={t('users.bulk.file.label')}
               accept=".xlsx,.csv"
               value={file}
               onChange={onFile}
               error={fileError || undefined}
-              hint={`Birinchi qatorda sarlavha: full_name (majburiy) va username (ixtiyoriy; bo'sh bo'lsa avtomatik). ${BULK_MAX_MB} MB gacha, eng ko'pi ${BULK_MAX_ROWS} ta qator.`}
-              clearLabel="Tanlangan faylni olib tashlash"
+              hint={t('users.bulk.file.hint', { mb: BULK_MAX_MB, rows: BULK_MAX_ROWS })}
+              clearLabel={t('users.bulk.file.clear')}
               data-autofocus
             />
             <Button variant="ghost" size="sm" icon={<FiFileText aria-hidden="true" />} onClick={downloadTemplate} loading={templateBusy}>
-              Shablonni yuklab olish
+              {t('users.bulk.file.template')}
             </Button>
           </div>
 
           {classId ? (
             <p className="bulk__class">
-              Sinf: <strong>{className}</strong>. Yaratilgan o&apos;quvchilar shu sinfga qo&apos;shiladi.
+              {tx('users.bulk.classFixed', { name: <strong>{className}</strong> })}
             </p>
           ) : (
             <Select
-              label="Sinfga qo'shish (ixtiyoriy)"
+              label={t('users.bulk.classSelect')}
               value={pickedClass}
               onChange={setPickedClass}
               options={classOptions}
               disabled={classes.loading}
-              hint={classes.error ? `Sinflar ro'yxatini yuklab bo'lmadi: ${classes.error.message}` : "Tanlansa, yaratilgan o'quvchilar shu sinfga qo'shiladi."}
+              hint={classes.error ? t('users.bulk.classLoadError', { message: classes.error.message }) : t('users.bulk.classHint')}
             />
           )}
 
           <Select
-            label="Sinf darajasi (hammasi uchun, ixtiyoriy)"
+            label={t('users.bulk.gradeLabel')}
             value={gradeLevel}
             onChange={setGradeLevel}
-            options={GRADE_OPTIONS}
-            hint="Faylda `grade` ustuni (1-11) bo'lsa, qatordagi qiymat ustun turadi; bo'sh qatorlarga shu daraja qo'yiladi."
+            options={gradeOptionList}
+            hint={t('users.bulk.gradeHint')}
           />
 
           <RadioGroup
-            legend="Ismlar fayldagi tartibi"
-            options={NAME_ORDER_OPTIONS}
+            legend={t('users.bulk.nameOrder.legend')}
+            options={nameOrderOptions}
             value={nameOrder}
             onChange={setNameOrder}
             layout="inline"
-            hint="To'liq ism ustunidagi (full_name) so'zlar tartibi."
+            hint={t('users.bulk.nameOrder.hint')}
           />
-          <RadioGroup legend="Natija" options={RESPONSE_OPTIONS} value={response} onChange={setResponse} />
+          <RadioGroup legend={t('users.bulk.response.legend')} options={responseOptions} value={response} onChange={setResponse} />
 
           <p className="users-note" role="note">
             <FiInfo aria-hidden="true" />
-            <span>
-              Har bir o&apos;quvchiga <strong>vaqtinchalik parol</strong> beriladi; u birinchi kirishda parolni almashtiradi. Faylda bitta xato bo&apos;lsa{' '}
-              <strong>hech kim yaratilmaydi</strong> (xato qatorlar ko&apos;rsatiladi).
-            </span>
+            <span>{tx('users.bulk.note', { b1: <strong>{t('users.bulk.noteB1')}</strong>, b2: <strong>{t('users.bulk.noteB2')}</strong> })}</span>
           </p>
         </form>
 
@@ -346,16 +331,14 @@ export default function BulkStudentsModal({ classId = null, className = '', show
             {phase === 'busy' && (
               <>
                 <h3 id="bulk-panel-title" className="bulk__panel-title">
-                  Akkauntlar yaratilmoqda…
+                  {t('users.bulk.busyTitle')}
                 </h3>
-                <p role="status">
-                  Bu bir necha daqiqa olishi mumkin: 100 ta qatorga 1,5-2,5 daqiqagacha ketadi (parollar xavfsiz hash qilinadi). Sahifani yopmang va yangilamang.
-                </p>
+                <p role="status">{t('users.bulk.busyBody')}</p>
                 <div className="bulk__bar" aria-hidden="true">
                   <span />
                 </div>
                 <p className="bulk__elapsed" aria-hidden="true">
-                  O&apos;tgan vaqt: {formatElapsed(elapsed)}
+                  {t('users.bulk.elapsed', { time: formatElapsed(elapsed) })}
                 </p>
               </>
             )}
@@ -363,33 +346,26 @@ export default function BulkStudentsModal({ classId = null, className = '', show
             {phase === 'json' && result && (
               <>
                 <h3 id="bulk-panel-title" className="bulk__panel-title">
-                  <FiCheckCircle aria-hidden="true" /> {result.created} ta o&apos;quvchi yaratildi
+                  <FiCheckCircle aria-hidden="true" /> {t('users.bulk.created', { count: Number(result.created) || 0 })}
                 </h3>
-                {effectiveClass ? <p>{result.classAdded} ta o&apos;quvchi sinfga qo&apos;shildi.</p> : null}
+                {effectiveClass ? <p>{t('users.bulk.classAdded', { count: Number(result.classAdded) || 0 })}</p> : null}
                 <p className="users-note users-note--warn" role="note">
                   <FiAlertTriangle aria-hidden="true" />
-                  <span>
-                    <strong>Parollar faqat bir marta ko&apos;rsatiladi.</strong> Oynani yopishdan oldin ularni nusxalab yoki CSV qilib saqlang.
-                  </span>
+                  <span>{tx('users.bulk.passOnce', { bold: <strong>{t('users.bulk.passOnceBold')}</strong> })}</span>
                 </p>
-                <DataTable caption="Yaratilgan akkauntlar" columns={accountColumns} rows={result.accounts} getRowKey={(a) => `${a.row}:${a.username}`} />
+                <DataTable caption={t('users.bulk.accountsCaption')} columns={accountColumns} rows={result.accounts} getRowKey={(a) => `${a.row}:${a.username}`} />
               </>
             )}
 
             {phase === 'xlsx' && result && (
               <>
                 <h3 id="bulk-panel-title" className="bulk__panel-title">
-                  <FiCheckCircle aria-hidden="true" /> {result.created != null ? `${result.created} ta o'quvchi yaratildi` : 'Akkauntlar yaratildi'}
+                  <FiCheckCircle aria-hidden="true" /> {result.created != null ? t('users.bulk.created', { count: Number(result.created) || 0 }) : t('users.bulk.doneTitle')}
                 </h3>
-                <p>
-                  Excel fayl yuklab olindi: <strong>{result.name}</strong>.
-                </p>
+                <p>{tx('users.bulk.xlsxDone', { name: <strong>{result.name}</strong> })}</p>
                 <p className="users-note users-note--warn" role="note">
                   <FiAlertTriangle aria-hidden="true" />
-                  <span>
-                    Faylda har bir o&apos;quvchining <strong>logini va vaqtinchalik paroli</strong> bor. Serverda parollar saqlanmaydi: faylni xavfsiz joyda saqlang va
-                    o&apos;quvchilarga uzatgach o&apos;chiring. Yuklash boshlanmagan bo&apos;lsa, &quot;Faylni qayta yuklab olish&quot; tugmasini bosing.
-                  </span>
+                  <span>{tx('users.bulk.xlsxWarn', { b: <strong>{t('users.bulk.xlsxWarnBold')}</strong> })}</span>
                 </p>
               </>
             )}
@@ -397,10 +373,10 @@ export default function BulkStudentsModal({ classId = null, className = '', show
             {phase === 'errors' && result && (
               <>
                 <h3 id="bulk-panel-title" className="bulk__panel-title">
-                  <FiAlertTriangle aria-hidden="true" /> {result.errors.length} ta qatorda xato — hech kim yaratilmadi
+                  <FiAlertTriangle aria-hidden="true" /> {t('users.bulk.errorsHeading', { count: result.errors.length })}
                 </h3>
-                <p role="alert">Faylni tuzatib, qayta yuklang. Bitta xato qator bo&apos;lsa ham akkauntlar yaratilmaydi (import atomik).</p>
-                <DataTable caption="Fayldagi xato qatorlar" columns={errorColumns} rows={result.errors} getRowKey={(r) => r.row} />
+                <p role="alert">{t('users.bulk.errorsBody')}</p>
+                <DataTable caption={t('users.bulk.errorsCaption')} columns={errorColumns} rows={result.errors} getRowKey={(r) => r.row} />
               </>
             )}
           </section>
@@ -409,9 +385,9 @@ export default function BulkStudentsModal({ classId = null, className = '', show
 
       <ConfirmModal
         open={confirmClose}
-        title="Parollarni saqlab oldingizmi?"
-        confirmLabel="Ha, yopish"
-        cancelLabel="Yo'q, qaytish"
+        title={t('users.bulk.confirmTitle')}
+        confirmLabel={t('users.bulk.confirmYes')}
+        cancelLabel={t('users.bulk.confirmBack')}
         danger
         onConfirm={async () => {
           setConfirmClose(false);
@@ -419,7 +395,7 @@ export default function BulkStudentsModal({ classId = null, className = '', show
         }}
         onCancel={() => setConfirmClose(false)}
       >
-        <p>Oynani yopgach vaqtinchalik parollarni qayta ko&apos;ra olmaysiz. Avval &quot;Hammasini nusxalash&quot; yoki &quot;CSV yuklab olish&quot; tugmasidan foydalaning.</p>
+        <p>{t('users.bulk.confirmBody')}</p>
       </ConfirmModal>
     </>
   );

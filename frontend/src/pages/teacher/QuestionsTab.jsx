@@ -5,6 +5,7 @@ import { deleteQuestion, duplicateQuestion } from '../../api/questions';
 import { listTestQuestions, reorderTestQuestions } from '../../api/tests';
 import { Button, ConfirmModal, EmptyState, ErrorState, Pagination, SearchInput, Select, Skeleton } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
+import { useT } from '../../i18n';
 import { errorWithHint } from '../../utils/extractApiError';
 import { fetchAll, lastPageAfterAdd } from '../../utils/fetchAll';
 import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS } from '../../utils/labels';
@@ -17,8 +18,6 @@ import QuestionReorder from './QuestionReorder';
 import TotalPoints from './TotalPoints';
 import './Teacher5b.css';
 
-const TYPE_FILTER = [{ value: '', label: 'Barcha turlar' }, ...Object.entries(QUESTION_TYPE_LABELS).map(([value, text]) => ({ value, label: text }))];
-const DIFFICULTY_FILTER = [{ value: '', label: 'Barcha qiyinliklar' }, ...Object.entries(DIFFICULTY_LABELS).map(([value, text]) => ({ value, label: text }))];
 const INITIAL = { search: '', type: '', difficulty: '', page: 1, pageSize: 20 };
 
 /**
@@ -27,6 +26,9 @@ const INITIAL = { search: '', type: '', difficulty: '', page: 1, pageSize: 20 };
  * (Testlar ro'yxati) URL'da. `onChanged` — savollar soni o'zgargani (sarlavhani yangilash uchun).
  */
 export default function QuestionsTab({ test, onChanged }) {
+  const t = useT();
+  const TYPE_FILTER = [{ value: '', label: t('questions.tab.allTypes') }, ...Object.entries(QUESTION_TYPE_LABELS).map(([value, text]) => ({ value, label: text }))];
+  const DIFFICULTY_FILTER = [{ value: '', label: t('teacher.tests.allDifficulties') }, ...Object.entries(DIFFICULTY_LABELS).map(([value, text]) => ({ value, label: text }))];
   const editable = test.status === 'draft';
   const [filters, setFilters] = useState(INITIAL);
   const [editorFor, setEditorFor] = useState(undefined); // undefined = yopiq, null = yangi, obyekt = tahrirlash
@@ -71,18 +73,18 @@ export default function QuestionsTab({ test, onChanged }) {
       setDuplicatingId(q.id);
       try {
         const copy = await duplicateQuestion(q.id);
-        toast.success(`Savol nusxalandi: ro'yxat oxiriga qo'shildi`);
+        toast.success(t('questions.tab.duplicated'));
         const total = test.questions_count ?? count;
         setFilters((f) => ({ ...INITIAL, pageSize: f.pageSize, page: lastPageAfterAdd(total, f.pageSize) }));
         focusIdRef.current = copy?.id ?? null;
         refresh();
       } catch (err) {
-        toast.error(`Nusxalanmadi: ${errorWithHint(err)}`);
+        toast.error(t('questions.tab.duplicateFailed', { error: errorWithHint(err) }));
       } finally {
         setDuplicatingId(null);
       }
     },
-    [duplicatingId, test.questions_count, count, refresh],
+    [duplicatingId, test.questions_count, count, refresh, t],
   );
 
   useEffect(() => {
@@ -101,19 +103,19 @@ export default function QuestionsTab({ test, onChanged }) {
   const onSaved = (saved, { isNew, partial, addAnother } = {}) => {
     refresh();
     if (partial) return; // rasm xatosi: oyna ochiq qoladi, ro'yxat orqada yangilanadi
-    toast.success(isNew ? "Savol qo'shildi" : 'Savol saqlandi');
+    toast.success(isNew ? t('questions.tab.added') : t('questions.tab.saved'));
     if (!addAnother) setEditorFor(undefined);
   };
 
   const onImported = (created) => {
     setImportOpen(false);
-    toast.success(created === 1 ? "1 ta savol import qilindi" : `${created} ta savol import qilindi`);
+    toast.success(t('questions.tab.imported', { count: created }));
     refresh();
   };
 
   const onAddedFromBank = (added) => {
     setBankOpen(false);
-    toast.success(added === 1 ? "1 ta savol bankdan qo'shildi" : `${added} ta savol bankdan qo'shildi`);
+    toast.success(t('questions.tab.addedFromBank', { count: added }));
     if (filters.page !== 1) setFilters((f) => ({ ...f, page: 1 }));
     refresh();
   };
@@ -122,7 +124,7 @@ export default function QuestionsTab({ test, onChanged }) {
     const target = deleting;
     await deleteQuestion(target.id);
     setDeleting(null);
-    toast.success("Savol o'chirildi");
+    toast.success(t('questions.tab.deleted'));
     if (rows.length === 1 && filters.page > 1) setFilters((f) => ({ ...f, page: f.page - 1 }));
     else reload();
     onChanged?.();
@@ -146,11 +148,11 @@ export default function QuestionsTab({ test, onChanged }) {
   );
 
   return (
-    <section className="admin-section" aria-label="Savollar" aria-busy={loading}>
+    <section className="admin-section" aria-label={t('teacher.common.questions')} aria-busy={loading}>
       {!editable && (
         <p className="form-note-box" role="note">
           <FiLock aria-hidden="true" />
-          <span>Savollarni faqat qoralama holatidagi testda o&apos;zgartirish mumkin. Tartiblash va nusxalash ham faqat qoralamada ishlaydi.</span>
+          <span>{t('questions.tab.draftOnly')}</span>
         </p>
       )}
 
@@ -166,19 +168,19 @@ export default function QuestionsTab({ test, onChanged }) {
         {editable && (
           <>
             <Button icon={<FiPlus aria-hidden="true" />} onClick={() => setEditorFor(null)}>
-              Savol qo&apos;shish
+              {t('questions.tab.add')}
             </Button>
             <Button variant="secondary" icon={<FiUpload aria-hidden="true" />} onClick={() => setImportOpen(true)}>
-              Excel&apos;dan import
+              {t('questions.tab.import')}
             </Button>
             <Button variant="secondary" icon={<FiDatabase aria-hidden="true" />} onClick={() => setBankOpen(true)}>
-              Bankdan qo&apos;shish
+              {t('questions.tab.fromBank')}
             </Button>
           </>
         )}
         {editable && (test.questions_count ?? 0) > 1 && (
           <Button variant="secondary" icon={<FiList aria-hidden="true" />} onClick={() => setReordering(true)}>
-            Tartibni o&apos;zgartirish
+            {t('questions.tab.reorder')}
           </Button>
         )}
         <ExportMenu test={test} />
@@ -186,7 +188,7 @@ export default function QuestionsTab({ test, onChanged }) {
 
       {reordering && (
         <QuestionReorder
-          title="Savollar tartibi"
+          title={t('questions.reorder.title')}
           load={(signal) => fetchAll((page, page_size) => listTestQuestions(test.id, { page, page_size }, { signal }))}
           save={(ids) => reorderTestQuestions(test.id, ids)}
           onClose={(saved) => {
@@ -199,16 +201,16 @@ export default function QuestionsTab({ test, onChanged }) {
       {!reordering && (
         <>
       <div className="toolbar">
-        <SearchInput label="Savollarni qidirish" placeholder="Savol matni bo'yicha…" onChange={(search) => update({ search })} />
-        <Select label="Tur bo'yicha" hideLabel value={filters.type} onChange={(type) => update({ type })} options={TYPE_FILTER} />
-        <Select label="Qiyinlik bo'yicha" hideLabel value={filters.difficulty} onChange={(difficulty) => update({ difficulty })} options={DIFFICULTY_FILTER} />
+        <SearchInput label={t('questions.tab.searchLabel')} placeholder={t('questions.tab.searchPlaceholder')} onChange={(search) => update({ search })} />
+        <Select label={t('questions.tab.byType')} hideLabel value={filters.type} onChange={(type) => update({ type })} options={TYPE_FILTER} />
+        <Select label={t('teacher.tests.byDifficulty')} hideLabel value={filters.difficulty} onChange={(difficulty) => update({ difficulty })} options={DIFFICULTY_FILTER} />
       </div>
 
       {error ? (
         <ErrorState message={error.message} onRetry={handleRetry} />
       ) : loading && !data ? (
         <div className="card" role="status">
-          <span className="sr-only">Savollar yuklanmoqda…</span>
+          <span className="sr-only">{t('questions.tab.loading')}</span>
           <Skeleton height={18} width="70%" />
           <Skeleton height={14} width="50%" style={{ marginTop: 12 }} />
           <Skeleton height={14} width="40%" style={{ marginTop: 8 }} />
@@ -218,12 +220,12 @@ export default function QuestionsTab({ test, onChanged }) {
           <EmptyState
             compact
             icon={<FiHelpCircle />}
-            title={hasFilters ? 'Hech narsa topilmadi' : "Bu testda hali savollar yo'q"}
+            title={hasFilters ? t('teacher.tests.nothingFound') : t('questions.tab.empty')}
             description={
               hasFilters
-                ? "Qidiruv yoki filtrlarni o'zgartirib ko'ring."
+                ? t('teacher.tests.nothingFoundHint')
                 : editable
-                  ? "\"Savol qo'shish\" tugmasi bilan yoki Excel'dan import qilib boshlang."
+                  ? t('questions.tab.emptyHint')
                   : undefined
             }
           />
@@ -238,7 +240,7 @@ export default function QuestionsTab({ test, onChanged }) {
             disabled={loading}
             onPageChange={(page) => setFilters((f) => ({ ...f, page }))}
             onPageSizeChange={(pageSize) => update({ pageSize })}
-            label="Savollar sahifalash"
+            label={t('questions.tab.paginationLabel')}
           />
         </>
       )}
@@ -254,13 +256,13 @@ export default function QuestionsTab({ test, onChanged }) {
       <ConfirmModal
         open={Boolean(deleting)}
         danger
-        title="Savolni o'chirish"
-        confirmLabel="Ha, o'chirish"
+        title={t('questions.tab.deleteTitle')}
+        confirmLabel={t('teacher.tests.deleteConfirm')}
         onConfirm={confirmDelete}
         onCancel={() => setDeleting(null)}
         getErrorMessage={errorWithHint}
       >
-        {deleting && <p>Savol o&apos;chiriladi. Amalni qaytarib bo&apos;lmaydi.</p>}
+        {deleting && <p>{t('questions.tab.deleteBody')}</p>}
       </ConfirmModal>
     </section>
   );

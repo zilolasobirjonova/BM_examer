@@ -8,6 +8,7 @@ import AccessPicker from '../../components/classes/AccessPicker';
 import GradePicker from '../../components/grades/GradePicker';
 import { Button, Input, NumberInput, RadioGroup, Select, Switch, Textarea } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
+import { useI18n } from '../../i18n';
 import { languageLevelOptions, languageOptions, parseLanguage } from '../../utils/languageLevels';
 import { parseApiError } from '../../utils/extractApiError';
 import { DIFFICULTY_LABELS, SHOW_RESULTS_DESCRIPTIONS, SHOW_RESULTS_LABELS } from '../../utils/labels';
@@ -25,33 +26,32 @@ import {
 } from '../../utils/testForm';
 import NewSubjectModal from './NewSubjectModal';
 
-const DIFFICULTY_OPTIONS = Object.entries(DIFFICULTY_LABELS).map(([value, text]) => ({ value, label: text }));
-const SHOW_RESULTS_OPTIONS = Object.entries(SHOW_RESULTS_LABELS).map(([value, text]) => ({
-  value,
-  label: text,
-  description: SHOW_RESULTS_DESCRIPTIONS[value],
-}));
-const LANGUAGE_OPTIONS = languageOptions("Yo'q (til testi emas)");
-const LEVEL_OPTIONS = languageLevelOptions('Darajani tanlang…');
-const ATTEMPT_OPTIONS = [
-  { value: '1', label: '1 marta' },
-  { value: '2', label: '2 marta' },
-  { value: '3', label: '3 marta' },
-  { value: 'unlimited', label: 'Cheksiz' },
-  { value: 'custom', label: 'Boshqa son' },
-];
-
-const LOCK_REASON = {
-  active: "Test faol: bu sozlamani o'zgartirib bo'lmaydi (o'quvchilar yechayotgan bo'lishi mumkin).",
-  completed: "Yakunlangan testni tahrirlab bo'lmaydi.",
-};
-
 /**
  * Test yaratish va tahrirlash formasi (bitta komponent).
  * `test` berilsa — tahrirlash (holatga qarab maydonlar qulflanadi), aks holda yaratish.
  * `onSaved(test)` — muvaffaqiyatdan keyin chaqiriladi (yaratishda chaqiruvchi tafsilotga o'tadi).
  */
 export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' }) {
+  const { t, lang } = useI18n();
+  const DIFFICULTY_OPTIONS = Object.entries(DIFFICULTY_LABELS).map(([value, text]) => ({ value, label: text }));
+  const SHOW_RESULTS_OPTIONS = Object.entries(SHOW_RESULTS_LABELS).map(([value, text]) => ({
+    value,
+    label: text,
+    description: SHOW_RESULTS_DESCRIPTIONS[value],
+  }));
+  const LANGUAGE_OPTIONS = languageOptions(t('teacher.form.languageNone'));
+  const LEVEL_OPTIONS = languageLevelOptions(t('teacher.form.levelPlaceholder'));
+  const ATTEMPT_OPTIONS = [
+    { value: '1', label: t('teacher.form.attemptTimes', { count: 1 }) },
+    { value: '2', label: t('teacher.form.attemptTimes', { count: 2 }) },
+    { value: '3', label: t('teacher.form.attemptTimes', { count: 3 }) },
+    { value: 'unlimited', label: t('teacher.common.unlimited') },
+    { value: 'custom', label: t('teacher.form.attemptCustom') },
+  ];
+  const LOCK_REASON = {
+    active: t('teacher.form.lockActive'),
+    completed: t('teacher.form.lockCompleted'),
+  };
   const isEdit = Boolean(test);
   const status = test?.status ?? 'draft';
   const locked = useMemo(() => lockedFields(status), [status]);
@@ -76,11 +76,11 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
     (subjectsState.data?.results ?? []).forEach((s) => byId.set(String(s.id), s.name));
     createdSubjects.forEach((s) => byId.set(String(s.id), s.name));
     // Tahrirlanayotgan testning fani ro'yxatda bo'lmasa (masalan 200 tadan keyin) ham ko'rinib tursin.
-    if (test && test.subject != null && !byId.has(String(test.subject))) byId.set(String(test.subject), test.subject_name || `Fan #${test.subject}`);
-    const list = [...byId.entries()].map(([value, name]) => ({ value, label: name })).sort((a, b) => a.label.localeCompare(b.label, 'uz'));
-    const placeholder = subjectsState.loading && !subjectsState.data ? 'Fanlar yuklanmoqda…' : 'Fanni tanlang…';
+    if (test && test.subject != null && !byId.has(String(test.subject))) byId.set(String(test.subject), test.subject_name || t('teacher.form.subjectFallback', { id: test.subject }));
+    const list = [...byId.entries()].map(([value, name]) => ({ value, label: name })).sort((a, b) => a.label.localeCompare(b.label, lang));
+    const placeholder = subjectsState.loading && !subjectsState.data ? t('teacher.form.subjectsLoading') : t('teacher.form.subjectPlaceholder');
     return [{ value: '', label: placeholder }, ...list];
-  }, [subjectsState.data, subjectsState.loading, createdSubjects, test]);
+  }, [subjectsState.data, subjectsState.loading, createdSubjects, test, t, lang]);
 
   // Xatodan keyin fokus birinchi noto'g'ri maydonga.
   useEffect(() => {
@@ -113,7 +113,7 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
     try {
       const payload = formToPayload(values, { includeAccess: !isEdit });
       const saved = isEdit ? await updateTest(test.id, payload) : await createTest(payload);
-      toast.success(isEdit ? 'Test sozlamalari saqlandi' : `"${saved.title}" testi yaratildi`);
+      toast.success(isEdit ? t('teacher.form.savedSettings') : t('teacher.form.created', { title: saved.title }));
       onSaved?.(saved);
     } catch (err) {
       const parsed = parseApiError(err);
@@ -136,22 +136,20 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
     setCreatedSubjects((list) => [...list, subject]);
     set('subject')(String(subject.id));
     setSubjectModal(false);
-    toast.success(`"${subject.name}" fani qo'shildi`);
+    toast.success(t('teacher.form.subjectAdded', { name: subject.name }));
     // Modal yopilganda fokus tugmaga qaytadi (Modal o'zi); tanlangan fan Select'da ko'rinadi.
   };
 
-  const durationHint = lockedBy('duration') ? lockHint : `${DURATION_MIN} dan ${DURATION_MAX} daqiqagacha`;
+  const durationHint = lockedBy('duration') ? lockHint : t('teacher.form.durationHint', { min: DURATION_MIN, max: DURATION_MAX });
 
   return (
     <>
-      <form ref={formRef} className="test-form" onSubmit={submit} noValidate aria-label={isEdit ? 'Test sozlamalari' : 'Yangi test'}>
+      <form ref={formRef} className="test-form" onSubmit={submit} noValidate aria-label={isEdit ? t('teacher.form.ariaSettings') : t('teacher.common.newTest')}>
         {isEdit && status !== 'draft' && (
           <p className="form-note-box" role="note">
             <FiLock aria-hidden="true" />
             <span>
-              {completed
-                ? "Test yakunlangan: sozlamalarni o'zgartirib bo'lmaydi."
-                : "Test faol: faqat nom, tavsif, sinf darajalari, til/daraja va natijani ko'rsatish usulini o'zgartirish mumkin. Qolgan sozlamalar qulflangan."}
+              {completed ? t('teacher.form.noteCompleted') : t('teacher.form.noteActive')}
             </span>
           </p>
         )}
@@ -162,11 +160,11 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
         )}
 
         <section className="card test-form__section" aria-labelledby="tf-main">
-          <h2 id="tf-main">Asosiy ma&apos;lumotlar</h2>
+          <h2 id="tf-main">{t('teacher.form.main')}</h2>
           <div className="form-grid">
             <Input
               className="span-2"
-              label="Test nomi"
+              label={t('teacher.form.title')}
               required
               value={values.title}
               onChange={setInput('title')}
@@ -177,16 +175,16 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
             />
             <Textarea
               className="span-2"
-              label="Tavsif"
+              label={t('teacher.form.description')}
               value={values.description}
               onChange={setInput('description')}
               error={errors.description}
               disabled={lockedBy('description')}
-              hint="Ixtiyoriy: test haqida qisqa izoh."
+              hint={t('teacher.form.descriptionHint')}
             />
             <div className="subject-row">
               <Select
-                label="Fan"
+                label={t('teacher.common.subject')}
                 required
                 value={values.subject}
                 onChange={set('subject')}
@@ -197,20 +195,20 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
               />
               {!lockedBy('subject') && (
                 <Button ref={addSubjectRef} variant="secondary" icon={<FiPlus aria-hidden="true" />} onClick={() => setSubjectModal(true)}>
-                  Yangi fan qo&apos;shish
+                  {t('teacher.form.addSubject')}
                 </Button>
               )}
               {subjectsState.error && !lockedBy('subject') && (
                 <p className="field__error subject-row__error" role="alert">
-                  Fanlar ro&apos;yxatini yuklab bo&apos;lmadi: {subjectsState.error.message}{' '}
+                  {t('teacher.form.subjectsFailed', { error: subjectsState.error.message })}{' '}
                   <button type="button" className="link-btn" onClick={subjectsState.reload}>
-                    Qayta urinish
+                    {t('common.retry')}
                   </button>
                 </p>
               )}
             </div>
             <Select
-              label="Qiyinlik"
+              label={t('teacher.common.difficulty')}
               value={values.difficulty}
               onChange={set('difficulty')}
               options={DIFFICULTY_OPTIONS}
@@ -223,7 +221,7 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
 
         {!isEdit && (
           <section className="card test-form__section" aria-labelledby="tf-access">
-            <h2 id="tf-access">Kimlar yecha oladi</h2>
+            <h2 id="tf-access">{t('teacher.form.whoCan')}</h2>
             <AccessPicker
               idPrefix="tf-access"
               access={values.access}
@@ -236,29 +234,29 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
         )}
 
         <section className="card test-form__section" aria-labelledby="tf-grades">
-          <h2 id="tf-grades">Sinf darajalari</h2>
+          <h2 id="tf-grades">{t('teacher.form.grades')}</h2>
           <GradePicker
             idPrefix="tf-grades"
-            legend="Qaysi sinf darajalari uchun"
+            legend={t('teacher.form.gradesLegend')}
             value={values.gradeLevels}
             onChange={set('gradeLevels')}
             disabled={lockedBy('gradeLevels')}
             error={errors.gradeLevels}
-            hint={lockedBy('gradeLevels') ? lockHint : "Tanlanmasa, daraja bo'yicha cheklanmaydi. Tanlansa, test faqat shu darajadagi o'quvchilarga ko'rinadi (darajasi tanlanmagan o'quvchilarga ko'rinmaydi)."}
+            hint={lockedBy('gradeLevels') ? lockHint : t('teacher.form.gradesHint')}
           />
           {status === 'active' && (
             <p className="form-note-box" role="note">
               <FiAlertTriangle aria-hidden="true" />
-              <span>Test faol: daraja o&apos;zgarsa, yangi urinish boshlay olmaydigan o&apos;quvchilar bo&apos;lishi mumkin. Boshlagan o&apos;quvchilar davom etadi.</span>
+              <span>{t('teacher.form.gradesActiveNote')}</span>
             </p>
           )}
         </section>
 
         <section className="card test-form__section" aria-labelledby="tf-language">
-          <h2 id="tf-language">Til va daraja</h2>
+          <h2 id="tf-language">{t('teacher.form.languageSection')}</h2>
           <div className="form-grid">
             <Select
-              label="Til"
+              label={t('teacher.form.language')}
               value={values.language}
               onChange={(v) => {
                 set('language')(v);
@@ -267,35 +265,35 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
               options={LANGUAGE_OPTIONS}
               error={errors.language}
               disabled={lockedBy('language')}
-              hint={lockedBy('language') ? lockHint : "Ixtiyoriy. Til testlari uchun (Ingliz yoki Rus tili)."}
+              hint={lockedBy('language') ? lockHint : t('teacher.form.languageHint')}
             />
             {parseLanguage(values.language) && (
               <Select
-                label="Daraja"
+                label={t('teacher.form.level')}
                 required
                 value={values.languageLevel}
                 onChange={set('languageLevel')}
                 options={LEVEL_OPTIONS}
                 error={errors.languageLevel}
                 disabled={lockedBy('languageLevel')}
-                hint={lockedBy('languageLevel') ? lockHint : "Test faqat shu tildagi darajasi aynan shunga teng o'quvchilarga ko'rinadi."}
+                hint={lockedBy('languageLevel') ? lockHint : t('teacher.form.levelHint')}
               />
             )}
           </div>
           {status === 'active' && (
             <p className="form-note-box" role="note">
               <FiAlertTriangle aria-hidden="true" />
-              <span>Test faol: til yoki daraja o&apos;zgarsa, mos kelmagan o&apos;quvchilarga test ko&apos;rinmay qoladi (urinishi ochiq bo&apos;lganlar davom etadi).</span>
+              <span>{t('teacher.form.languageActiveNote')}</span>
             </p>
           )}
         </section>
 
         <section className="card test-form__section" aria-labelledby="tf-time">
-          <h2 id="tf-time">Vaqt va urinishlar</h2>
+          <h2 id="tf-time">{t('teacher.form.timeSection')}</h2>
           <div className="form-grid">
             <NumberInput
               className="span-2"
-              label="Davomiyligi (daqiqa)"
+              label={t('teacher.form.duration')}
               required
               value={values.duration}
               onChange={set('duration')}
@@ -306,7 +304,7 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
             />
             <RadioGroup
               className="span-2"
-              legend="Urinishlar soni"
+              legend={t('teacher.form.attempts')}
               layout="inline"
               value={values.attemptsMode}
               onChange={set('attemptsMode')}
@@ -316,29 +314,29 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
               hint={
                 lockedBy('attemptsMode')
                   ? lockHint
-                  : "O'quvchi bu testni necha marta topshira olishi. \"Cheksiz\" — istalgancha (serverda 0 sifatida saqlanadi)."
+                  : t('teacher.form.attemptsHint')
               }
             />
             {values.attemptsMode === 'custom' && (
               <NumberInput
                 className="span-2"
-                label="Urinishlar soni (maxsus)"
+                label={t('teacher.form.attemptsCustom')}
                 required
                 value={values.attemptsCustom}
                 onChange={set('attemptsCustom')}
                 error={errors.attemptsCustom}
                 maxDigits={3}
                 disabled={lockedBy('attemptsCustom')}
-                hint={`${ATTEMPTS_MIN} dan ${ATTEMPTS_MAX} gacha`}
+                hint={t('teacher.form.attemptsRange', { min: ATTEMPTS_MIN, max: ATTEMPTS_MAX })}
               />
             )}
           </div>
         </section>
 
         <section className="card test-form__section" aria-labelledby="tf-results">
-          <h2 id="tf-results">Natijalarni ko&apos;rsatish</h2>
+          <h2 id="tf-results">{t('teacher.form.resultsSection')}</h2>
           <RadioGroup
-            legend="O'quvchi test tugagach nimani ko'radi"
+            legend={t('teacher.form.resultsLegend')}
             value={values.showResults}
             onChange={set('showResults')}
             options={SHOW_RESULTS_OPTIONS}
@@ -346,24 +344,23 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
             error={errors.showResults}
           />
           <p className="form-note__hint test-form__reveal">
-            Eslatma: to&apos;g&apos;ri javoblar o&apos;quvchiga darhol ochilmaydi. Ular faqat o&apos;quvchi barcha urinishlarini tugatgach
-            (urinishlar soni cheklangan bo&apos;lsa) yoki test yakunlangach ko&apos;rinadi; shunga qadar faqat ball ko&apos;rsatiladi.
+            {t('teacher.form.resultsNote')}
           </p>
         </section>
 
         <section className="card test-form__section" aria-labelledby="tf-shuffle">
-          <h2 id="tf-shuffle">Aralashtirish</h2>
+          <h2 id="tf-shuffle">{t('teacher.form.shuffleSection')}</h2>
           <div className="test-form__switches">
             <Switch
-              label="Savollar tartibini aralashtirish"
-              hint={lockedBy('shuffleQuestions') ? lockHint : "Har bir o'quvchiga savollar turli tartibda chiqadi (bir-biridan ko'chirib bo'lmaydi)."}
+              label={t('teacher.form.shuffleQuestions')}
+              hint={lockedBy('shuffleQuestions') ? lockHint : t('teacher.form.shuffleQuestionsHint')}
               checked={values.shuffleQuestions}
               onChange={set('shuffleQuestions')}
               disabled={lockedBy('shuffleQuestions')}
             />
             <Switch
-              label="Variantlar tartibini aralashtirish"
-              hint={lockedBy('shuffleChoices') ? lockHint : "Har bir savolda javob variantlari har o'quvchiga turlicha tartibda chiqadi (bir-biridan ko'chirib bo'lmaydi)."}
+              label={t('teacher.form.shuffleChoices')}
+              hint={lockedBy('shuffleChoices') ? lockHint : t('teacher.form.shuffleChoicesHint')}
               checked={values.shuffleChoices}
               onChange={set('shuffleChoices')}
               disabled={lockedBy('shuffleChoices')}
@@ -372,14 +369,14 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
         </section>
 
         <section className="card test-form__section" aria-labelledby="tf-fullscreen">
-          <h2 id="tf-fullscreen">To&apos;liq ekran rejimi</h2>
+          <h2 id="tf-fullscreen">{t('teacher.form.fullscreenSection')}</h2>
           <div className="test-form__switches">
             <Switch
-              label="To'liq ekranda yechish talab qilinadi"
+              label={t('teacher.form.fullscreenLabel')}
               hint={
                 lockedBy('requireFullscreen')
                   ? lockHint
-                  : "O'quvchi test davomida to'liq ekrandan chiqsa, bu tab almashtirish kabi qayd etiladi va u davom etish uchun qaytishi kerak. Ba'zi qurilmalarda (masalan iPhone) brauzer to'liq ekranni qo'llab-quvvatlamaydi — u yerda talab qo'llanmaydi."
+                  : t('teacher.form.fullscreenHint')
               }
               checked={values.requireFullscreen}
               onChange={set('requireFullscreen')}
@@ -391,12 +388,12 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
         <div className="test-form__actions">
           {!isEdit && (
             <Link to={cancelTo} className="btn btn--secondary btn--md">
-              <span className="btn__label">Bekor qilish</span>
+              <span className="btn__label">{t('common.cancel')}</span>
             </Link>
           )}
           {!completed && (
             <Button type="submit" loading={saving}>
-              {isEdit ? 'Saqlash' : 'Testni yaratish'}
+              {isEdit ? t('common.save') : t('teacher.form.create')}
             </Button>
           )}
         </div>

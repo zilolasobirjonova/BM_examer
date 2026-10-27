@@ -5,6 +5,7 @@ import { createBank, updateBank } from '../../api/banks';
 import { listSubjects } from '../../api/subjects';
 import { Button, Input, Modal, Select } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
+import { useT } from '../../i18n';
 import { parseApiError } from '../../utils/extractApiError';
 import NewSubjectModal from './NewSubjectModal';
 
@@ -15,6 +16,7 @@ const FIELDS = ['name', 'subject'];
  * Modal steki Esc/Tab ni eng yuqorisiga beradi). Tahrirlashda faqat o'zgargan maydonlar PATCH qilinadi.
  */
 export default function BankFormModal({ bank, onClose, onSaved }) {
+  const t = useT();
   const isEdit = Boolean(bank);
   const [name, setName] = useState(bank?.name ?? '');
   const [subject, setSubject] = useState(bank ? String(bank.subject) : '');
@@ -30,18 +32,18 @@ export default function BankFormModal({ bank, onClose, onSaved }) {
     const byId = new Map();
     (subjectsState.data?.results ?? []).forEach((s) => byId.set(String(s.id), s.name));
     createdSubjects.forEach((s) => byId.set(String(s.id), s.name));
-    if (bank && !byId.has(String(bank.subject))) byId.set(String(bank.subject), bank.subject_name || `Fan #${bank.subject}`);
-    const placeholder = subjectsState.loading && !subjectsState.data ? 'Fanlar yuklanmoqda…' : 'Fanni tanlang…';
+    if (bank && !byId.has(String(bank.subject))) byId.set(String(bank.subject), bank.subject_name || t('teacher.form.subjectFallback', { id: bank.subject }));
+    const placeholder = subjectsState.loading && !subjectsState.data ? t('teacher.form.subjectsLoading') : t('teacher.form.subjectPlaceholder');
     return [{ value: '', label: placeholder }, ...[...byId].map(([value, text]) => ({ value, label: text }))];
-  }, [subjectsState.data, subjectsState.loading, createdSubjects, bank]);
+  }, [subjectsState.data, subjectsState.loading, createdSubjects, bank, t]);
 
   const submit = async (e) => {
     e.preventDefault();
     if (saving) return;
     const trimmed = name.trim();
     const next = {};
-    if (!trimmed) next.name = 'Bank nomi majburiy.';
-    if (!subject) next.subject = 'Fanni tanlang.';
+    if (!trimmed) next.name = t('teacher.bankForm.nameRequired');
+    if (!subject) next.subject = t('teacher.form.errors.subject');
     if (Object.keys(next).length) {
       setErrors(next);
       return;
@@ -77,7 +79,7 @@ export default function BankFormModal({ bank, onClose, onSaved }) {
     setCreatedSubjects((list) => [...list, created]);
     setSubject(String(created.id));
     setSubjectModal(false);
-    toast.success(`"${created.name}" fani qo'shildi`);
+    toast.success(t('teacher.form.subjectAdded', { name: created.name }));
     setTimeout(() => addSubjectRef.current?.focus(), 0);
   };
 
@@ -86,16 +88,16 @@ export default function BankFormModal({ bank, onClose, onSaved }) {
       <Modal
         open
         onClose={close}
-        title={isEdit ? 'Bankni tahrirlash' : 'Yangi savol banki'}
+        title={isEdit ? t('teacher.bankForm.titleEdit') : t('teacher.bankForm.titleNew')}
         closeOnBackdrop={false}
         closeOnEsc={!subjectModal}
         footer={
           <>
             <Button variant="secondary" onClick={close} disabled={saving}>
-              Bekor qilish
+              {t('common.cancel')}
             </Button>
             <Button type="submit" form="bank-form" loading={saving}>
-              {isEdit ? 'Saqlash' : 'Yaratish'}
+              {isEdit ? t('common.save') : t('teacher.bankForm.create')}
             </Button>
           </>
         }
@@ -106,17 +108,17 @@ export default function BankFormModal({ bank, onClose, onSaved }) {
           </p>
         )}
         <form id="bank-form" className="form-grid" onSubmit={submit} noValidate>
-          <Input className="span-2" label="Nomi" required value={name} onChange={(e) => setName(e.target.value)} error={errors.name} maxLength={200} autoComplete="off" />
+          <Input className="span-2" label={t('teacher.common.name')} required value={name} onChange={(e) => setName(e.target.value)} error={errors.name} maxLength={200} autoComplete="off" />
           <div className="span-2 subject-row">
-            <Select label="Fan" required value={subject} onChange={setSubject} options={subjectOptions} error={errors.subject} />
+            <Select label={t('teacher.common.subject')} required value={subject} onChange={setSubject} options={subjectOptions} error={errors.subject} />
             <Button ref={addSubjectRef} variant="secondary" icon={<FiPlus aria-hidden="true" />} onClick={() => setSubjectModal(true)}>
-              Yangi fan
+              {t('teacher.bankForm.newSubject')}
             </Button>
             {subjectsState.error && (
               <p className="field__error subject-row__error" role="alert">
-                Fanlar ro&apos;yxatini yuklab bo&apos;lmadi: {subjectsState.error.message}{' '}
+                {t('teacher.form.subjectsFailed', { error: subjectsState.error.message })}{' '}
                 <button type="button" className="link-btn" onClick={subjectsState.reload}>
-                  Qayta urinish
+                  {t('common.retry')}
                 </button>
               </p>
             )}

@@ -9,19 +9,25 @@ import { OlympiadBadge, TestLanguageBadge } from '../../components/language/Lang
 import useAsync from '../../hooks/useAsync';
 import useUrlFilters from '../../hooks/useUrlFilters';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
+import { useT } from '../../i18n';
 import { formatDate } from '../../utils/formatDate';
 import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, STATUS_LABELS, STATUS_VARIANTS, label } from '../../utils/labels';
 import './Admin.css';
 
-const STATUS_FILTER = [{ value: '', label: 'Barcha holatlar' }, ...Object.entries(STATUS_LABELS).map(([value, text]) => ({ value, label: text }))];
-const DIFFICULTY_FILTER = [{ value: '', label: 'Barcha qiyinliklar' }, ...Object.entries(DIFFICULTY_LABELS).map(([value, text]) => ({ value, label: text }))];
-
 const DEFAULT_FILTERS = { search: '', status: '', subject: '', difficulty: '', ordering: '-created_at', page: 1, pageSize: 20 };
 
 export default function AdminTests() {
-  useDocumentTitle('Testlar monitoringi');
+  const t = useT();
+  useDocumentTitle(t('admin.tests.docTitle'));
   const navigate = useNavigate();
   const [filters, update] = useUrlFilters(DEFAULT_FILTERS);
+
+  // Yorliqlar (STATUS_LABELS...) joriy tilda o'qiladi, shuning uchun filtr ro'yxatlari render ichida quriladi.
+  const statusFilter = [{ value: '', label: t('admin.tests.allStatuses') }, ...Object.entries(STATUS_LABELS).map(([value, text]) => ({ value, label: text }))];
+  const difficultyFilter = [
+    { value: '', label: t('admin.tests.allDifficulties') },
+    ...Object.entries(DIFFICULTY_LABELS).map(([value, text]) => ({ value, label: text })),
+  ];
 
   const params = {
     page: filters.page,
@@ -37,8 +43,8 @@ export default function AdminTests() {
   // Fanlar filtri uchun (xato bo'lsa filtr shunchaki "Barcha fanlar" bilan qoladi).
   const subjectsState = useAsync((signal) => listSubjects({ page_size: 200, ordering: 'name' }, { signal }), 'subject-options');
   const subjectOptions = useMemo(
-    () => [{ value: '', label: 'Barcha fanlar' }, ...(subjectsState.data?.results ?? []).map((s) => ({ value: String(s.id), label: s.name }))],
-    [subjectsState.data],
+    () => [{ value: '', label: t('admin.tests.allSubjects') }, ...(subjectsState.data?.results ?? []).map((s) => ({ value: String(s.id), label: s.name }))],
+    [subjectsState.data, t],
   );
 
   const rows = data?.results ?? [];
@@ -53,36 +59,74 @@ export default function AdminTests() {
   const columns = [
     {
       key: 'title',
-      header: 'Nomi',
+      header: t('admin.tests.colTitle'),
       sortable: true,
       className: 'wrap',
-      render: (t) => (
-        <Link to={`/admin/tests/${t.id}`} className="cell-title">
-          {t.title}
+      render: (row) => (
+        <Link to={`/admin/tests/${row.id}`} className="cell-title">
+          {row.title}
         </Link>
       ),
     },
-    { key: 'test_code', header: 'Kod', render: (t) => <span className="cell-mono">{t.test_code}</span> },
-    { key: 'subject_name', header: 'Fan', className: 'wrap' },
-    { key: 'created_by_name', header: "O'qituvchi", render: (t) => `@${t.created_by_name}` },
-    { key: 'grade_levels', header: 'Darajalar', className: 'wrap', render: (t) => (t.grade_levels?.length ? <TestGradesBadge levels={t.grade_levels} /> : <span className="cell-sub">Barcha sinflar</span>) },
-    { key: 'language', header: 'Til', className: 'wrap', render: (t) => (t.language ? <><OlympiadBadge test={t} /> <TestLanguageBadge language={t.language} level={t.language_level} /></> : <OlympiadBadge test={t} />) },
-    { key: 'status', header: 'Holati', render: (t) => <Badge variant={STATUS_VARIANTS[t.status]}>{label(STATUS_LABELS, t.status)}</Badge> },
-    { key: 'difficulty', header: 'Qiyinlik', render: (t) => <Badge variant={DIFFICULTY_VARIANTS[t.difficulty]}>{label(DIFFICULTY_LABELS, t.difficulty)}</Badge> },
-    { key: 'duration_minutes', header: 'Davomiyligi', sortable: true, className: 'is-num', render: (t) => `${t.duration_minutes} daq` },
-    { key: 'questions_count', header: 'Savollar', className: 'is-num', render: (t) => t.questions_count ?? 0 },
-    { key: 'created_at', header: 'Yaratilgan', sortable: true, render: (t) => formatDate(t.created_at) },
+    { key: 'test_code', header: t('admin.tests.colCode'), render: (row) => <span className="cell-mono">{row.test_code}</span> },
+    { key: 'subject_name', header: t('admin.tests.colSubject'), className: 'wrap' },
+    { key: 'created_by_name', header: t('admin.tests.colTeacher'), render: (row) => `@${row.created_by_name}` },
+    {
+      key: 'grade_levels',
+      header: t('admin.tests.colGrades'),
+      className: 'wrap',
+      render: (row) => (row.grade_levels?.length ? <TestGradesBadge levels={row.grade_levels} /> : <span className="cell-sub">{t('admin.tests.allGrades')}</span>),
+    },
+    {
+      key: 'language',
+      header: t('admin.tests.colLanguage'),
+      className: 'wrap',
+      render: (row) =>
+        row.language ? (
+          <>
+            <OlympiadBadge test={row} /> <TestLanguageBadge language={row.language} level={row.language_level} />
+          </>
+        ) : (
+          <OlympiadBadge test={row} />
+        ),
+    },
+    { key: 'status', header: t('admin.tests.colStatus'), render: (row) => <Badge variant={STATUS_VARIANTS[row.status]}>{label(STATUS_LABELS, row.status)}</Badge> },
+    {
+      key: 'difficulty',
+      header: t('admin.tests.colDifficulty'),
+      render: (row) => <Badge variant={DIFFICULTY_VARIANTS[row.difficulty]}>{label(DIFFICULTY_LABELS, row.difficulty)}</Badge>,
+    },
+    {
+      key: 'duration_minutes',
+      header: t('admin.tests.colDuration'),
+      sortable: true,
+      className: 'is-num',
+      render: (row) => t('admin.tests.minutesShort', { n: row.duration_minutes }),
+    },
+    { key: 'questions_count', header: t('admin.tests.colQuestions'), className: 'is-num', render: (row) => row.questions_count ?? 0 },
+    { key: 'created_at', header: t('admin.tests.colCreated'), sortable: true, render: (row) => formatDate(row.created_at) },
   ];
 
   return (
     <div className="admin-page">
-      <PageHeader title="Testlar monitoringi" description="Tizimdagi barcha testlar (faqat ko'rish). Batafsil ma'lumot uchun testni tanlang." />
+      <PageHeader title={t('admin.tests.title')} description={t('admin.tests.description')} />
 
       <div className="toolbar">
-        <SearchInput label="Testni qidirish" placeholder="Nomi yoki kodi (BM-…)" value={filters.search} onChange={(search) => update({ search })} />
-        <Select label="Holat bo'yicha" hideLabel value={filters.status} onChange={(status) => update({ status })} options={STATUS_FILTER} />
-        <Select label="Fan bo'yicha" hideLabel value={filters.subject} onChange={(subject) => update({ subject })} options={subjectOptions} />
-        <Select label="Qiyinlik bo'yicha" hideLabel value={filters.difficulty} onChange={(difficulty) => update({ difficulty })} options={DIFFICULTY_FILTER} />
+        <SearchInput
+          label={t('admin.tests.searchLabel')}
+          placeholder={t('admin.tests.searchPlaceholder')}
+          value={filters.search}
+          onChange={(search) => update({ search })}
+        />
+        <Select label={t('admin.tests.byStatus')} hideLabel value={filters.status} onChange={(status) => update({ status })} options={statusFilter} />
+        <Select label={t('admin.tests.bySubject')} hideLabel value={filters.subject} onChange={(subject) => update({ subject })} options={subjectOptions} />
+        <Select
+          label={t('admin.tests.byDifficulty')}
+          hideLabel
+          value={filters.difficulty}
+          onChange={(difficulty) => update({ difficulty })}
+          options={difficultyFilter}
+        />
       </div>
 
       {error ? (
@@ -90,18 +134,18 @@ export default function AdminTests() {
       ) : (
         <>
           <DataTable
-            caption="Testlar ro'yxati"
+            caption={t('admin.tests.caption')}
             columns={columns}
             rows={rows}
             loading={loading}
             ordering={filters.ordering}
             onOrderingChange={(ordering) => update({ ordering })}
-            onRowClick={(t) => navigate(`/admin/tests/${t.id}`)}
+            onRowClick={(row) => navigate(`/admin/tests/${row.id}`)}
             emptyContent={
               <EmptyState
                 icon={<FiClipboard />}
-                title={hasFilters ? 'Hech narsa topilmadi' : "Hozircha testlar yo'q"}
-                description={hasFilters ? "Qidiruv yoki filtrlarni o'zgartirib ko'ring." : "O'qituvchilar test yaratgach, ular shu yerda ko'rinadi."}
+                title={hasFilters ? t('admin.nothingFound') : t('admin.tests.emptyTitle')}
+                description={hasFilters ? t('admin.changeFilters') : t('admin.tests.emptyDesc')}
               />
             }
           />

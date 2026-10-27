@@ -4,6 +4,7 @@ import { FiChevronDown, FiDownload, FiFileText, FiGrid } from 'react-icons/fi';
 import { exportUrl } from '../../api/questions';
 import { downloadFile } from '../../api/download';
 import { Button } from '../../components/common';
+import { useT } from '../../i18n';
 import { errorWithHint } from '../../utils/extractApiError';
 
 const FORMATS = [
@@ -16,6 +17,7 @@ const FORMATS = [
  * qaytaradi, tashqariga bosish/Tab yopadi. Draft bo'lmagan testda ham eksport mumkin.
  */
 export default function ExportMenu({ test }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(null);
   const rootRef = useRef(null);
@@ -51,11 +53,11 @@ export default function ExportMenu({ test }) {
     setBusy(format);
     try {
       const name = await downloadFile(exportUrl(test.id), { params: { format }, fallbackName: `${test.test_code}_questions.${format}` });
-      toast.success(`Fayl yuklab olindi: ${name}`);
+      toast.success(t('teacher.export.downloaded', { name }));
       setOpen(false);
       triggerRef.current?.focus();
     } catch (err) {
-      toast.error(`Eksport bajarilmadi: ${errorWithHint(err)}`);
+      toast.error(t('teacher.export.failed', { error: errorWithHint(err) }));
     } finally {
       setBusy(null);
     }
@@ -71,7 +73,7 @@ export default function ExportMenu({ test }) {
         aria-expanded={open}
         aria-controls={menuId}
       >
-        Eksport
+        {t('teacher.export.button')}
         <FiChevronDown aria-hidden="true" />
       </Button>
       {open && (
@@ -80,7 +82,7 @@ export default function ExportMenu({ test }) {
             <li key={value}>
               <button type="button" className="export-menu__item" onClick={() => run(value)} disabled={Boolean(busy)} aria-busy={busy === value || undefined}>
                 <Icon aria-hidden="true" />
-                <span>{busy === value ? 'Tayyorlanmoqda…' : label}</span>
+                <span>{busy === value ? t('teacher.export.preparing') : label}</span>
               </button>
             </li>
           ))}

@@ -10,6 +10,7 @@ import AccessCard from '../../components/classes/AccessCard';
 import { Badge, Button, ConfirmModal, CopyButton, ErrorState, PageHeader, Skeleton, Tabs } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
+import { useI18n } from '../../i18n';
 import { classNamesText } from '../../utils/classes';
 import { errorWithHint, parseApiError } from '../../utils/extractApiError';
 import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, STATUS_LABELS, STATUS_VARIANTS, label } from '../../utils/labels';
@@ -25,8 +26,9 @@ import './Teacher.css';
 const TAB_IDS = ['questions', 'results', 'analysis', 'settings'];
 
 function TestSummary({ test }) {
+  const { t } = useI18n();
   return (
-    <ul className="test-chips" aria-label="Test haqida qisqacha">
+    <ul className="test-chips" aria-label={t('teacher.detail.summaryAria')}>
       <li>
         <Badge variant={STATUS_VARIANTS[test.status]}>{label(STATUS_LABELS, test.status)}</Badge>
       </li>
@@ -47,12 +49,12 @@ function TestSummary({ test }) {
         </li>
       )}
       <li>{test.subject_name}</li>
-      <li>{test.duration_minutes} daqiqa</li>
-      <li>{test.questions_count ?? 0} ta savol</li>
-      <li>{test.max_attempts === 0 ? 'Cheksiz urinish' : `${test.max_attempts} ta urinish`}</li>
+      <li>{t('teacher.detail.minutes', { count: test.duration_minutes })}</li>
+      <li>{t('teacher.detail.questionsCount', { count: test.questions_count ?? 0 })}</li>
+      <li>{test.max_attempts === 0 ? t('teacher.detail.unlimitedAttempts') : t('teacher.detail.attemptsCount', { count: test.max_attempts })}</li>
       {test.require_fullscreen && (
         <li>
-          <Badge variant="info">To&apos;liq ekran</Badge>
+          <Badge variant="info">{t('teacher.common.fullscreen')}</Badge>
         </li>
       )}
     </ul>
@@ -60,32 +62,34 @@ function TestSummary({ test }) {
 }
 
 function CodeCard({ code, classesOnly }) {
+  const { t } = useI18n();
   return (
     <section className="card card--accent code-card" aria-labelledby="code-card-title">
       <h2 id="code-card-title" className="code-card__label">
-        Test kodi
+        {t('teacher.detail.codeTitle')}
       </h2>
       <div className="code-card__row">
         <code className="code-card__value" data-testid="test-code">
           {code}
         </code>
-        <CopyButton text={code} label="Nusxalash" successMessage="Test kodi nusxalandi" ariaLabel={`Test kodini nusxalash: ${code}`} />
+        <CopyButton text={code} label={t('common.copy')} successMessage={t('teacher.detail.codeCopied')} ariaLabel={t('teacher.common.copyCodeAria', { code })} />
       </div>
       <p className="code-card__hint">
-        {classesOnly ? "Test faqat tanlangan sinflarga ochiq: ularning o'quvchilari uni ro'yxatda ko'radi yoki shu kod bilan topadi." : "O'quvchilar testni shu kod bilan topadi."}
+        {classesOnly ? t('teacher.detail.codeHintClasses') : t('teacher.detail.codeHint')}
       </p>
     </section>
   );
 }
 
 export default function TeacherTestDetail() {
+  const { t, tx } = useI18n();
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data, error, reload } = useAsync((signal) => getTest(id, { signal }), String(id));
   const test = data && String(data.id) === String(id) ? data : null;
   const [dialog, setDialog] = useState(null); // 'activate' | 'complete' | 'delete'
-  useDocumentTitle(test ? `${test.title} — test` : 'Test');
+  useDocumentTitle(test ? t('teacher.detail.docTitle', { title: test.title }) : t('common.test'));
 
   const tab = TAB_IDS.includes(searchParams.get('tab')) ? searchParams.get('tab') : 'questions';
   const setTab = (next) =>
@@ -102,7 +106,7 @@ export default function TeacherTestDetail() {
     );
 
   const refresh = useCallback(() => reload(), [reload]);
-  const back = { to: '/teacher/tests', label: 'Testlarim' };
+  const back = { to: '/teacher/tests', label: t('teacher.common.myTests') };
 
   // Holat o'zgarishi bo'yicha server bilan nomuvofiqlik (boshqa tabda o'zgargan) bo'lsa — yangilaymiz.
   const onActionError = (err) => {
@@ -113,30 +117,30 @@ export default function TeacherTestDetail() {
   const doActivate = async () => {
     await activateTest(test.id);
     setDialog(null);
-    toast.success('Test faollashtirildi');
+    toast.success(t('teacher.detail.activated'));
     reload();
   };
   const doComplete = async () => {
     const result = await completeTest(test.id);
     setDialog(null);
     const closed = Number(result?.closed_attempts) || 0;
-    toast.success(closed > 0 ? `Test yakunlandi. ${closed} ta ochiq urinish yopildi va hisoblandi.` : "Test yakunlandi. Ochiq urinishlar yo'q edi.");
+    toast.success(closed > 0 ? t('teacher.detail.completedClosed', { count: closed }) : t('teacher.detail.completedNone'));
     reload();
   };
   const doDelete = async () => {
     await deleteTest(test.id);
     setDialog(null);
-    toast.success(`"${test.title}" testi o'chirildi`);
+    toast.success(t('teacher.tests.deleted', { title: test.title }));
     navigate('/teacher/tests');
   };
 
   if (error && !test) {
     return (
       <div className="admin-page">
-        <PageHeader title="Test" back={back} />
+        <PageHeader title={t('common.test')} back={back} />
         <ErrorState
-          title={error.status === 404 ? 'Test topilmadi' : "Testni yuklab bo'lmadi"}
-          message={error.status === 404 ? "Bunday test mavjud emas yoki u sizga tegishli emas." : error.message}
+          title={error.status === 404 ? t('teacher.detail.notFound') : t('teacher.detail.loadFailed')}
+          message={error.status === 404 ? t('teacher.detail.notFoundText') : error.message}
           onRetry={error.status === 404 ? undefined : reload}
         />
       </div>
@@ -146,9 +150,9 @@ export default function TeacherTestDetail() {
   if (!test) {
     return (
       <div className="admin-page" aria-busy="true">
-        <PageHeader title="Test yuklanmoqda…" back={back} />
+        <PageHeader title={t('common.loadingTest')} back={back} />
         <div className="card" role="status">
-          <span className="sr-only">Test yuklanmoqda…</span>
+          <span className="sr-only">{t('common.loadingTest')}</span>
           <Skeleton height={18} width="40%" />
           <Skeleton height={14} style={{ marginTop: 14 }} />
           <Skeleton height={14} width="80%" style={{ marginTop: 8 }} />
@@ -169,19 +173,19 @@ export default function TeacherTestDetail() {
           disabled={noQuestions}
           aria-describedby={noQuestions ? reasonId : undefined}
         >
-          Aktivlashtirish
+          {t('teacher.detail.activate')}
         </Button>
       )}
       {test.status === 'active' && (
         <Button icon={<FiCheckCircle aria-hidden="true" />} onClick={() => setDialog('complete')}>
-          Yakunlash
+          {t('teacher.detail.complete')}
         </Button>
       )}
       <Button variant="secondary" icon={<FiCopy aria-hidden="true" />} onClick={() => setDialog('duplicate')}>
-        Nusxa yaratish
+        {t('teacher.detail.duplicate')}
       </Button>
       <Button variant="danger" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setDialog('delete')}>
-        O&apos;chirish
+        {t('teacher.common.delete')}
       </Button>
     </div>
   );
@@ -191,25 +195,25 @@ export default function TeacherTestDetail() {
       <PageHeader title={test.title} back={back} actions={actions} description={test.description || undefined} />
       {test.status === 'draft' && noQuestions && (
         <p id={reasonId} className="form-note__hint status-reason">
-          Aktivlashtirish uchun avval kamida bitta savol qo&apos;shing.
+          {t('teacher.detail.needQuestion')}
         </p>
       )}
       <TestSummary test={test} />
       <CodeCard code={test.test_code} classesOnly={test.access === 'classes'} />
 
       <Tabs
-        label="Test bo'limlari"
+        label={t('teacher.detail.tabsAria')}
         value={tab}
         onChange={setTab}
         tabs={[
-          { id: 'questions', label: 'Savollar', count: test.questions_count ?? 0, content: <QuestionsTab test={test} onChanged={refresh} /> },
+          { id: 'questions', label: t('teacher.common.questions'), count: test.questions_count ?? 0, content: <QuestionsTab test={test} onChanged={refresh} /> },
           // Natijalar faqat faol tabda yuklanadi (ortiqcha so'rov yo'q)
-          { id: 'results', label: 'Natijalar', content: tab === 'results' ? <ResultsTab test={test} /> : null },
+          { id: 'results', label: t('teacher.common.results'), content: tab === 'results' ? <ResultsTab test={test} /> : null },
           // Savollar tahlili ham faqat faol tabda yuklanadi
-          { id: 'analysis', label: 'Savollar tahlili', content: tab === 'analysis' ? <QuestionsAnalysisTab test={test} /> : null },
+          { id: 'analysis', label: t('teacher.detail.tabAnalysis'), content: tab === 'analysis' ? <QuestionsAnalysisTab test={test} /> : null },
           {
             id: 'settings',
-            label: 'Sozlamalar',
+            label: t('teacher.detail.tabSettings'),
             content: (
               <div className="settings-stack">
                 <AccessCard key={`${test.id}:${test.status}:${test.access}:${(test.assigned_classes ?? []).join(',')}`} test={test} onSaved={refresh} />
@@ -224,58 +228,43 @@ export default function TeacherTestDetail() {
 
       <ConfirmModal
         open={dialog === 'activate'}
-        title="Testni aktivlashtirish"
-        confirmLabel="Ha, aktivlashtirish"
+        title={t('teacher.detail.activateTitle')}
+        confirmLabel={t('teacher.detail.activateConfirm')}
         onConfirm={doActivate}
         onCancel={() => setDialog(null)}
         onError={onActionError}
         getErrorMessage={errorWithHint}
       >
-        <p>
-          <strong>{test.title}</strong> testi faollashadi va o&apos;quvchilar uni kod ({test.test_code}) bilan topib, yecha oladi.
-        </p>
-        <p>
-          Diqqat: shundan keyin testning fani, davomiyligi, qiyinligi, urinishlar soni va aralashtirish sozlamalari hamda
-          <strong> savollar qulflanadi</strong> — ularni o&apos;zgartirib bo&apos;lmaydi. Faqat nom, tavsif, natijani ko&apos;rsatish usuli va
-          &quot;Kim yecha oladi&quot; sozlamasi o&apos;zgaradi.
-        </p>
-        {test.access === 'classes' && (
-          <p>
-            Test faqat tanlangan sinflarga ochiq: {classNamesText(test, 5) || 'sinflar'} o&apos;quvchilariga bildirishnoma yuboriladi.
-          </p>
-        )}
+        <p>{tx('teacher.detail.activateBody1', { title: <strong>{test.title}</strong>, code: test.test_code })}</p>
+        <p>{tx('teacher.detail.activateBody2', { b: <strong>{t('teacher.detail.activateLocked')}</strong> })}</p>
+        {test.access === 'classes' && <p>{t('teacher.detail.activateClasses', { classes: classNamesText(test, 5) || t('teacher.detail.classesFallback') })}</p>}
       </ConfirmModal>
 
       <ConfirmModal
         open={dialog === 'complete'}
         danger
-        title="Testni yakunlash"
-        confirmLabel="Ha, yakunlash"
+        title={t('teacher.detail.completeTitle')}
+        confirmLabel={t('teacher.detail.completeConfirm')}
         onConfirm={doComplete}
         onCancel={() => setDialog(null)}
         onError={onActionError}
         getErrorMessage={errorWithHint}
       >
-        <p>
-          <strong>{test.title}</strong> testi yakunlanadi. O&apos;quvchilarning hozir yechayotgan (ochiq) urinishlari{' '}
-          <strong>shu zahoti avtomatik topshirilib, hisoblanadi</strong>.
-        </p>
-        <p>Bundan keyin hech kim javob yubora olmaydi va testni qayta faollashtirib bo&apos;lmaydi.</p>
+        <p>{tx('teacher.detail.completeBody1', { title: <strong>{test.title}</strong>, b: <strong>{t('teacher.detail.completeAuto')}</strong> })}</p>
+        <p>{t('teacher.detail.completeBody2')}</p>
       </ConfirmModal>
 
       <ConfirmModal
         open={dialog === 'delete'}
         danger
-        title="Testni o'chirish"
-        confirmLabel="Ha, o'chirish"
+        title={t('teacher.tests.deleteTitle')}
+        confirmLabel={t('teacher.tests.deleteConfirm')}
         onConfirm={doDelete}
         onCancel={() => setDialog(null)}
         getErrorMessage={errorWithHint}
       >
-        <p>
-          <strong>{test.title}</strong> testi va uning barcha savollari o&apos;chiriladi. Amalni qaytarib bo&apos;lmaydi.
-        </p>
-        <p>O&apos;quvchilar urinish boshlagan bo&apos;lsa, natijalarni saqlash uchun test o&apos;chirilmaydi.</p>
+        <p>{tx('teacher.detail.deleteBody1', { title: <strong>{test.title}</strong> })}</p>
+        <p>{t('teacher.detail.deleteBody2')}</p>
       </ConfirmModal>
     </div>
   );

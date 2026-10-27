@@ -5,10 +5,24 @@ import { describe, expect, it } from 'vitest';
 // "QATTIQ MATN SKANERI" (16a doirasi): izohlar tashlab yuborilgach, satr literallari va JSX matnida o'zbekcha qolgan
 // matnlarni oddiy regex bilan qidiradi (o'/g' + apostrof/ʻ/‘ va tipik o'zbekcha so'zlar). ESLint qoidasi EMAS.
 // Cheklov (halol): bu ISHONCHLI emas, faqat qo'riqchi — apostrofsiz va ro'yxatdagi so'zlarsiz o'zbekcha matnni topolmaydi.
-// 16b faylari (pages/teacher, pages/admin, components/classes/*, users, ...) bu yerda YO'Q: ular hali o'zbekcha qoladi.
+// 16b faylari (teacher/admin/classes/users/charts) ham shu ro'yxatga kiritilgan.
 const SRC = path.resolve(__dirname, '..');
 
 const IN_SCOPE = [
+  'pages/teacher',
+  'pages/admin',
+  'components/classes',
+  'components/users',
+  'components/charts',
+  'components/results/DeviceSwitches.jsx',
+  'utils/userErrors.js',
+  'utils/bulkStudents.js',
+  'utils/testForm.js',
+  'utils/onboarding.js',
+  'utils/questionForm.js',
+  'utils/questionStats.js',
+  'utils/deviceSignal.js',
+  'utils/excel.js',
   'App.jsx',
   'pages/auth',
   'pages/public',

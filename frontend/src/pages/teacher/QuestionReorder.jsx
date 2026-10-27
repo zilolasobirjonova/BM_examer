@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { FiArrowDown, FiArrowUp, FiCheck, FiRefreshCw, FiX } from 'react-icons/fi';
 import { Badge, Button, ConfirmModal, ErrorState, Skeleton } from '../../components/common';
+import { useT } from '../../i18n';
 import { QUESTION_TYPE_LABELS, label } from '../../utils/labels';
 import { errorWithHint, parseApiError } from '../../utils/extractApiError';
 import { plainMathLabel } from '../../utils/plainMath';
@@ -31,7 +32,8 @@ function move(list, index, delta) {
  * @param {(ids:number[]) => Promise} props.save
  * @param {(saved:boolean) => void} props.onClose
  */
-export default function QuestionReorder({ load, save, onClose, title = 'Savollar tartibi' }) {
+export default function QuestionReorder({ load, save, onClose, title }) {
+  const t = useT();
   const [initial, setInitial] = useState(null); // [id]
   const [items, setItems] = useState(null);
   const [loadError, setLoadError] = useState(null);
@@ -92,10 +94,10 @@ export default function QuestionReorder({ load, save, onClose, title = 'Savollar
       const next = move(prev, index, MOVE[dir]);
       if (next === prev) return prev;
       focusAfter.current = { id: prev[index].id, dir };
-      setAnnounce(`${index + 1}-o'rindagi savol ${index + MOVE[dir] + 1}-o'ringa ko'chirildi. Jami ${next.length} ta savol.`);
+      setAnnounce(t('questions.reorder.moved', { from: index + 1, to: index + MOVE[dir] + 1, total: next.length }));
       return next;
     });
-  }, []);
+  }, [t]);
 
   const doSave = async () => {
     if (saving || !dirty) return;
@@ -103,7 +105,7 @@ export default function QuestionReorder({ load, save, onClose, title = 'Savollar
     setSaveError('');
     try {
       await save(items.map((q) => q.id));
-      toast.success('Savollar tartibi saqlandi');
+      toast.success(t('questions.reorder.saved'));
       onClose(true);
     } catch (err) {
       const parsed = parseApiError(err);
@@ -113,7 +115,7 @@ export default function QuestionReorder({ load, save, onClose, title = 'Savollar
         setItems(null);
         setInitial(null);
         setNonce((n) => n + 1);
-        setSaveError(`${message} Ro'yxat serverdan qayta yuklandi.`);
+        setSaveError(t('questions.reorder.reloaded', { message }));
       } else {
         setSaveError(message);
       }
@@ -128,7 +130,7 @@ export default function QuestionReorder({ load, save, onClose, title = 'Savollar
   };
 
   if (loadError) {
-    return <ErrorState title="Savollarni yuklab bo'lmadi" message={loadError.message} onRetry={() => {
+    return <ErrorState title={t('questions.reorder.loadFailed')} message={loadError.message} onRetry={() => {
           setLoadError(null);
           setNonce((n) => n + 1);
         }}
@@ -139,20 +141,20 @@ export default function QuestionReorder({ load, save, onClose, title = 'Savollar
     <section className="reorder card" aria-labelledby="reorder-title" aria-busy={!items}>
       <div className="reorder__head">
         <h2 id="reorder-title" className="reorder__title">
-          {title}
+          {title || t('questions.reorder.title')}
         </h2>
         <div className="reorder__actions">
           <Button icon={<FiCheck aria-hidden="true" />} onClick={doSave} loading={saving} disabled={!dirty || saving}>
-            Tartibni saqlash
+            {t('questions.reorder.save')}
           </Button>
           <Button variant="secondary" icon={<FiX aria-hidden="true" />} onClick={requestCancel} disabled={saving}>
-            Bekor qilish
+            {t('common.cancel')}
           </Button>
         </div>
       </div>
       <p className="reorder__hint">
-        Har bir savolning &quot;Yuqoriga&quot; / &quot;Pastga&quot; tugmalari bilan o&apos;rnini almashtiring, so&apos;ng &quot;Tartibni saqlash&quot; ni bosing.
-        {dirty ? ' Saqlanmagan o‘zgarish bor.' : ''}
+        {t('questions.reorder.hint')}
+        {dirty ? ` ${t('questions.reorder.dirty')}` : ''}
       </p>
       {saveError && (
         <div className="reorder__error" role="alert">
@@ -165,13 +167,13 @@ export default function QuestionReorder({ load, save, onClose, title = 'Savollar
       </div>
       {!items ? (
         <div role="status">
-          <span className="sr-only">Savollar yuklanmoqda…</span>
+          <span className="sr-only">{t('questions.tab.loading')}</span>
           <Skeleton height={44} />
           <Skeleton height={44} style={{ marginTop: 8 }} />
           <Skeleton height={44} style={{ marginTop: 8 }} />
         </div>
       ) : (
-        <ol className="reorder__list" aria-label="Savollar tartibi ro'yxati">
+        <ol className="reorder__list" aria-label={t('questions.reorder.listAria')}>
           {items.map((q, i) => {
             const text = plainMathLabel(q.text) || q.text;
             return (
@@ -191,7 +193,7 @@ export default function QuestionReorder({ load, save, onClose, title = 'Savollar
                     icon={<FiArrowUp aria-hidden="true" />}
                     onClick={() => moveItem(i, 'up')}
                     disabled={i === 0 || saving}
-                    aria-label={`${i + 1}-savolni yuqoriga ko'chirish`}
+                    aria-label={t('questions.reorder.upAria', { n: i + 1 })}
                   />
                   <Button
                     ref={(el) => {
@@ -202,7 +204,7 @@ export default function QuestionReorder({ load, save, onClose, title = 'Savollar
                     icon={<FiArrowDown aria-hidden="true" />}
                     onClick={() => moveItem(i, 'down')}
                     disabled={i === items.length - 1 || saving}
-                    aria-label={`${i + 1}-savolni pastga ko'chirish`}
+                    aria-label={t('questions.reorder.downAria', { n: i + 1 })}
                   />
                 </span>
               </li>
@@ -214,16 +216,16 @@ export default function QuestionReorder({ load, save, onClose, title = 'Savollar
       <ConfirmModal
         open={confirmCancel}
         danger
-        title="O'zgarishlar bekor qilinsinmi?"
-        confirmLabel="Ha, bekor qilish"
-        cancelLabel="Tahrirni davom ettirish"
+        title={t('questions.reorder.discardTitle')}
+        confirmLabel={t('questions.reorder.discardConfirm')}
+        cancelLabel={t('questions.reorder.keepEditing')}
         onConfirm={async () => {
           setConfirmCancel(false);
           onClose(false);
         }}
         onCancel={() => setConfirmCancel(false)}
       >
-        <p>Saqlanmagan tartib o&apos;zgarishlari yo&apos;qoladi.</p>
+        <p>{t('questions.reorder.discardBody')}</p>
       </ConfirmModal>
     </section>
   );

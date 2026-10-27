@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { IMPORT_TEMPLATE_URL, importBankQuestions, importQuestions } from '../../api/questions';
 import { downloadFile } from '../../api/download';
 import { Button, FileInput, Modal } from '../../components/common';
+import { useI18n } from '../../i18n';
 import { validateExcelFile } from '../../utils/excel';
 import { errorWithHint, parseApiError } from '../../utils/extractApiError';
 
@@ -16,6 +17,7 @@ const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
  */
 /** `bankId` berilsa savollar bankka (bank_id), aks holda testga (test_id) import qilinadi. */
 export default function ImportModal({ testId, bankId, onClose, onImported }) {
+  const { t, tx } = useI18n();
   const [file, setFile] = useState(null);
   const [fileError, setFileError] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -44,9 +46,9 @@ export default function ImportModal({ testId, bankId, onClose, onImported }) {
     setProblem(null);
     try {
       const name = await downloadFile(IMPORT_TEMPLATE_URL, { fallbackName: 'questions_template.xlsx' });
-      toast.success(`Shablon yuklab olindi: ${name}`);
+      toast.success(t('teacher.import.templateDownloaded', { name }));
     } catch (err) {
-      setProblem({ message: `Shablonni yuklab bo'lmadi: ${errorWithHint(err)}`, rows: [] });
+      setProblem({ message: t('teacher.import.templateFailed', { error: errorWithHint(err) }), rows: [] });
     } finally {
       setDownloading(false);
     }
@@ -56,7 +58,7 @@ export default function ImportModal({ testId, bankId, onClose, onImported }) {
     e.preventDefault();
     if (uploading) return;
     if (!file) {
-      setFileError('Avval .xlsx faylni tanlang.');
+      setFileError(t('teacher.import.pickFirst'));
       return;
     }
     setUploading(true);
@@ -81,42 +83,53 @@ export default function ImportModal({ testId, bankId, onClose, onImported }) {
     <Modal
       open
       onClose={close}
-      title="Excel'dan import"
+      title={t('questions.tab.import')}
       size="lg"
       closeOnBackdrop={false}
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={uploading}>
-            Bekor qilish
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="import-form" icon={<FiUpload aria-hidden="true" />} loading={uploading}>
-            Yuklash
+            {t('teacher.import.upload')}
           </Button>
         </>
       }
     >
       <div className="import-help">
         <p>
-          Savollarni <strong>.xlsx</strong> faylda tayyorlang va yuklang. Majburiy ustunlar: <code>text</code> (savol matni) va{' '}
-          <code>correct</code> (to&apos;g&apos;ri variant harfi, masalan <code>B</code> yoki ko&apos;p javobli uchun <code>A,C</code>).
-          Ixtiyoriy: <code>type</code>, <code>option_a</code> … <code>option_f</code>, <code>points</code>, <code>difficulty</code>,{' '}
-          <code>has_formula</code>. Ball (<code>points</code>) kasr bo&apos;lishi mumkin (<code>0,9</code> yoki <code>0.9</code>): 0.1 dan 100 gacha, ko&apos;pi bilan 2 ta kasr belgi.
+          {tx('teacher.import.help', {
+            xlsx: <strong>.xlsx</strong>,
+            text: <code>text</code>,
+            correct: <code>correct</code>,
+            b: <code>B</code>,
+            ac: <code>A,C</code>,
+            type: <code>type</code>,
+            optionA: <code>option_a</code>,
+            optionF: <code>option_f</code>,
+            points: <code>points</code>,
+            difficulty: <code>difficulty</code>,
+            hasFormula: <code>has_formula</code>,
+            v1: <code>0,9</code>,
+            v2: <code>0.9</code>,
+          })}
         </p>
-        <p>Biror qatorda xato bo&apos;lsa, hech bir savol qo&apos;shilmaydi: avval xatolarni tuzatib, faylni qayta yuklang.</p>
+        <p>{t('teacher.import.atomic')}</p>
         <Button variant="secondary" size="sm" icon={<FiDownload aria-hidden="true" />} onClick={downloadTemplate} loading={downloading}>
-          Shablonni yuklab olish
+          {t('teacher.import.template')}
         </Button>
       </div>
 
       <form id="import-form" onSubmit={submit} noValidate>
         <FileInput
-          label="Excel fayl"
+          label={t('teacher.import.fileLabel')}
           accept={`.xlsx,${XLSX_MIME}`}
           value={file}
           onChange={pick}
           error={fileError}
           disabled={uploading}
-          hint=".xlsx, 5 MB gacha"
+          hint={t('teacher.import.fileHint')}
         />
       </form>
 
@@ -126,13 +139,13 @@ export default function ImportModal({ testId, bankId, onClose, onImported }) {
           {shownRows.length > 0 && (
             <>
               {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- skroll hududi klaviatura bilan fokuslanishi shart (axe: scrollable-region-focusable) */}
-              <div className="import-problem__scroll" role="region" aria-label="Xato qatorlar" tabIndex={0}>
+              <div className="import-problem__scroll" role="region" aria-label={t('teacher.import.errorRows')} tabIndex={0}>
                 <table className="import-errors">
-                  <caption className="sr-only">Xato qatorlar ro&apos;yxati</caption>
+                  <caption className="sr-only">{t('teacher.import.errorCaption')}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">Qator</th>
-                      <th scope="col">Xato</th>
+                      <th scope="col">{t('teacher.import.colRow')}</th>
+                      <th scope="col">{t('teacher.import.colError')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -152,7 +165,7 @@ export default function ImportModal({ testId, bankId, onClose, onImported }) {
                 </table>
               </div>
               {problem.rows.length > MAX_SHOWN_ROWS && (
-                <p className="import-problem__more">… va yana {problem.rows.length - MAX_SHOWN_ROWS} ta xato qator.</p>
+                <p className="import-problem__more">{t('teacher.import.more', { count: problem.rows.length - MAX_SHOWN_ROWS })}</p>
               )}
             </>
           )}

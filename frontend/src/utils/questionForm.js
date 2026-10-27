@@ -1,3 +1,4 @@
+import { translate } from '../i18n/core';
 import { POINTS_MAX, POINTS_MIN, formatPoints, parsePoints } from './formatScore';
 
 // Savol muharriri mantig'i (backend QuestionSerializer qoidalari bilan bir xil). Ball kasr bo'lishi mumkin (0.1..100, <= 2 kasr belgi).
@@ -6,7 +7,8 @@ export const MIN_CHOICES = 2;
 export const MAX_CHOICES = 6;
 export const CHOICE_MAX_LENGTH = 500; // Choice.text CharField(max_length=500)
 export { POINTS_MAX, POINTS_MIN };
-export const TRUE_FALSE_TEXTS = ['Rost', "Yolg'on"];
+// Rost/Yolg'on variant matni — o'qituvchi tilida saqlanadi (backend ma'lumoti bo'ladi).
+export const trueFalseTexts = () => [translate('questions.form.trueFalse.true'), translate('questions.form.trueFalse.false')];
 
 let seq = 0;
 const nextKey = () => `c${(seq += 1)}`;
@@ -14,7 +16,7 @@ const nextKey = () => `c${(seq += 1)}`;
 export const newChoice = (text = '', correct = false) => ({ key: nextKey(), text, correct });
 
 const blankChoices = (n = 4) => Array.from({ length: n }, () => newChoice());
-const trueFalseChoices = () => TRUE_FALSE_TEXTS.map((t) => newChoice(t));
+const trueFalseChoices = () => trueFalseTexts().map((t) => newChoice(t));
 
 /** Matnda `$...$` (yoki `$$...$$`) formula bormi — has_formula'ni avtomatik taklif qilish uchun. */
 export function looksLikeFormula(text) {
@@ -91,7 +93,7 @@ export function validateQuestionForm(form) {
   const choiceErrors = {};
   let group = '';
 
-  if (!form.text.trim()) fields.text = "Savol matni bo'sh bo'lishi mumkin emas.";
+  if (!form.text.trim()) fields.text = translate('questions.form.errors.textEmpty');
 
   const parsedPoints = parsePoints(form.points);
   if (parsedPoints.error) fields.points = parsedPoints.error;
@@ -99,16 +101,16 @@ export function validateQuestionForm(form) {
   const { choices } = form;
   const correct = choices.filter((c) => c.correct).length;
   choices.forEach((c, i) => {
-    if (!c.text.trim()) choiceErrors[i] = "Variant matni bo'sh bo'lishi mumkin emas.";
-    else if (c.text.trim().length > CHOICE_MAX_LENGTH) choiceErrors[i] = `Variant matni ${CHOICE_MAX_LENGTH} belgidan oshmasligi kerak.`;
+    if (!c.text.trim()) choiceErrors[i] = translate('questions.form.errors.choiceEmpty');
+    else if (c.text.trim().length > CHOICE_MAX_LENGTH) choiceErrors[i] = translate('questions.form.errors.choiceTooLong', { max: CHOICE_MAX_LENGTH });
   });
 
-  if (choices.length < MIN_CHOICES) group = `Kamida ${MIN_CHOICES} ta variant kerak.`;
-  else if (choices.length > MAX_CHOICES) group = `Ko'pi bilan ${MAX_CHOICES} ta variant mumkin.`;
-  else if (form.type === 'single' && correct !== 1) group = "Bitta javobli savolda aynan 1 ta to'g'ri variantni belgilang.";
-  else if (form.type === 'multiple' && correct < 1) group = "Ko'p javobli savolda kamida 1 ta to'g'ri variantni belgilang.";
+  if (choices.length < MIN_CHOICES) group = translate('questions.form.errors.minChoices', { min: MIN_CHOICES });
+  else if (choices.length > MAX_CHOICES) group = translate('questions.form.errors.maxChoices', { max: MAX_CHOICES });
+  else if (form.type === 'single' && correct !== 1) group = translate('questions.form.errors.singleCorrect');
+  else if (form.type === 'multiple' && correct < 1) group = translate('questions.form.errors.multipleCorrect');
   else if (form.type === 'true_false' && (choices.length !== 2 || correct !== 1)) {
-    group = "To'g'ri/Noto'g'ri savolda aynan 1 ta to'g'ri javobni belgilang.";
+    group = translate('questions.form.errors.trueFalseCorrect');
   }
 
   return { fields, choices: choiceErrors, group };

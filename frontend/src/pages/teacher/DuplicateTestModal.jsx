@@ -3,18 +3,20 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { duplicateTest } from '../../api/tests';
 import { Button, Input, Modal } from '../../components/common';
+import { useT } from '../../i18n';
 import { parseApiError } from '../../utils/extractApiError';
 
 const DUPLICATE_TITLE_MAX = 200;
-const defaultCopyTitle = (title) => `${title} (nusxa)`.slice(0, DUPLICATE_TITLE_MAX);
+const defaultCopyTitle = (title, suffix) => `${title} ${suffix}`.slice(0, DUPLICATE_TITLE_MAX);
 
 /**
  * Test nusxasini yaratish (faqat teacher). Backend: yangi DRAFT test, yangi kod, access='code', sinflar tayinlanmaydi.
  * Muvaffaqiyatda yangi test sahifasiga o'tadi. Xatolar (429 throttle, 404, 400 title) modal ichida ko'rsatiladi.
  */
 export default function DuplicateTestModal({ test, onClose }) {
+  const t = useT();
   const navigate = useNavigate();
-  const [title, setTitle] = useState(() => defaultCopyTitle(test.title));
+  const [title, setTitle] = useState(() => defaultCopyTitle(test.title, t('teacher.duplicate.copySuffix')));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [fieldError, setFieldError] = useState('');
@@ -24,7 +26,7 @@ export default function DuplicateTestModal({ test, onClose }) {
     if (saving) return;
     const trimmed = title.trim();
     if (!trimmed) {
-      setFieldError('Nom majburiy.');
+      setFieldError(t('teacher.duplicate.nameRequired'));
       return;
     }
     setSaving(true);
@@ -32,7 +34,7 @@ export default function DuplicateTestModal({ test, onClose }) {
     setFieldError('');
     try {
       const copy = await duplicateTest(test.id, { title: trimmed });
-      toast.success("Nusxa qoralama holatida yaratildi. Kirish: kod bilan; sinflar tayinlanmagan.", { duration: 6000 });
+      toast.success(t('teacher.duplicate.created'), { duration: 6000 });
       onClose();
       navigate(`/teacher/tests/${copy.id}`);
     } catch (err) {
@@ -51,15 +53,15 @@ export default function DuplicateTestModal({ test, onClose }) {
     <Modal
       open
       onClose={close}
-      title="Test nusxasini yaratish"
+      title={t('teacher.duplicate.title')}
       closeOnBackdrop={false}
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={saving}>
-            Bekor qilish
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="duplicate-test-form" loading={saving}>
-            Nusxa yaratish
+            {t('teacher.detail.duplicate')}
           </Button>
         </>
       }
@@ -71,14 +73,14 @@ export default function DuplicateTestModal({ test, onClose }) {
       )}
       <form id="duplicate-test-form" onSubmit={submit} noValidate>
         <Input
-          label="Yangi test nomi"
+          label={t('teacher.duplicate.name')}
           required
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           error={fieldError}
           maxLength={DUPLICATE_TITLE_MAX}
           autoComplete="off"
-          hint="Savollar, variantlar va sozlamalar nusxalanadi. Nusxa qoralama bo'ladi, yangi kod oladi va hech bir sinfga tayinlanmaydi."
+          hint={t('teacher.duplicate.hint')}
         />
       </form>
     </Modal>

@@ -85,6 +85,13 @@ export default {
     tableView: "Jadval ko'rinishi",
     noData: "Ko'rsatish uchun ma'lumot yo'q",
     tableLabel: '{title}: jadval',
+    valueDefault: 'Qiymat',
+    nameDefault: 'Nomi',
+    countCol: 'Soni',
+    shareCol: 'Ulushi',
+    total: 'Jami',
+    donutSummary: '{title}. Jami {total}{unit}: {items}.',
+    donutItem: '{name} — {value}{unit} ({percent}%)',
   },
   roles: {
     admin: 'Administrator',

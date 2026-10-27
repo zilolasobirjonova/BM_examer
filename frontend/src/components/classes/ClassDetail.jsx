@@ -8,6 +8,7 @@ import { Badge, Button, ConfirmModal, DataTable, EmptyState, ErrorState, PageHea
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import useUrlFilters from '../../hooks/useUrlFilters';
+import { useI18n } from '../../i18n';
 import { errorWithHint, extractApiError } from '../../utils/extractApiError';
 import { formatDate } from '../../utils/formatDate';
 import { STATUS_LABELS, STATUS_VARIANTS, label } from '../../utils/labels';
@@ -24,20 +25,21 @@ const DEFAULT_FILTERS = { search: '', ordering: 'username', page: 1, pageSize: 2
 const TESTS_LIMIT = 100;
 
 function ClassTests({ classId, mode }) {
+  const { t } = useI18n();
   const isAdmin = mode === 'admin';
   const tests = useAsync((signal) => listTests({ access: 'classes', page_size: TESTS_LIMIT, ordering: '-created_at' }, { signal }), `class-tests:${classId}`);
   const rows = testsOfClass(tests.data?.results, classId);
   const truncated = (tests.data?.count ?? 0) > TESTS_LIMIT;
-  const testHref = (t) => (isAdmin ? `/admin/tests/${t.id}` : `/teacher/tests/${t.id}`);
+  const testHref = (test) => (isAdmin ? `/admin/tests/${test.id}` : `/teacher/tests/${test.id}`);
 
   return (
     <section className="class-section" aria-labelledby="class-tests-title" aria-busy={tests.loading}>
       <div className="class-section__head">
-        <h2 id="class-tests-title">Tayinlangan testlar</h2>
+        <h2 id="class-tests-title">{t('classes.detail.tests.title')}</h2>
         {!isAdmin && (
           <Link to="/teacher/tests/new" className="btn btn--secondary btn--sm">
             <FiPlus aria-hidden="true" />
-            <span className="btn__label">Yangi test</span>
+            <span className="btn__label">{t('classes.detail.tests.newTest')}</span>
           </Link>
         )}
       </div>
@@ -45,33 +47,33 @@ function ClassTests({ classId, mode }) {
         <ErrorState message={tests.error.message} onRetry={tests.reload} compact />
       ) : tests.loading && !tests.data ? (
         <div role="status">
-          <span className="sr-only">Testlar yuklanmoqda…</span>
+          <span className="sr-only">{t('classes.detail.tests.loading')}</span>
           <Skeleton height={56} radius="12px" />
         </div>
       ) : rows.length === 0 ? (
         <EmptyState
           compact
           icon={<FiClipboard />}
-          title="Bu sinfga hali test tayinlanmagan"
-          description={isAdmin ? undefined : "Test yaratishda yoki test sozlamalarida \"Kim yecha oladi\" bo'limidan shu sinfni tanlang."}
+          title={t('classes.detail.tests.emptyTitle')}
+          description={isAdmin ? undefined : t('classes.detail.tests.emptyDesc')}
         />
       ) : (
         <ul className="class-tests">
-          {rows.map((t) => (
-            <li key={t.id} className="class-tests__item">
+          {rows.map((test) => (
+            <li key={test.id} className="class-tests__item">
               <div className="class-tests__main">
-                <Link to={testHref(t)} className="cell-title cell-wrap">
-                  {t.title}
+                <Link to={testHref(test)} className="cell-title cell-wrap">
+                  {test.title}
                 </Link>
                 <span className="class-tests__badges">
-                  <Badge variant={STATUS_VARIANTS[t.status]}>{label(STATUS_LABELS, t.status)}</Badge>
-                  <span className="cell-mono cell-sub">{t.test_code}</span>
+                  <Badge variant={STATUS_VARIANTS[test.status]}>{label(STATUS_LABELS, test.status)}</Badge>
+                  <span className="cell-mono cell-sub">{test.test_code}</span>
                 </span>
               </div>
               {!isAdmin && (
-                <Link to={`/teacher/tests/${t.id}?tab=results&class=${classId}`} className="btn btn--secondary btn--sm" aria-label={`Natijalar (shu sinf bo'yicha): ${t.title}`}>
+                <Link to={`/teacher/tests/${test.id}?tab=results&class=${classId}`} className="btn btn--secondary btn--sm" aria-label={t('classes.detail.tests.resultsAria', { title: test.title })}>
                   <FiBarChart2 aria-hidden="true" />
-                  <span className="btn__label">Natijalar</span>
+                  <span className="btn__label">{t('classes.detail.tests.results')}</span>
                 </Link>
               )}
             </li>
@@ -80,7 +82,7 @@ function ClassTests({ classId, mode }) {
       )}
       {truncated && (
         <p className="class-tests__note" role="note">
-          Cheklov: ro&apos;yxat sinflarga tayinlangan dastlabki {TESTS_LIMIT} ta (eng yangi) test ichidan tuziladi, shuning uchun eski testlar ko&apos;rinmasligi mumkin.
+          {t('classes.detail.tests.limit', { limit: TESTS_LIMIT })}
         </p>
       )}
     </section>
@@ -94,6 +96,7 @@ function ClassTests({ classId, mode }) {
  * @param {{ mode: 'teacher' | 'admin' }} props
  */
 export default function ClassDetail({ mode }) {
+  const { t, tx } = useI18n();
   const isAdmin = mode === 'admin';
   const base = isAdmin ? '/admin/classes' : '/teacher/classes';
   const { id } = useParams();
@@ -103,7 +106,7 @@ export default function ClassDetail({ mode }) {
 
   const cls = useAsync((signal) => (validId ? getClass(id, { signal }) : Promise.reject({ isAxiosError: true, response: { status: 404, data: {} } })), `class:${id}`);
   const school = cls.data && String(cls.data.id) === String(id) ? cls.data : null;
-  useDocumentTitle(school ? `${school.name} — sinf` : 'Sinf');
+  useDocumentTitle(school ? t('classes.detail.docTitle', { name: school.name }) : t('classes.detail.docTitleDefault'));
 
   const params = { page: filters.page, page_size: filters.pageSize, search: filters.search, ordering: filters.ordering };
   const students = useAsync(
@@ -162,7 +165,7 @@ export default function ClassDetail({ mode }) {
     const target = removing;
     await removeStudent(id, target.id);
     setRemoving(null);
-    toast.success(`${target.full_name} sinfdan olib tashlandi`);
+    toast.success(t('classes.detail.removedOne', { name: target.full_name }));
     afterRemoval(1, [target.id]);
   };
 
@@ -170,7 +173,7 @@ export default function ClassDetail({ mode }) {
     const ids = [...selected];
     const result = await removeStudents(id, ids);
     setBulkOpen(false);
-    toast.success(`${result?.removed ?? ids.length} ta o'quvchi sinfdan olib tashlandi`);
+    toast.success(t('classes.detail.removedBulk', { n: result?.removed ?? ids.length }));
     afterRemoval(ids.length, ids);
   };
 
@@ -178,24 +181,24 @@ export default function ClassDetail({ mode }) {
     try {
       await deleteClass(id);
     } catch (err) {
-      if (err?.response?.status === 409) toast.error("Sinf o'chirilmadi: u testga tayinlangan");
+      if (err?.response?.status === 409) toast.error(t('classes.detail.deleteBlocked'));
       throw err;
     }
     setDialog(null);
-    toast.success(`"${school.name}" sinfi o'chirildi`);
+    toast.success(t('classes.detail.deletedToast', { name: school.name }));
     navigate(base);
   };
 
-  const backLink = { to: base, label: 'Sinflar' };
+  const backLink = { to: base, label: t('classes.detail.backLabel') };
 
   if (cls.error && !school) {
     const gone = cls.error.status === 404;
     return (
       <div className="admin-page">
-        <PageHeader title="Sinf" back={backLink} />
+        <PageHeader title={t('classes.detail.pageTitle')} back={backLink} />
         <ErrorState
-          title={gone ? 'Sinf topilmadi' : "Sinfni yuklab bo'lmadi"}
-          message={gone ? (isAdmin ? 'Bunday sinf mavjud emas.' : 'Bunday sinf mavjud emas yoki u sizga tegishli emas.') : cls.error.message}
+          title={gone ? t('classes.detail.notFoundTitle') : t('classes.detail.loadFailedTitle')}
+          message={gone ? (isAdmin ? t('classes.detail.notFoundAdmin') : t('classes.detail.notFoundTeacher')) : cls.error.message}
           onRetry={gone ? undefined : cls.reload}
         />
       </div>
@@ -205,9 +208,9 @@ export default function ClassDetail({ mode }) {
   if (!school) {
     return (
       <div className="admin-page" aria-busy="true">
-        <PageHeader title="Sinf yuklanmoqda…" back={backLink} />
+        <PageHeader title={t('classes.detail.loading')} back={backLink} />
         <div className="card" role="status">
-          <span className="sr-only">Sinf yuklanmoqda…</span>
+          <span className="sr-only">{t('classes.detail.loading')}</span>
           <Skeleton height={18} width="40%" />
           <Skeleton height={14} style={{ marginTop: 14 }} />
         </div>
@@ -222,7 +225,7 @@ export default function ClassDetail({ mode }) {
         <input
           type="checkbox"
           className="checkbox__input"
-          aria-label="Sahifadagi barcha o'quvchilarni tanlash"
+          aria-label={t('classes.detail.selectAllAria')}
           checked={allOnPage}
           ref={(el) => {
             if (el) el.indeterminate = !allOnPage && someOnPage;
@@ -236,7 +239,7 @@ export default function ClassDetail({ mode }) {
         <input
           type="checkbox"
           className="checkbox__input"
-          aria-label={`Tanlash: ${s.full_name} (@${s.username})`}
+          aria-label={t('classes.detail.selectAria', { name: s.full_name, username: s.username })}
           checked={selected.has(s.id)}
           onChange={() => toggleRow(s.id)}
         />
@@ -244,7 +247,7 @@ export default function ClassDetail({ mode }) {
     },
     {
       key: 'username',
-      header: "O'quvchi",
+      header: t('classes.detail.colStudent'),
       sortable: true,
       className: 'wrap',
       render: (s) => (
@@ -254,20 +257,20 @@ export default function ClassDetail({ mode }) {
         </>
       ),
     },
-    { key: 'grade_level', header: 'Sinf darajasi', render: (s) => formatGrade(s.grade_level) || <span className="cell-muted">Tanlanmagan</span> },
-    { key: 'joined_at', header: "Qo'shilgan", sortable: true, render: (s) => formatDate(s.joined_at) },
-    { key: 'last_login', header: 'Oxirgi kirish', render: (s) => (s.last_login ? formatDate(s.last_login, { withTime: true }) : <span className="cell-muted">Hali kirmagan</span>) },
+    { key: 'grade_level', header: t('classes.detail.colGrade'), render: (s) => formatGrade(s.grade_level) || <span className="cell-muted">{t('classes.detail.gradeNone')}</span> },
+    { key: 'joined_at', header: t('classes.detail.colJoined'), sortable: true, render: (s) => formatDate(s.joined_at) },
+    { key: 'last_login', header: t('classes.detail.colLastLogin'), render: (s) => (s.last_login ? formatDate(s.last_login, { withTime: true }) : <span className="cell-muted">{t('classes.detail.neverLoggedIn')}</span>) },
     {
       key: 'actions',
-      header: 'Amallar',
+      header: t('classes.detail.colActions'),
       hideHeader: true,
       render: (s) => (
         <div className="row-actions">
-          <Button variant="secondary" size="sm" icon={<FiKey aria-hidden="true" />} onClick={() => setResetting(s)} aria-label={`Parolni tiklash: ${s.full_name} (@${s.username})`}>
-            Parolni tiklash
+          <Button variant="secondary" size="sm" icon={<FiKey aria-hidden="true" />} onClick={() => setResetting(s)} aria-label={t('classes.detail.resetAria', { name: s.full_name, username: s.username })}>
+            {t('classes.detail.resetPassword')}
           </Button>
-          <Button variant="danger" size="sm" icon={<FiUserMinus aria-hidden="true" />} onClick={() => setRemoving(s)} aria-label={`Sinfdan olib tashlash: ${s.full_name}`}>
-            Olib tashlash
+          <Button variant="danger" size="sm" icon={<FiUserMinus aria-hidden="true" />} onClick={() => setRemoving(s)} aria-label={t('classes.detail.removeAria', { name: s.full_name })}>
+            {t('classes.detail.remove')}
           </Button>
         </div>
       ),
@@ -285,57 +288,57 @@ export default function ClassDetail({ mode }) {
         actions={
           <div className="status-actions">
             <Button variant="secondary" icon={<FiEdit2 aria-hidden="true" />} onClick={() => setEditing(true)}>
-              Tahrirlash
+              {t('classes.detail.edit')}
             </Button>
             <Button variant="danger" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setDialog('delete')}>
-              O&apos;chirish
+              {t('classes.detail.delete')}
             </Button>
           </div>
         }
       />
 
-      <ul className="class-head" aria-label="Sinf haqida qisqacha">
+      <ul className="class-head" aria-label={t('classes.detail.summaryAria')}>
         <li>
-          <FiUsers aria-hidden="true" /> {school.students_count} ta o&apos;quvchi
+          <FiUsers aria-hidden="true" /> {t('classes.detail.headStudents', { count: Number(school.students_count) || 0 })}
         </li>
         <li>
-          <FiClipboard aria-hidden="true" /> {school.tests_count} ta test
+          <FiClipboard aria-hidden="true" /> {t('classes.detail.headTests', { count: Number(school.tests_count) || 0 })}
         </li>
         <li>
-          <FiCalendar aria-hidden="true" /> Yaratilgan: {formatDate(school.created_at)}
+          <FiCalendar aria-hidden="true" /> {t('classes.detail.headCreated', { date: formatDate(school.created_at) })}
         </li>
         {isAdmin && (
           <li>
-            <FiUser aria-hidden="true" /> O&apos;qituvchi: {school.owner_name}
+            <FiUser aria-hidden="true" /> {t('classes.detail.headOwner', { name: school.owner_name })}
           </li>
         )}
       </ul>
 
       <section className="class-section" aria-labelledby="class-students-title" aria-busy={students.loading}>
         <div className="class-section__head">
-          <h2 id="class-students-title">O&apos;quvchilar</h2>
+          <h2 id="class-students-title">{t('classes.detail.studentsTitle')}</h2>
           <div className="class-section__actions">
             <Button variant="secondary" icon={<FiUpload aria-hidden="true" />} onClick={() => setImporting(true)}>
-              Fayldan qo&apos;shish
+              {t('classes.detail.importBtn')}
             </Button>
             <Button icon={<FiUserPlus aria-hidden="true" />} onClick={() => setAdding(true)}>
-              O&apos;quvchi qo&apos;shish
+              {t('classes.detail.addBtn')}
             </Button>
           </div>
         </div>
 
         <div className="toolbar">
-          <SearchInput label="O'quvchini qidirish" placeholder="Login yoki ism…" value={filters.search} onChange={(search) => update({ search })} />
+          <SearchInput label={t('classes.detail.searchLabel')} placeholder={t('classes.detail.searchPlaceholder')} value={filters.search} onChange={(search) => update({ search })} />
         </div>
 
         {selected.size > 0 && (
-          <div className="class-bulk-bar" role="region" aria-label="Tanlangan o'quvchilar">
-            <p aria-live="polite">{selected.size} ta o&apos;quvchi tanlandi</p>
+          <div className="class-bulk-bar" role="region" aria-label={t('classes.detail.bulkRegion')}>
+            <p aria-live="polite">{t('classes.detail.bulkSelected', { n: selected.size })}</p>
             <Button variant="danger" size="sm" icon={<FiUserMinus aria-hidden="true" />} onClick={() => setBulkOpen(true)}>
-              Tanlanganlarni olib tashlash
+              {t('classes.detail.bulkRemove')}
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-              Tanlovni bekor qilish
+              {t('classes.detail.clearSelection')}
             </Button>
           </div>
         )}
@@ -351,7 +354,7 @@ export default function ClassDetail({ mode }) {
         ) : (
           <>
             <DataTable
-              caption="Sinf o'quvchilari"
+              caption={t('classes.detail.tableCaption')}
               columns={columns}
               rows={rows}
               loading={students.loading}
@@ -361,16 +364,12 @@ export default function ClassDetail({ mode }) {
               emptyContent={
                 <EmptyState
                   icon={<FiUsers />}
-                  title={hasSearch ? 'Hech narsa topilmadi' : "Bu sinfda hali o'quvchilar yo'q"}
-                  description={
-                    hasSearch
-                      ? "Boshqa so'z bilan qidirib ko'ring."
-                      : "\"O'quvchi qo'shish\" orqali ro'yxatdan o'tgan o'quvchilarni login bo'yicha qo'shing yoki \"Fayldan qo'shish\" orqali Excel/CSV fayldan yangi akkauntlar yarating."
-                  }
+                  title={hasSearch ? t('classes.detail.emptySearchTitle') : t('classes.detail.emptyTitle')}
+                  description={hasSearch ? t('classes.detail.emptySearchDesc') : t('classes.detail.emptyDesc')}
                   action={
                     !hasSearch ? (
                       <Button icon={<FiUserPlus aria-hidden="true" />} onClick={() => setAdding(true)}>
-                        O&apos;quvchi qo&apos;shish
+                        {t('classes.detail.addBtn')}
                       </Button>
                     ) : null
                   }
@@ -384,7 +383,7 @@ export default function ClassDetail({ mode }) {
               disabled={students.loading}
               onPageChange={(page) => update({ page })}
               onPageSizeChange={(pageSize) => update({ pageSize })}
-              label="O'quvchilar sahifalash"
+              label={t('classes.detail.paginationLabel')}
             />
           </>
         )}
@@ -398,7 +397,7 @@ export default function ClassDetail({ mode }) {
           onClose={() => setEditing(false)}
           onSaved={(saved) => {
             setEditing(false);
-            toast.success(`"${saved.name}" saqlandi`);
+            toast.success(t('classes.detail.savedToast', { name: saved.name }));
             cls.reload();
           }}
         />
@@ -421,8 +420,8 @@ export default function ClassDetail({ mode }) {
       <ConfirmModal
         open={Boolean(removing)}
         danger
-        title="O'quvchini sinfdan olib tashlash"
-        confirmLabel="Ha, olib tashlash"
+        title={t('classes.detail.removeOneTitle')}
+        confirmLabel={t('classes.detail.removeConfirm')}
         onConfirm={confirmRemoveOne}
         onCancel={() => setRemoving(null)}
         getErrorMessage={extractApiError}
@@ -430,9 +429,13 @@ export default function ClassDetail({ mode }) {
         {removing && (
           <>
             <p>
-              <strong>{removing.full_name}</strong> (@{removing.username}) <strong>{school.name}</strong> sinfidan olib tashlanadi. Uning akkaunti va natijalari saqlanadi.
+              {tx('classes.detail.removeOneBody1', {
+                student: <strong>{removing.full_name}</strong>,
+                username: removing.username,
+                class: <strong>{school.name}</strong>,
+              })}
             </p>
-            <p>Shu sinfga tayinlangan testlarni u endi ko&apos;rmaydi va yangi urinish boshlay olmaydi; boshlangan (ochiq) urinishi davom etadi.</p>
+            <p>{t('classes.detail.removeOneBody2')}</p>
           </>
         )}
       </ConfirmModal>
@@ -440,31 +443,27 @@ export default function ClassDetail({ mode }) {
       <ConfirmModal
         open={bulkOpen}
         danger
-        title="Tanlangan o'quvchilarni olib tashlash"
-        confirmLabel="Ha, olib tashlash"
+        title={t('classes.detail.removeBulkTitle')}
+        confirmLabel={t('classes.detail.removeConfirm')}
         onConfirm={confirmRemoveBulk}
         onCancel={() => setBulkOpen(false)}
         getErrorMessage={extractApiError}
       >
-        <p>
-          <strong>{selected.size}</strong> ta o&apos;quvchi <strong>{school.name}</strong> sinfidan olib tashlanadi. Akkaunt va natijalar saqlanadi.
-        </p>
-        <p>Ular shu sinfga tayinlangan testlarda yangi urinish boshlay olmaydi; ochiq urinishlari davom etadi.</p>
+        <p>{tx('classes.detail.removeBulkBody1', { n: <strong>{selected.size}</strong>, class: <strong>{school.name}</strong> })}</p>
+        <p>{t('classes.detail.removeBulkBody2')}</p>
       </ConfirmModal>
 
       <ConfirmModal
         open={dialog === 'delete'}
         danger
-        title="Sinfni o'chirish"
-        confirmLabel="Ha, o'chirish"
+        title={t('classes.detail.deleteTitle')}
+        confirmLabel={t('classes.detail.deleteConfirm')}
         onConfirm={confirmDelete}
         onCancel={() => setDialog(null)}
         getErrorMessage={errorWithHint}
       >
-        <p>
-          <strong>{school.name}</strong> sinfi o&apos;chiriladi: {school.students_count} ta o&apos;quvchining a&apos;zoligi va testlarga tayinlashlar uziladi. Akkauntlar o&apos;chmaydi.
-        </p>
-        <p>Agar sinf tugallanmagan testning yagona sinfi bo&apos;lsa, o&apos;chirib bo&apos;lmaydi.</p>
+        <p>{tx('classes.detail.deleteBody1', { class: <strong>{school.name}</strong>, n: school.students_count })}</p>
+        <p>{t('classes.detail.deleteBody2')}</p>
       </ConfirmModal>
     </div>
   );

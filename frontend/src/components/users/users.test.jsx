@@ -5,7 +5,8 @@ import userEvent from '@testing-library/user-event';
 import TemporaryPasswordModal from './TemporaryPasswordModal';
 import ResetPasswordFlow from './ResetPasswordFlow';
 import UserCreateModal from './UserCreateModal';
-import BulkStudentsModal, { CANCELLED_MESSAGE, TIMEOUT_MESSAGE } from './BulkStudentsModal';
+import BulkStudentsModal from './BulkStudentsModal';
+import { translate } from '../../i18n/core';
 import * as usersApi from '../../api/users';
 import * as classesApi from '../../api/classes';
 import * as downloadApi from '../../api/download';
@@ -398,7 +399,7 @@ describe('BulkStudentsModal', () => {
     await user.click(screen.getByRole('button', { name: /so'rovni bekor qilish/i }));
     expect(signal.aborted).toBe(true);
     d.reject(Object.assign(new Error('canceled'), { code: 'ERR_CANCELED' }));
-    await waitFor(() => expect(document.body.textContent).toContain(CANCELLED_MESSAGE));
+    await waitFor(() => expect(document.body.textContent).toContain(translate('users.bulk.cancelled')));
     expect(onDone).toHaveBeenCalled(); // server ishni bajargan bo'lishi mumkin
     expect(submitBtn()).toBeEnabled();
   });
@@ -409,7 +410,7 @@ describe('BulkStudentsModal', () => {
     renderPage(<BulkStudentsModal onClose={() => {}} />);
     await upload(user);
     await user.click(submitBtn());
-    expect(await screen.findByRole('alert')).toHaveTextContent(TIMEOUT_MESSAGE);
+    expect(await screen.findByRole('alert')).toHaveTextContent(translate('users.bulk.timeout'));
   });
 
   it('axe: forma va json natija', async () => {

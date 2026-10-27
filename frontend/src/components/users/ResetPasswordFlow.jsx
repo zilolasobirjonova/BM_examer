@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { resetPassword } from '../../api/users';
 import { ConfirmModal } from '../common';
+import { useI18n } from '../../i18n';
 import { resetErrorMessage } from '../../utils/userErrors';
 import TemporaryPasswordModal from './TemporaryPasswordModal';
 
@@ -10,6 +11,7 @@ import TemporaryPasswordModal from './TemporaryPasswordModal';
  * `onDone` — muvaffaqiyatdan keyin darhol (ro'yxatni yangilash uchun).
  */
 export default function ResetPasswordFlow({ target, onClose, onDone }) {
+  const { t, tx } = useI18n();
   const [result, setResult] = useState(null);
   const display = target.full_name || `${target.first_name || ''} ${target.last_name || ''}`.trim();
 
@@ -23,19 +25,25 @@ export default function ResetPasswordFlow({ target, onClose, onDone }) {
     return (
       <TemporaryPasswordModal
         account={{ username: result.username || target.username, full_name: result.full_name || display, temporary_password: result.temporary_password }}
-        title="Vaqtinchalik parol berildi"
-        intro="Eski parol endi ishlamaydi va foydalanuvchi barcha qurilmalardan chiqarildi."
+        title={t('users.reset.doneTitle')}
+        intro={t('users.reset.doneIntro')}
         onClose={onClose}
       />
     );
   }
   return (
-    <ConfirmModal open danger title="Parolni tiklash" confirmLabel="Ha, parolni tiklash" onConfirm={confirm} onCancel={onClose} getErrorMessage={resetErrorMessage}>
+    <ConfirmModal open danger title={t('users.reset.title')} confirmLabel={t('users.reset.confirm')} onConfirm={confirm} onCancel={onClose} getErrorMessage={resetErrorMessage}>
       <p>
-        <strong>@{target.username}</strong>
-        {display ? ` (${display})` : ''} uchun yangi vaqtinchalik parol yaratiladi.
+        {tx('users.reset.body1', {
+          who: (
+            <>
+              <strong>@{target.username}</strong>
+              {display ? ` (${display})` : ''}
+            </>
+          ),
+        })}
       </p>
-      <p>Eski parol ishlamay qoladi, foydalanuvchi tizimdan chiqariladi va keyingi kirishda yangi parol qo&apos;yishi shart bo&apos;ladi. Yangi parol faqat bir marta ko&apos;rsatiladi.</p>
+      <p>{t('users.reset.body2')}</p>
     </ConfirmModal>
   );
 }

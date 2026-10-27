@@ -5,9 +5,10 @@ import { addBankToTest, listBankQuestions, listBanks } from '../../api/banks';
 import { Button, Checkbox, ErrorState, Modal, Pagination, SearchInput, Select, Skeleton } from '../../components/common';
 import MathRenderer from '../../components/common/MathRenderer';
 import useAsync from '../../hooks/useAsync';
+import { useI18n } from '../../i18n';
 import { errorWithHint } from '../../utils/extractApiError';
 import { QUESTION_TYPE_LABELS, label } from '../../utils/labels';
-import { formatPoints } from '../../utils/formatScore';
+import { pointsLabel } from '../../utils/formatScore';
 import './Teacher5b.css';
 
 const PAGE_SIZE = 10;
@@ -18,6 +19,7 @@ const PAGE_SIZE = 10;
  * (chaqiruvchi tekshiradi; backend ham 409 test_not_draft beradi). Tanlov sahifalar orasida saqlanadi.
  */
 export default function AddFromBankModal({ test, onClose, onAdded }) {
+  const { t, tx } = useI18n();
   const [bankId, setBankId] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -29,10 +31,10 @@ export default function AddFromBankModal({ test, onClose, onAdded }) {
   const banks = useMemo(() => banksState.data?.results ?? [], [banksState.data]);
   const bankOptions = useMemo(
     () => [
-      { value: '', label: banksState.loading && !banksState.data ? 'Banklar yuklanmoqda…' : 'Bankni tanlang…' },
-      ...banks.map((b) => ({ value: String(b.id), label: `${b.name} — ${b.subject_name} (${b.questions_count ?? 0} ta savol)` })),
+      { value: '', label: banksState.loading && !banksState.data ? t('teacher.addFromBank.loadingBanks') : t('teacher.addFromBank.pickBank') },
+      ...banks.map((b) => ({ value: String(b.id), label: `${b.name} — ${b.subject_name} (${t('teacher.detail.questionsCount', { count: b.questions_count ?? 0 })})` })),
     ],
-    [banks, banksState.loading, banksState.data],
+    [banks, banksState.loading, banksState.data, t],
   );
 
   const params = { page, page_size: PAGE_SIZE, search };
@@ -89,22 +91,22 @@ export default function AddFromBankModal({ test, onClose, onAdded }) {
     <Modal
       open
       onClose={close}
-      title="Bankdan savol qo'shish"
+      title={t('teacher.addFromBank.title')}
       size="lg"
       closeOnBackdrop={false}
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={saving}>
-            Bekor qilish
+            {t('common.cancel')}
           </Button>
           <Button icon={<FiPlus aria-hidden="true" />} onClick={submit} loading={saving} disabled={selected.size === 0}>
-            {selected.size > 0 ? `Qo'shish (${selected.size})` : "Qo'shish"}
+            {selected.size > 0 ? t('teacher.addToTest.add', { n: selected.size }) : t('teacher.addFromBank.add')}
           </Button>
         </>
       }
     >
       <p className="field__hint">
-        Tanlangan savollar variantlari bilan <strong>{test.title}</strong> testiga nusxalanadi; bankdagi savollar o&apos;zgarmaydi.
+        {tx('teacher.addFromBank.hint', { test: <strong>{test.title}</strong> })}
       </p>
       {problem && (
         <p className="form-banner" role="alert">
@@ -115,18 +117,18 @@ export default function AddFromBankModal({ test, onClose, onAdded }) {
         <ErrorState compact message={banksState.error.message} onRetry={banksState.reload} />
       ) : noBanks ? (
         <p role="note">
-          Savol banklaringiz yo&apos;q. <Link to="/teacher/banks">Savol banklari</Link> bo&apos;limida bank yarating.
+          {tx('teacher.addFromBank.noBanks', { link: <Link to="/teacher/banks">{t('teacher.addFromBank.banksLink')}</Link> })}
         </p>
       ) : (
-        <Select label="Savol banki" value={bankId} onChange={changeBank} options={bankOptions} data-autofocus />
+        <Select label={t('teacher.dashboard.bank')} value={bankId} onChange={changeBank} options={bankOptions} data-autofocus />
       )}
 
       {bankId && (
         <div className="admin-section" aria-busy={qState.loading}>
           <div className="toolbar">
             <SearchInput
-              label="Bank savollarini qidirish"
-              placeholder="Savol matni bo'yicha…"
+              label={t('teacher.bankDetail.searchLabel')}
+              placeholder={t('questions.tab.searchPlaceholder')}
               onChange={(v) => {
                 setSearch(v);
                 setPage(1);
@@ -137,15 +139,15 @@ export default function AddFromBankModal({ test, onClose, onAdded }) {
             <ErrorState compact message={qState.error.message} onRetry={qState.reload} />
           ) : qState.loading && !qState.data ? (
             <div role="status">
-              <span className="sr-only">Savollar yuklanmoqda…</span>
+              <span className="sr-only">{t('questions.tab.loading')}</span>
               <Skeleton height={16} width="70%" />
               <Skeleton height={16} width="50%" style={{ marginTop: 8 }} />
             </div>
           ) : rows.length === 0 ? (
-            <p role="note">{search ? 'Hech narsa topilmadi.' : "Bu bankda savollar yo'q."}</p>
+            <p role="note">{search ? t('teacher.addFromBank.nothingFound') : t('teacher.addFromBank.none')}</p>
           ) : (
             <>
-              <Checkbox label="Shu sahifadagi hammasini tanlash" checked={allOnPage} onChange={togglePage} />
+              <Checkbox label={t('teacher.bankDetail.selectPage')} checked={allOnPage} onChange={togglePage} />
               <ul className="pick-list">
                 {rows.map((q) => (
                   <li key={q.id} className="pick-list__item">
@@ -153,15 +155,15 @@ export default function AddFromBankModal({ test, onClose, onAdded }) {
                       label={<MathRenderer text={q.text} />}
                       checked={selected.has(q.id)}
                       onChange={() => toggle(q.id)}
-                      hint={`${label(QUESTION_TYPE_LABELS, q.question_type)} • ${formatPoints(q.points)} ball`}
+                      hint={`${label(QUESTION_TYPE_LABELS, q.question_type)} • ${pointsLabel(q.points)}`}
                     />
                   </li>
                 ))}
               </ul>
               <p className="pick-list__meta" role="status" aria-live="polite">
-                Tanlangan: {selected.size} ta
+                {t('teacher.bankDetail.selected', { n: selected.size })}
               </p>
-              <Pagination page={page} pageSize={PAGE_SIZE} count={count} disabled={qState.loading} onPageChange={setPage} label="Bank savollari sahifalash" />
+              <Pagination page={page} pageSize={PAGE_SIZE} count={count} disabled={qState.loading} onPageChange={setPage} label={t('teacher.addFromBank.paginationLabel')} />
             </>
           )}
         </div>

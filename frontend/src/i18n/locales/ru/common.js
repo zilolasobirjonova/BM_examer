@@ -87,6 +87,13 @@ export default {
     tableView: 'Таблица',
     noData: 'Нет данных для отображения',
     tableLabel: '{title}: таблица',
+    valueDefault: 'Значение',
+    nameDefault: 'Название',
+    countCol: 'Количество',
+    shareCol: 'Доля',
+    total: 'Всего',
+    donutSummary: '{title}. Всего {total}{unit}: {items}.',
+    donutItem: '{name} — {value}{unit} ({percent}%)',
   },
   roles: {
     admin: 'Администратор',

@@ -589,6 +589,6 @@ BM_Exam_project/
 
 ### 📌 Bosqich 16: Xalqaro tayyorlik — ko'p tillilik va huquqiy sahifalar
 - [ ] i18n infratuzilmasi (yengil, tashqi kutubxonasiz): tillar uz (lotin, standart), ru, en; til tanlagich; tanlov saqlanadi; `<html lang>`; sana/son formatlari tilga mos
-- [ ] Matnlarni til fayllariga ko'chirish: umumiy/kirish/o'quvchi (16a), o'qituvchi/admin (16b); backend xato kodlari uchun tarjima (CODE_HINTS)
+- [x] Matnlarni til fayllariga ko'chirish: umumiy/kirish/o'quvchi (16a), o'qituvchi/admin (16b); backend xato kodlari uchun tarjima (CODE_HINTS)
 - [ ] Maxfiylik siyosati va Foydalanish shartlari sahifalari (NAMUNAVIY matn; yurist ko'rib chiqishi shart), cookie/saqlash haqida qisqa izoh
 - [ ] Vaqt zonasi: sanalar foydalanuvchi mahalliy vaqtida ko'rsatiladi (tekshiruv)

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createClass, updateClass } from '../../api/classes';
 import { Button, Input, Modal, Textarea } from '../common';
+import { useT } from '../../i18n';
 import { parseApiError } from '../../utils/extractApiError';
 import { CLASS_DESCRIPTION_MAX, CLASS_NAME_MAX } from '../../utils/classes';
 
@@ -12,6 +13,7 @@ const FIELDS = ['name', 'description'];
  * `onSaved(saved, wasEdit)` — muvaffaqiyatdan keyin (oynani yopish chaqiruvchida).
  */
 export default function ClassFormModal({ schoolClass, onClose, onSaved }) {
+  const t = useT();
   const isEdit = Boolean(schoolClass);
   const [values, setValues] = useState({ name: schoolClass?.name ?? '', description: schoolClass?.description ?? '' });
   const [saving, setSaving] = useState(false);
@@ -29,7 +31,7 @@ export default function ClassFormModal({ schoolClass, onClose, onSaved }) {
     const name = values.name.trim();
     const description = values.description.trim();
     if (!name) {
-      setErrors({ name: 'Sinf nomi majburiy.' });
+      setErrors({ name: t('classes.form.nameRequired') });
       return;
     }
     setSaving(true);
@@ -63,15 +65,15 @@ export default function ClassFormModal({ schoolClass, onClose, onSaved }) {
     <Modal
       open
       onClose={close}
-      title={isEdit ? 'Sinfni tahrirlash' : 'Yangi sinf'}
+      title={isEdit ? t('classes.form.titleEdit') : t('classes.form.titleNew')}
       closeOnBackdrop={false}
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={saving}>
-            Bekor qilish
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="class-form" loading={saving}>
-            {isEdit ? 'Saqlash' : 'Yaratish'}
+            {isEdit ? t('common.save') : t('classes.form.create')}
           </Button>
         </>
       }
@@ -84,24 +86,24 @@ export default function ClassFormModal({ schoolClass, onClose, onSaved }) {
       <form id="class-form" className="form-grid" onSubmit={submit} noValidate>
         <Input
           className="span-2"
-          label="Sinf nomi"
+          label={t('classes.form.nameLabel')}
           required
           value={values.name}
           onChange={set('name')}
           error={errors.name}
           maxLength={CLASS_NAME_MAX}
-          hint="Masalan: 9-A yoki Ingliz tili guruhi"
+          hint={t('classes.form.nameHint')}
           autoComplete="off"
           data-autofocus
         />
         <Textarea
           className="span-2"
-          label="Tavsif"
+          label={t('classes.form.descLabel')}
           value={values.description}
           onChange={set('description')}
           error={errors.description}
           maxLength={CLASS_DESCRIPTION_MAX}
-          hint="Ixtiyoriy: sinf haqida qisqa izoh."
+          hint={t('classes.form.descHint')}
         />
       </form>
     </Modal>

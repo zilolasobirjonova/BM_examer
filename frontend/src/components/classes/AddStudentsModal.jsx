@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { FiInfo } from 'react-icons/fi';
 import { addStudents } from '../../api/classes';
 import { Button, Modal, Textarea } from '../common';
+import { useI18n } from '../../i18n';
 import { parseApiError } from '../../utils/extractApiError';
 import { MAX_BATCH, USERNAME_MAX, parseUsernames } from '../../utils/classes';
 import ResultSummaryPanel from './ResultSummaryPanel';
@@ -15,6 +16,7 @@ import './Classes.css';
  * (qo'shildi / allaqachon a'zo / topilmadi / o'quvchi emas); jadvalni yangilash uchun `onChanged` darhol chaqiriladi.
  */
 export default function AddStudentsModal({ classId, className, onClose, onChanged, onOpenBulk }) {
+  const { t, tx } = useI18n();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -22,16 +24,16 @@ export default function AddStudentsModal({ classId, className, onClose, onChange
 
   const parsed = useMemo(() => parseUsernames(text), [text]);
   const problem = parsed.overLimit
-    ? `Bir martada ko'pi bilan ${MAX_BATCH} ta o'quvchi qo'shish mumkin (hozir ${parsed.names.length} ta). Ro'yxatni bo'lib yuboring.`
+    ? t('classes.add.problemOver', { max: MAX_BATCH, n: parsed.names.length })
     : parsed.tooLong.length
-      ? `Username ${USERNAME_MAX} belgidan uzun bo'lmasligi kerak: ${parsed.tooLong[0].slice(0, 30)}…`
+      ? t('classes.add.problemLong', { max: USERNAME_MAX, name: parsed.tooLong[0].slice(0, 30) })
       : '';
 
   const submit = async (e) => {
     e.preventDefault();
     if (busy) return;
     if (parsed.names.length === 0) {
-      setError("Kamida bitta username kiriting.");
+      setError(t('classes.add.errEmpty'));
       return;
     }
     if (problem) return;
@@ -67,26 +69,26 @@ export default function AddStudentsModal({ classId, className, onClose, onChange
     const notFound = result.not_found ?? [];
     const notStudents = result.not_students ?? [];
     const stats = [
-      { key: 'added', text: `${added} ta o'quvchi qo'shildi`, tone: added > 0 ? 'success' : 'neutral' },
-      { key: 'already', text: `${already} ta allaqachon a'zo edi`, tone: 'neutral' },
+      { key: 'added', text: t('classes.add.statAdded', { n: added }), tone: added > 0 ? 'success' : 'neutral' },
+      { key: 'already', text: t('classes.add.statAlready', { n: already }), tone: 'neutral' },
     ];
-    if (notFound.length) stats.push({ key: 'nf', text: `${notFound.length} ta username topilmadi`, tone: 'warning' });
-    if (notStudents.length) stats.push({ key: 'ns', text: `${notStudents.length} ta foydalanuvchi o'quvchi emas`, tone: 'warning' });
+    if (notFound.length) stats.push({ key: 'nf', text: t('classes.add.statNotFound', { n: notFound.length }), tone: 'warning' });
+    if (notStudents.length) stats.push({ key: 'ns', text: t('classes.add.statNotStudents', { n: notStudents.length }), tone: 'warning' });
     resultBody = (
       <ResultSummaryPanel
-        title="Qo'shish natijasi"
+        title={t('classes.add.resultTitle')}
         stats={stats}
         lists={[
           {
             key: 'not-found',
-            title: 'Topilmagan username’lar',
-            description: "Bunday login bilan foydalanuvchi yo'q: u hali ro'yxatdan o'tmagan yoki login xato yozilgan bo'lishi mumkin.",
+            title: t('classes.add.notFoundTitle'),
+            description: t('classes.add.notFoundDesc'),
             items: notFound,
           },
           {
             key: 'not-students',
-            title: "O'quvchi bo'lmagan foydalanuvchilar",
-            description: "Bu foydalanuvchilar o'qituvchi yoki admin: faqat o'quvchilarni sinfga qo'shish mumkin.",
+            title: t('classes.add.notStudentsTitle'),
+            description: t('classes.add.notStudentsDesc'),
             items: notStudents,
           },
         ]}
@@ -96,37 +98,39 @@ export default function AddStudentsModal({ classId, className, onClose, onChange
       <>
         {notFound.length > 0 && (
           <Button variant="secondary" onClick={() => again(notFound.join('\n'))}>
-            Topilmaganlarni qayta urinish
+            {t('classes.add.retryNotFound')}
           </Button>
         )}
         <Button variant="secondary" onClick={() => again('')}>
-          Yana qo&apos;shish
+          {t('classes.add.addMore')}
         </Button>
-        <Button onClick={close}>Yopish</Button>
+        <Button onClick={close}>{t('common.close')}</Button>
       </>
     );
   }
 
   const countText =
     parsed.names.length === 0
-      ? 'Hozircha username kiritilmagan.'
-      : `${parsed.names.length} ta username${parsed.duplicates ? `, ${parsed.duplicates} ta takror olib tashlandi` : ''}.`;
+      ? t('classes.add.countNone')
+      : parsed.duplicates
+        ? t('classes.add.countDup', { n: parsed.names.length, dup: parsed.duplicates })
+        : t('classes.add.count', { n: parsed.names.length });
 
   return (
     <Modal
       open
       onClose={close}
-      title={result ? `Natija: ${className}` : `O'quvchilarni qo'shish: ${className}`}
+      title={result ? t('classes.add.titleResult', { name: className }) : t('classes.add.titleAdd', { name: className })}
       size="lg"
       closeOnBackdrop={false}
       footer={
         resultFooter || (
           <>
             <Button variant="secondary" onClick={close} disabled={busy}>
-              Bekor qilish
+              {t('common.cancel')}
             </Button>
             <Button type="submit" form="add-students-form" loading={busy} disabled={Boolean(problem)}>
-              Qo&apos;shish
+              {t('classes.add.submit')}
             </Button>
           </>
         )
@@ -135,7 +139,7 @@ export default function AddStudentsModal({ classId, className, onClose, onChange
       {resultBody}
       <form id="add-students-form" hidden={Boolean(result)} onSubmit={submit} noValidate>
         <Textarea
-          label="O'quvchilar logini (username)"
+          label={t('classes.add.fieldLabel')}
           rows={8}
           value={text}
           onChange={(e) => {
@@ -144,7 +148,7 @@ export default function AddStudentsModal({ classId, className, onClose, onChange
           }}
           error={error || problem || undefined}
           placeholder={'oquvchi1\noquvchi2, oquvchi3'}
-          hint="Har bir login yangi qatordan yoki vergul/probel bilan ajratiladi. Ro'yxatni (masalan, Excel ustunini) to'g'ridan-to'g'ri joylashtirishingiz mumkin."
+          hint={t('classes.add.fieldHint')}
           autoComplete="off"
           spellCheck={false}
           data-autofocus
@@ -155,15 +159,15 @@ export default function AddStudentsModal({ classId, className, onClose, onChange
         <p className="form-note-box add-students__note" role="note">
           <FiInfo aria-hidden="true" />
           <span>
-            O&apos;quvchi hali ro&apos;yxatdan o&apos;tmagan bo&apos;lsa, uni o&apos;zi ro&apos;yxatdan o&apos;tkazing yoki{' '}
-            {onOpenBulk ? (
-              <button type="button" className="users-link" onClick={onOpenBulk} disabled={busy}>
-                Excel/CSV fayldan yangi akkauntlar yarating
-              </button>
-            ) : (
-              'Excel/CSV fayldan yangi akkauntlar yarating'
-            )}
-            .
+            {tx('classes.add.note', {
+              link: onOpenBulk ? (
+                <button type="button" className="users-link" onClick={onOpenBulk} disabled={busy}>
+                  {t('classes.add.noteLink')}
+                </button>
+              ) : (
+                t('classes.add.noteLink')
+              ),
+            })}
           </span>
         </p>
       </form>

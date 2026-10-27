@@ -1,5 +1,6 @@
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import usePrefersReducedMotion from '../../hooks/usePrefersReducedMotion';
+import { useT } from '../../i18n';
 import ChartCard from './ChartCard';
 import { AXIS_TICK, TOOLTIP_STYLE, truncate } from './chartTheme';
 
@@ -15,8 +16,8 @@ export default function BarChartCard({
   title,
   description,
   data,
-  valueLabel = 'Qiymat',
-  nameLabel = 'Nomi',
+  valueLabel,
+  nameLabel,
   unit = '',
   color = 'var(--chart-1)',
   layout = 'columns',
@@ -25,7 +26,10 @@ export default function BarChartCard({
   hasData,
   extraColumns = [],
 }) {
+  const t = useT();
   const reduced = usePrefersReducedMotion();
+  const valueHeader = valueLabel ?? t('common.chart.valueDefault');
+  const nameHeader = nameLabel ?? t('common.chart.nameDefault');
   const horizontal = layout === 'horizontal-bars';
   const anyValue = hasData ?? data.some((d) => d.value > 0);
   const unitText = unit ? `${unit}` : '';
@@ -43,7 +47,7 @@ export default function BarChartCard({
       empty={data.length === 0 || !anyValue}
       emptyText={emptyText}
       table={{
-        columns: [{ key: 'name', header: nameLabel }, { key: 'value', header: valueLabel, align: 'right' }, ...extraColumns],
+        columns: [{ key: 'name', header: nameHeader }, { key: 'value', header: valueHeader, align: 'right' }, ...extraColumns],
         rows: data.map((d, i) => ({ ...d, id: d.id ?? `${d.name}-${i}`, value: fmt(d.value) })),
       }}
     >
@@ -67,7 +71,7 @@ export default function BarChartCard({
                 <YAxis tick={AXIS_TICK} stroke="var(--chart-grid)" allowDecimals={false} domain={[0, max ?? 'auto']} />
               </>
             )}
-            <Tooltip {...TOOLTIP_STYLE} formatter={(value) => [fmt(value), valueLabel]} />
+            <Tooltip {...TOOLTIP_STYLE} formatter={(value) => [fmt(value), valueHeader]} />
             <Bar dataKey="value" fill={color} radius={horizontal ? [0, 6, 6, 0] : [6, 6, 0, 0]} maxBarSize={44} isAnimationActive={!reduced}>
               {data.map((d, i) => (d.fill ? <Cell key={d.id ?? `${d.name}-${i}`} fill={d.fill} /> : null))}
               <LabelList dataKey="value" position={horizontal ? 'right' : 'top'} formatter={fmt} fill="var(--text)" fontSize={12} fontWeight={600} />

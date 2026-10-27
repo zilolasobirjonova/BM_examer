@@ -25,6 +25,7 @@ import useUrlFilters from '../../hooks/useUrlFilters';
 import useAsync from '../../hooks/useAsync';
 import useAuth from '../../hooks/useAuth';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
+import { useI18n } from '../../i18n';
 import { parseApiError } from '../../utils/extractApiError';
 import { formatDate } from '../../utils/formatDate';
 import { formatGrade, gradeOptions, parseGrade } from '../../utils/grades';
@@ -32,25 +33,7 @@ import { ROLE_VARIANTS, TEACHER_REQUEST_LABELS, TEACHER_REQUEST_VARIANTS, fullNa
 import { ROLE_LABELS } from '../../utils/roles';
 import './Admin.css';
 
-const ROLE_FILTER = [
-  { value: '', label: 'Barcha rollar' },
-  { value: 'admin', label: ROLE_LABELS.admin },
-  { value: 'teacher', label: ROLE_LABELS.teacher },
-  { value: 'student', label: ROLE_LABELS.student },
-];
-const ROLE_FORM = ROLE_FILTER.slice(1);
-const ACTIVE_FILTER = [
-  { value: '', label: 'Barcha holatlar' },
-  { value: 'true', label: 'Faol' },
-  { value: 'false', label: 'Nofaol' },
-];
-const REQUEST_FILTER = [
-  { value: '', label: "So'rov: barchasi" },
-  { value: 'pending', label: "So'rov: kutilmoqda" },
-  { value: 'rejected', label: "So'rov: rad etilgan" },
-];
 const FORM_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'role', 'is_active', 'grade_level'];
-const GRADE_FORM_OPTIONS = gradeOptions('Tanlanmagan');
 
 // URL query: ?search=&role=&active=&teacher_request=&ordering=&page=&page_size= (useUrlFilters)
 const INITIAL_FILTERS = { search: '', role: '', active: '', teacher_request: '', ordering: '-created_at', page: 1, pageSize: 20 };
@@ -62,22 +45,12 @@ const withHint = (err) => {
   return p.hint && p.code !== 'user_has_data' ? `${p.message} ${p.hint}` : p.message;
 };
 
-const ACTION_TEXT = {
-  approve: {
-    title: "O'qituvchi so'rovini tasdiqlash",
-    confirm: 'Ha, tasdiqlash',
-    run: (id) => approveTeacher(id),
-    done: (u) => `@${u.username} o'qituvchi bo'ldi`,
-  },
-  reject: {
-    title: "O'qituvchi so'rovini rad etish",
-    confirm: 'Ha, rad etish',
-    run: (id) => rejectTeacher(id),
-    done: (u) => `@${u.username} so'rovi rad etildi`,
-  },
-};
+const ACTION_RUN = { approve: (id) => approveTeacher(id), reject: (id) => rejectTeacher(id) };
 
 function UserEditModal({ user, isSelf, onClose, onSaved }) {
+  const { t } = useI18n();
+  const roleOptions = ['admin', 'teacher', 'student'].map((value) => ({ value, label: ROLE_LABELS[value] }));
+  const gradeFormOptions = gradeOptions(t('admin.users.gradeNone'));
   const [values, setValues] = useState({
     first_name: user.first_name || '',
     last_name: user.last_name || '',
@@ -128,15 +101,15 @@ function UserEditModal({ user, isSelf, onClose, onSaved }) {
     <Modal
       open
       onClose={close}
-      title={`Tahrirlash: @${user.username}`}
+      title={t('admin.users.edit.title', { username: user.username })}
       closeOnBackdrop={false}
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={saving}>
-            Bekor qilish
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="user-edit-form" loading={saving}>
-            Saqlash
+            {t('common.save')}
           </Button>
         </>
       }
@@ -147,45 +120,45 @@ function UserEditModal({ user, isSelf, onClose, onSaved }) {
         </p>
       )}
       <form id="user-edit-form" className="form-grid" onSubmit={submit} noValidate>
-        <Input label="Ism" value={values.first_name} onChange={set('first_name')} error={errors.first_name} maxLength={150} autoComplete="off" />
-        <Input label="Familiya" value={values.last_name} onChange={set('last_name')} error={errors.last_name} maxLength={150} autoComplete="off" />
-        <Input className="span-2" label="Email" type="email" value={values.email} onChange={set('email')} error={errors.email} autoComplete="off" />
-        <Input className="span-2" label="Telefon" type="tel" value={values.phone} onChange={set('phone')} error={errors.phone} maxLength={20} autoComplete="off" />
+        <Input label={t('admin.users.edit.firstName')} value={values.first_name} onChange={set('first_name')} error={errors.first_name} maxLength={150} autoComplete="off" />
+        <Input label={t('admin.users.edit.lastName')} value={values.last_name} onChange={set('last_name')} error={errors.last_name} maxLength={150} autoComplete="off" />
+        <Input className="span-2" label={t('admin.users.colEmail')} type="email" value={values.email} onChange={set('email')} error={errors.email} autoComplete="off" />
+        <Input className="span-2" label={t('admin.users.edit.phone')} type="tel" value={values.phone} onChange={set('phone')} error={errors.phone} maxLength={20} autoComplete="off" />
         {user.teacher_request && (
           <p className="span-2 form-note">
-            So&apos;rov holati:{' '}
+            {t('admin.users.edit.requestState')}{' '}
             <Badge variant={TEACHER_REQUEST_VARIANTS[user.teacher_request]}>{TEACHER_REQUEST_LABELS[user.teacher_request] || user.teacher_request}</Badge>
-            <span className="form-note__hint"> (faqat ko&apos;rish; tasdiqlash/rad etish ro&apos;yxatdagi amallar orqali)</span>
+            <span className="form-note__hint">{t('admin.users.edit.requestHint')}</span>
           </p>
         )}
         <Select
           className="span-2"
-          label="Rol"
+          label={t('admin.users.edit.role')}
           value={values.role}
           onChange={(role) => setValues((v) => ({ ...v, role }))}
-          options={ROLE_FORM}
+          options={roleOptions}
           error={errors.role}
           disabled={isSelf}
-          hint={isSelf ? "O'z rolingizni o'zgartira olmaysiz." : undefined}
+          hint={isSelf ? t('admin.users.edit.roleSelfHint') : undefined}
         />
         {user.role === 'student' && values.role === 'student' && (
           <Select
             className="span-2"
-            label="Sinf darajasi"
+            label={t('admin.users.edit.grade')}
             value={values.grade_level}
             onChange={(grade_level) => setValues((v) => ({ ...v, grade_level }))}
-            options={GRADE_FORM_OPTIONS}
+            options={gradeFormOptions}
             error={errors.grade_level}
-            hint="Ixtiyoriy. Darajali testlar faqat mos darajadagi o'quvchilarga ko'rinadi."
+            hint={t('admin.users.edit.gradeHint')}
           />
         )}
         <Checkbox
           className="span-2"
-          label="Faol (tizimga kira oladi)"
+          label={t('admin.users.edit.isActive')}
           checked={values.is_active}
           onChange={(e) => setValues((v) => ({ ...v, is_active: e.target.checked }))}
           disabled={isSelf}
-          hint={isSelf ? "O'zingizni nofaol qila olmaysiz." : errors.is_active}
+          hint={isSelf ? t('admin.users.edit.activeSelfHint') : errors.is_active}
         />
       </form>
     </Modal>
@@ -193,7 +166,36 @@ function UserEditModal({ user, isSelf, onClose, onSaved }) {
 }
 
 export default function AdminUsers() {
-  useDocumentTitle('Foydalanuvchilar');
+  const { t, tx } = useI18n();
+  useDocumentTitle(t('admin.users.docTitle'));
+  const roleFilter = [
+    { value: '', label: t('admin.users.allRoles') },
+    { value: 'admin', label: ROLE_LABELS.admin },
+    { value: 'teacher', label: ROLE_LABELS.teacher },
+    { value: 'student', label: ROLE_LABELS.student },
+  ];
+  const activeFilter = [
+    { value: '', label: t('admin.users.allStatuses') },
+    { value: 'true', label: t('admin.users.active') },
+    { value: 'false', label: t('admin.users.inactive') },
+  ];
+  const requestFilter = [
+    { value: '', label: t('admin.users.requestAll') },
+    { value: 'pending', label: TEACHER_REQUEST_LABELS.pending },
+    { value: 'rejected', label: TEACHER_REQUEST_LABELS.rejected },
+  ];
+  const actionText = {
+    approve: {
+      title: t('admin.users.approveTitle'),
+      confirm: t('admin.users.approveConfirm'),
+      done: (u) => t('admin.users.approved', { username: u.username }),
+    },
+    reject: {
+      title: t('admin.users.rejectTitle'),
+      confirm: t('admin.users.rejectConfirm'),
+      done: (u) => t('admin.users.rejected', { username: u.username }),
+    },
+  };
   const { user: me, refreshUser } = useAuth();
   // Filtrlar URL query'da: orqaga/oldinga va tafsilotdan qaytganda tiklanadi; har o'zgarishda 1-sahifa.
   const [filters, update] = useUrlFilters(INITIAL_FILTERS);
@@ -229,7 +231,7 @@ export default function AdminUsers() {
 
   const onSaved = (updated) => {
     setEditing(null);
-    toast.success(`@${updated.username} ma'lumotlari saqlandi`);
+    toast.success(t('admin.users.saved', { username: updated.username }));
     // ATAYIN jim: saqlash allaqachon muvaffaqiyatli (toast); faqat o'z Navbar nusxasini yangilash urinishi, keyingi so'rovda tiklanadi.
     if (updated.id === me?.id) refreshUser().catch(() => {});
     reload();
@@ -245,15 +247,15 @@ export default function AdminUsers() {
     const target = deleting;
     await updateUser(target.id, { is_active: false });
     closeDelete();
-    toast.success(`@${target.username} nofaol qilindi`);
+    toast.success(t('admin.users.deactivated', { username: target.username }));
     reload();
   };
 
   const confirmResolve = async () => {
     const { user: target, action } = resolving;
-    const cfg = ACTION_TEXT[action];
+    const cfg = actionText[action];
     try {
-      await cfg.run(target.id);
+      await ACTION_RUN[action](target.id);
     } catch (err) {
       // Boshqa admin allaqachon hal qilgan bo'lishi mumkin: ro'yxatni yangilaymiz (xato dialogda qoladi).
       if (parseApiError(err).code === 'no_pending_request') reload();
@@ -268,7 +270,7 @@ export default function AdminUsers() {
     const target = deleting;
     await deleteUser(target.id);
     closeDelete();
-    toast.success(`@${target.username} o'chirildi`);
+    toast.success(t('admin.users.deleted', { username: target.username }));
     // So'nggi sahifadagi yagona yozuv o'chirilsa — oldingi sahifaga.
     if (rows.length === 1 && filters.page > 1) update({ page: filters.page - 1 });
     else reload();
@@ -277,7 +279,7 @@ export default function AdminUsers() {
   const columns = [
     {
       key: 'username',
-      header: 'Login',
+      header: t('admin.users.colLogin'),
       sortable: true,
       render: (u) => (
         <>
@@ -285,17 +287,17 @@ export default function AdminUsers() {
           {u.id === me?.id && (
             <>
               {' '}
-              <Badge variant="primary">Siz</Badge>
+              <Badge variant="primary">{t('admin.users.you')}</Badge>
             </>
           )}
         </>
       ),
     },
-    { key: 'name', header: "To'liq ism", className: 'wrap', render: (u) => fullName({ first_name: u.first_name, last_name: u.last_name }) || '—' },
-    { key: 'email', header: 'Email', className: 'wrap', render: (u) => u.email || '—' },
+    { key: 'name', header: t('admin.users.colName'), className: 'wrap', render: (u) => fullName({ first_name: u.first_name, last_name: u.last_name }) || '—' },
+    { key: 'email', header: t('admin.users.colEmail'), className: 'wrap', render: (u) => u.email || '—' },
     {
       key: 'role',
-      header: 'Rol',
+      header: t('admin.users.colRole'),
       sortable: true,
       render: (u) => (
         <>
@@ -309,22 +311,22 @@ export default function AdminUsers() {
         </>
       ),
     },
-    { key: 'grade_level', header: 'Sinf darajasi', render: (u) => (u.role === 'student' ? formatGrade(u.grade_level) || <span className="cell-muted">Tanlanmagan</span> : '—') },
+    { key: 'grade_level', header: t('admin.users.colGrade'), render: (u) => (u.role === 'student' ? formatGrade(u.grade_level) || <span className="cell-muted">{t('admin.users.gradeNone')}</span> : '—') },
     {
       key: 'is_active',
-      header: 'Holati',
-      render: (u) => <Badge variant={u.is_active ? 'success' : 'warning'}>{u.is_active ? 'Faol' : 'Nofaol'}</Badge>,
+      header: t('admin.users.colStatus'),
+      render: (u) => <Badge variant={u.is_active ? 'success' : 'warning'}>{u.is_active ? t('admin.users.active') : t('admin.users.inactive')}</Badge>,
     },
-    { key: 'created_at', header: "Ro'yxatdan o'tgan", sortable: true, render: (u) => formatDate(u.created_at) },
+    { key: 'created_at', header: t('admin.users.colCreated'), sortable: true, render: (u) => formatDate(u.created_at) },
     {
       key: 'last_login',
-      header: 'Oxirgi kirish',
+      header: t('admin.users.colLastLogin'),
       sortable: true,
-      render: (u) => (u.last_login ? formatDate(u.last_login, { withTime: true }) : <span className="cell-muted">Hech qachon</span>),
+      render: (u) => (u.last_login ? formatDate(u.last_login, { withTime: true }) : <span className="cell-muted">{t('admin.users.never')}</span>),
     },
     {
       key: 'actions',
-      header: 'Amallar',
+      header: t('admin.users.colActions'),
       hideHeader: true,
       render: (u) => {
         const isSelf = u.id === me?.id;
@@ -337,23 +339,23 @@ export default function AdminUsers() {
                   size="sm"
                   icon={<FiCheck aria-hidden="true" />}
                   onClick={() => setResolving({ user: u, action: 'approve' })}
-                  aria-label={`Tasdiqlash: @${u.username}`}
+                  aria-label={t('admin.users.approveAria', { username: u.username })}
                 >
-                  Tasdiqlash
+                  {t('admin.users.approve')}
                 </Button>
                 <Button
                   variant="secondary"
                   size="sm"
                   icon={<FiX aria-hidden="true" />}
                   onClick={() => setResolving({ user: u, action: 'reject' })}
-                  aria-label={`Rad etish: @${u.username}`}
+                  aria-label={t('admin.users.rejectAria', { username: u.username })}
                 >
-                  Rad etish
+                  {t('admin.users.reject')}
                 </Button>
               </>
             )}
-            <Button variant="secondary" size="sm" icon={<FiEdit2 aria-hidden="true" />} onClick={() => setEditing(u)} aria-label={`Tahrirlash: @${u.username}`}>
-              Tahrirlash
+            <Button variant="secondary" size="sm" icon={<FiEdit2 aria-hidden="true" />} onClick={() => setEditing(u)} aria-label={t('admin.users.editAria', { username: u.username })}>
+              {t('admin.edit')}
             </Button>
             <Button
               variant="secondary"
@@ -361,16 +363,16 @@ export default function AdminUsers() {
               icon={<FiKey aria-hidden="true" />}
               onClick={() => setResetting(u)}
               disabled={isSelf || !u.is_active}
-              title={isSelf ? "O'z parolingizni Profil sahifasidan almashtiring" : !u.is_active ? "Nofaol foydalanuvchi: avval faollashtiring" : undefined}
+              title={isSelf ? t('admin.users.resetSelfTitle') : !u.is_active ? t('admin.users.resetInactiveTitle') : undefined}
               aria-label={
                 isSelf
-                  ? "Parolni tiklash: o'zingiz uchun mumkin emas (Profil sahifasidan almashtiring)"
+                  ? t('admin.users.resetSelfAria')
                   : !u.is_active
-                    ? `Parolni tiklash: @${u.username} nofaol, avval faollashtiring`
-                    : `Parolni tiklash: @${u.username}`
+                    ? t('admin.users.resetInactiveAria', { username: u.username })
+                    : t('admin.users.resetAria', { username: u.username })
               }
             >
-              Parolni tiklash
+              {t('admin.users.resetPassword')}
             </Button>
             <Button
               variant="danger"
@@ -378,10 +380,10 @@ export default function AdminUsers() {
               icon={<FiTrash2 aria-hidden="true" />}
               onClick={() => setDeleting(u)}
               disabled={isSelf}
-              title={isSelf ? "O'zingizni o'chira olmaysiz" : undefined}
-              aria-label={isSelf ? "O'chirish: o'zingizni o'chira olmaysiz" : `O'chirish: @${u.username}`}
+              title={isSelf ? t('admin.users.deleteSelfTitle') : undefined}
+              aria-label={isSelf ? t('admin.users.deleteSelfAria') : t('admin.users.deleteAria', { username: u.username })}
             >
-              O&apos;chirish
+              {t('admin.delete')}
             </Button>
           </div>
         );
@@ -392,30 +394,30 @@ export default function AdminUsers() {
   return (
     <div className="admin-page">
       <PageHeader
-        title="Foydalanuvchilar"
-        description="Barcha foydalanuvchilarni qidirish, tahrirlash va boshqarish."
+        title={t('admin.users.title')}
+        description={t('admin.users.description')}
         actions={
           <div className="users-actions">
             <Button variant="secondary" icon={<FiUpload aria-hidden="true" />} onClick={() => setBulkOpen(true)}>
-              O&apos;quvchilarni fayldan yaratish
+              {t('admin.users.bulk')}
             </Button>
             <Button icon={<FiUserPlus aria-hidden="true" />} onClick={() => setCreating(true)}>
-              Yangi foydalanuvchi
+              {t('admin.users.create')}
             </Button>
           </div>
         }
       />
 
       <div className="toolbar">
-        <SearchInput label="Foydalanuvchini qidirish" placeholder="Login, ism yoki email…" value={filters.search} onChange={(search) => update({ search })} />
-        <Select label="Rol bo'yicha" hideLabel value={filters.role} onChange={(role) => update({ role })} options={ROLE_FILTER} />
-        <Select label="Holat bo'yicha" hideLabel value={filters.active} onChange={(active) => update({ active })} options={ACTIVE_FILTER} />
+        <SearchInput label={t('admin.users.searchLabel')} placeholder={t('admin.users.searchPlaceholder')} value={filters.search} onChange={(search) => update({ search })} />
+        <Select label={t('admin.users.byRole')} hideLabel value={filters.role} onChange={(role) => update({ role })} options={roleFilter} />
+        <Select label={t('admin.users.byActive')} hideLabel value={filters.active} onChange={(active) => update({ active })} options={activeFilter} />
         <Select
-          label="O'qituvchi so'rovi bo'yicha"
+          label={t('admin.users.byRequest')}
           hideLabel
           value={filters.teacher_request}
           onChange={(teacher_request) => update({ teacher_request })}
-          options={REQUEST_FILTER}
+          options={requestFilter}
         />
       </div>
 
@@ -424,7 +426,7 @@ export default function AdminUsers() {
       ) : (
         <>
           <DataTable
-            caption="Foydalanuvchilar ro'yxati"
+            caption={t('admin.users.caption')}
             columns={columns}
             rows={rows}
             loading={loading}
@@ -433,8 +435,8 @@ export default function AdminUsers() {
             emptyContent={
               <EmptyState
                 icon={<FiUsers />}
-                title={hasFilters ? 'Hech narsa topilmadi' : "Hozircha foydalanuvchilar yo'q"}
-                description={hasFilters ? "Qidiruv yoki filtrlarni o'zgartirib ko'ring." : undefined}
+                title={hasFilters ? t('admin.nothingFound') : t('admin.users.emptyTitle')}
+                description={hasFilters ? t('admin.changeFilters') : undefined}
               />
             }
           />
@@ -462,8 +464,8 @@ export default function AdminUsers() {
       {created && (
         <TemporaryPasswordModal
           account={created}
-          title="Foydalanuvchi yaratildi"
-          intro="Akkaunt yaratildi. Quyidagi login va vaqtinchalik parolni foydalanuvchiga uzating."
+          title={t('admin.users.createdTitle')}
+          intro={t('admin.users.createdIntro')}
           onClose={() => setCreated(null)}
         />
       )}
@@ -474,8 +476,8 @@ export default function AdminUsers() {
 
       <ConfirmModal
         open={Boolean(resolving)}
-        title={resolving ? ACTION_TEXT[resolving.action].title : ''}
-        confirmLabel={resolving ? ACTION_TEXT[resolving.action].confirm : 'Tasdiqlash'}
+        title={resolving ? actionText[resolving.action].title : ''}
+        confirmLabel={resolving ? actionText[resolving.action].confirm : t('common.confirm')}
         danger={resolving?.action === 'reject'}
         onConfirm={confirmResolve}
         onCancel={() => setResolving(null)}
@@ -483,16 +485,10 @@ export default function AdminUsers() {
       >
         {resolving && (
           <p>
-            {resolving.action === 'approve' ? (
-              <>
-                <strong>@{resolving.user.username}</strong> ({fullName(resolving.user)}) o&apos;qituvchi roliga o&apos;tkaziladi va testlar yarata oladi.
-              </>
-            ) : (
-              <>
-                <strong>@{resolving.user.username}</strong> ({fullName(resolving.user)}) so&apos;rovi rad etiladi. U o&apos;quvchi bo&apos;lib qoladi va keyinroq qayta so&apos;rov
-                yuborishi mumkin.
-              </>
-            )}
+            {tx(resolving.action === 'approve' ? 'admin.users.approveBody' : 'admin.users.rejectBody', {
+              who: <strong>@{resolving.user.username}</strong>,
+              name: fullName(resolving.user),
+            })}
           </p>
         )}
       </ConfirmModal>
@@ -500,8 +496,8 @@ export default function AdminUsers() {
       <ConfirmModal
         open={Boolean(deleting)}
         danger
-        title="Foydalanuvchini o'chirish"
-        confirmLabel="Ha, o'chirish"
+        title={t('admin.users.deleteTitle')}
+        confirmLabel={t('admin.users.deleteConfirm')}
         onConfirm={confirmDelete}
         onCancel={closeDelete}
         onError={(err) => setDeleteCode(parseApiError(err).code)}
@@ -509,16 +505,11 @@ export default function AdminUsers() {
       >
         {deleting && (
           <>
-            <p>
-              <strong>@{deleting.username}</strong> ({fullName(deleting)}) o&apos;chiriladi. Bu amalni qaytarib bo&apos;lmaydi.
-            </p>
-            <p>
-              Testlari, savol banklari yoki natijalari bor foydalanuvchini o&apos;chirib bo&apos;lmaydi — uni <strong>nofaol qiling</strong>: tizimga kira
-              olmaydi, ma&apos;lumotlari esa saqlanadi.
-            </p>
+            <p>{tx('admin.users.deleteBody', { who: <strong>@{deleting.username}</strong>, name: fullName(deleting) })}</p>
+            <p>{tx('admin.users.deleteWarn', { bold: <strong>{t('admin.users.deleteWarnBold')}</strong> })}</p>
             {deleteCode === 'user_has_data' && deleting.is_active && (
               <Button variant="secondary" size="sm" onClick={deactivate}>
-                Nofaol qilish
+                {t('admin.users.deactivate')}
               </Button>
             )}
           </>

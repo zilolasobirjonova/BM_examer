@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { FiAlertTriangle, FiLock, FiSave } from 'react-icons/fi';
 import { assignTest } from '../../api/tests';
 import { Button, ConfirmModal } from '../common';
+import { useI18n } from '../../i18n';
 import { errorWithHint, parseApiError } from '../../utils/extractApiError';
 import { ACCESS_CLASSES, ACCESS_CODE, assignPayload, assignedClassNames, pickAccessError, sameIds, validateAccess } from '../../utils/classes';
 import AccessBadge from './AccessBadge';
@@ -16,6 +17,7 @@ import './Classes.css';
  * `onSaved(test)` — yangilangan test; chaqiruvchi qayta yuklaydi.
  */
 export default function AccessCard({ test, onSaved }) {
+  const { t, tx } = useI18n();
   const completed = test.status === 'completed';
   const active = test.status === 'active';
   const initialIds = (test.assigned_classes ?? []).map(String);
@@ -30,7 +32,7 @@ export default function AccessCard({ test, onSaved }) {
 
   const save = async () => {
     const saved = await assignTest(test.id, assignPayload(access, classIds));
-    toast.success(access === ACCESS_CLASSES ? 'Kirish sozlamasi saqlandi: test tanlangan sinflarga ochiq' : 'Kirish sozlamasi saqlandi: test kod bilan hammaga ochiq');
+    toast.success(access === ACCESS_CLASSES ? t('classes.card.savedClasses') : t('classes.card.savedCode'));
     onSaved?.(saved);
   };
 
@@ -71,16 +73,16 @@ export default function AccessCard({ test, onSaved }) {
     const names = assignedClassNames(test);
     return (
       <section className="card access-card" aria-labelledby="access-card-title">
-        <h2 id="access-card-title">Kim yecha oladi</h2>
+        <h2 id="access-card-title">{t('classes.card.title')}</h2>
         <p className="form-note-box" role="note">
           <FiLock aria-hidden="true" />
-          <span>Test yakunlangan: kirish sozlamalarini o&apos;zgartirib bo&apos;lmaydi.</span>
+          <span>{t('classes.card.completedNote')}</span>
         </p>
         <p>
           <AccessBadge test={test} showNames={false} />
         </p>
         {names.length > 0 && (
-          <ul className="access-card__names" aria-label="Tayinlangan sinflar">
+          <ul className="access-card__names" aria-label={t('classes.card.assignedAria')}>
             {names.map((n) => (
               <li key={n}>
                 <span className="ui-badge ui-badge--neutral">{n}</span>
@@ -94,7 +96,7 @@ export default function AccessCard({ test, onSaved }) {
 
   return (
     <section className="card access-card" aria-labelledby="access-card-title">
-      <h2 id="access-card-title">Kim yecha oladi</h2>
+      <h2 id="access-card-title">{t('classes.card.title')}</h2>
       {banner && (
         <p className="form-banner" role="alert">
           {banner}
@@ -119,32 +121,27 @@ export default function AccessCard({ test, onSaved }) {
         {active && (
           <p className="form-note-box access-card__warn" role="note">
             <FiAlertTriangle aria-hidden="true" />
-            <span>
-              Test faol. Yangi qo&apos;shilgan sinf o&apos;quvchilariga bildirishnoma boradi. Olib tashlangan sinf o&apos;quvchilari yangi urinish boshlay olmaydi,
-              lekin ochiq (boshlangan) urinishlari davom etadi.
-            </span>
+            <span>{t('classes.card.activeWarn')}</span>
           </p>
         )}
         <div className="access-card__actions">
           <Button type="submit" icon={<FiSave aria-hidden="true" />} loading={saving} disabled={!dirty}>
-            Saqlash
+            {t('common.save')}
           </Button>
-          {dirty && !saving && <span className="cell-sub">Saqlanmagan o&apos;zgarishlar bor</span>}
+          {dirty && !saving && <span className="cell-sub">{t('classes.card.unsaved')}</span>}
         </div>
       </form>
 
       <ConfirmModal
         open={confirmCode}
-        title="Testni hamma uchun ochish"
-        confirmLabel="Ha, kod bilan ochiq qilish"
+        title={t('classes.card.confirmTitle')}
+        confirmLabel={t('classes.card.confirmLabel')}
         onConfirm={confirmToCode}
         onCancel={() => setConfirmCode(false)}
         getErrorMessage={errorWithHint}
       >
-        <p>
-          Test <strong>kodni bilgan har kimga</strong> ochiladi (kod: {test.test_code}): sinflarga cheklov olib tashlanadi.
-        </p>
-        <p>Tanlangan sinflar bilan bog&apos;lanish uziladi (sinflar va o&apos;quvchilar o&apos;zgarmaydi).</p>
+        <p>{tx('classes.card.confirmBody1', { b: <strong>{t('classes.card.confirmBody1Strong')}</strong>, code: test.test_code })}</p>
+        <p>{t('classes.card.confirmBody2')}</p>
       </ConfirmModal>
     </section>
   );

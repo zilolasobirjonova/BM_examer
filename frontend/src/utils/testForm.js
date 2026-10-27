@@ -1,3 +1,4 @@
+import { translate } from '../i18n/core';
 import { parseLanguage, parseLanguageLevel } from './languageLevels';
 
 // Test formasi mantig'i (backend qoidalari bilan bir xil): boshlang'ich qiymatlar, validatsiya, payload, qulflar.
@@ -104,24 +105,24 @@ export function formToPayload(values, { includeAccess = true } = {}) {
 export function validateTestForm(values) {
   const errors = {};
   const title = values.title.trim();
-  if (!title) errors.title = 'Test nomi majburiy.';
-  else if (title.length > TITLE_MAX) errors.title = `Test nomi ${TITLE_MAX} belgidan oshmasligi kerak.`;
+  if (!title) errors.title = translate('teacher.form.errors.titleRequired');
+  else if (title.length > TITLE_MAX) errors.title = translate('teacher.form.errors.titleTooLong', { max: TITLE_MAX });
 
-  if (!values.subject) errors.subject = 'Fanni tanlang.';
+  if (!values.subject) errors.subject = translate('teacher.form.errors.subject');
 
   const duration = String(values.duration).trim();
   if (!isIntString(duration) || Number(duration) < DURATION_MIN || Number(duration) > DURATION_MAX) {
-    errors.duration = `Davomiylik ${DURATION_MIN} dan ${DURATION_MAX} daqiqagacha butun son bo'lishi kerak.`;
+    errors.duration = translate('teacher.form.errors.duration', { min: DURATION_MIN, max: DURATION_MAX });
   }
 
   if (values.attemptsMode === 'custom') {
     const n = String(values.attemptsCustom).trim();
     if (!isIntString(n) || Number(n) < ATTEMPTS_MIN || Number(n) > ATTEMPTS_MAX) {
-      errors.attemptsCustom = `Urinishlar soni ${ATTEMPTS_MIN} dan ${ATTEMPTS_MAX} gacha butun son bo'lishi kerak (cheksiz uchun "Cheksiz"ni tanlang).`;
+      errors.attemptsCustom = translate('teacher.form.errors.attempts', { min: ATTEMPTS_MIN, max: ATTEMPTS_MAX });
     }
   }
-  if (parseLanguage(values.language) && !parseLanguageLevel(values.languageLevel)) errors.languageLevel = 'Til tanlangan: darajani ham tanlang (A1 dan C1 gacha).';
-  if (values.access === 'classes' && (values.classIds ?? []).length === 0) errors.classIds = 'Kamida bitta sinfni tanlang.';
+  if (parseLanguage(values.language) && !parseLanguageLevel(values.languageLevel)) errors.languageLevel = translate('teacher.form.errors.level');
+  if (values.access === 'classes' && (values.classIds ?? []).length === 0) errors.classIds = translate('teacher.form.errors.classes');
   return errors;
 }
 

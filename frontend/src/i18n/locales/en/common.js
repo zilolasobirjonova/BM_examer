@@ -85,6 +85,13 @@ export default {
     tableView: 'Table view',
     noData: 'No data to display',
     tableLabel: '{title}: table',
+    valueDefault: 'Value',
+    nameDefault: 'Name',
+    countCol: 'Count',
+    shareCol: 'Share',
+    total: 'Total',
+    donutSummary: '{title}. Total {total}{unit}: {items}.',
+    donutItem: '{name} — {value}{unit} ({percent}%)',
   },
   roles: {
     admin: 'Administrator',

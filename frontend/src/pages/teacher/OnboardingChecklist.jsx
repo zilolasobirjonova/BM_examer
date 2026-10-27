@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FiCheckCircle, FiCircle, FiList, FiPlus, FiX } from 'react-icons/fi';
 import { Button } from '../../components/common';
+import { useT } from '../../i18n';
 import { isOnboardingDismissed, onboardingSteps, rememberDismiss } from '../../utils/onboarding';
 
 /**
@@ -9,6 +10,7 @@ import { isOnboardingDismissed, onboardingSteps, rememberDismiss } from '../../u
  * (yopib bo'lmaydi: dashboard bo'sh qoladi), aks holda "Yopish" tugmasi (localStorage, foydalanuvchi bo'yicha).
  */
 export default function OnboardingChecklist({ userId, classes, tests, fresh = false }) {
+  const t = useT();
   const [hidden, setHidden] = useState(() => isOnboardingDismissed(userId));
   const steps = onboardingSteps({ classes, tests });
   const doneCount = steps.filter((s) => s.done).length;
@@ -23,30 +25,30 @@ export default function OnboardingChecklist({ userId, classes, tests, fresh = fa
     <section className="card card--accent onboard" aria-labelledby="onboard-title">
       <div className="onboard__head">
         <h2 id="onboard-title" className="onboard__title">
-          {fresh ? 'Boshlaymiz: birinchi testingizni yarating' : 'Boshlash ro‘yxati'}
+          {fresh ? t('teacher.onboarding.freshTitle') : t('teacher.onboarding.title')}
         </h2>
         {!fresh && (
-          <Button variant="ghost" size="sm" icon={<FiX aria-hidden="true" />} onClick={dismiss} aria-label="Boshlash ro'yxatini yopish">
-            Yopish
+          <Button variant="ghost" size="sm" icon={<FiX aria-hidden="true" />} onClick={dismiss} aria-label={t('teacher.onboarding.closeAria')}>
+            {t('teacher.onboarding.close')}
           </Button>
         )}
       </div>
       <p className="onboard__lead">
-        {fresh ? "Hozircha testlaringiz yo'q. To'rt qadamda o'quvchilarga test o'tkazing." : 'Platformadan to‘liq foydalanish uchun qolgan qadamlar.'}
+        {fresh ? t('teacher.onboarding.freshLead') : t('teacher.onboarding.lead')}
       </p>
       <div
         className="onboard__progress"
         role="progressbar"
-        aria-label="Boshlash ro'yxati bajarilishi"
+        aria-label={t('teacher.onboarding.progressAria')}
         aria-valuemin={0}
         aria-valuemax={steps.length}
         aria-valuenow={doneCount}
-        aria-valuetext={`${steps.length} qadamdan ${doneCount} tasi bajarildi`}
+        aria-valuetext={t('teacher.onboarding.progressText', { total: steps.length, done: doneCount })}
       >
         <span className="onboard__progress-fill" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
       </div>
       <p className="onboard__count">
-        {doneCount} / {steps.length} qadam bajarildi
+        {t('teacher.onboarding.count', { done: doneCount, total: steps.length })}
       </p>
       <ol className="onboard__steps">
         {steps.map((s, i) => (
@@ -57,11 +59,11 @@ export default function OnboardingChecklist({ userId, classes, tests, fresh = fa
             <div>
               <strong>{s.title}</strong>
               <span className="onboard__state">
-                {s.done ? <FiCheckCircle aria-hidden="true" /> : <FiCircle aria-hidden="true" />} {s.done ? 'Bajarildi' : 'Kutilmoqda'}
+                {s.done ? <FiCheckCircle aria-hidden="true" /> : <FiCircle aria-hidden="true" />} {s.done ? t('teacher.onboarding.done') : t('teacher.onboarding.pending')}
               </span>
               <p>{s.text}</p>
               {!s.done && (
-                <Link to={s.to} className="onboard__link" aria-label={`${s.title}: ${s.cta}`}>
+                <Link to={s.to} className="onboard__link" aria-label={t('teacher.onboarding.ctaAria', { title: s.title, cta: s.cta })}>
                   {s.cta}
                 </Link>
               )}
@@ -73,11 +75,11 @@ export default function OnboardingChecklist({ userId, classes, tests, fresh = fa
         <div className="onboard__actions">
           <Link to="/teacher/tests/new" className="btn btn--primary btn--lg">
             <FiPlus aria-hidden="true" />
-            <span className="btn__label">Birinchi testni yaratish</span>
+            <span className="btn__label">{t('teacher.onboarding.firstTest')}</span>
           </Link>
           <Link to="/teacher/banks" className="btn btn--secondary btn--lg">
             <FiList aria-hidden="true" />
-            <span className="btn__label">Savol bankini ochish</span>
+            <span className="btn__label">{t('teacher.onboarding.openBank')}</span>
           </Link>
         </div>
       )}

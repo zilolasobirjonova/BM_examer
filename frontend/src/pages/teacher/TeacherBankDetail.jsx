@@ -7,6 +7,7 @@ import { deleteQuestion, duplicateQuestion } from '../../api/questions';
 import { Badge, Button, Checkbox, ConfirmModal, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select, Skeleton } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
+import { useI18n } from '../../i18n';
 import { errorWithHint } from '../../utils/extractApiError';
 import { fetchAll, lastPageAfterAdd } from '../../utils/fetchAll';
 import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS } from '../../utils/labels';
@@ -20,17 +21,18 @@ import '../admin/Admin.css';
 import './Teacher.css';
 import './Teacher5b.css';
 
-const TYPE_FILTER = [{ value: '', label: 'Barcha turlar' }, ...Object.entries(QUESTION_TYPE_LABELS).map(([value, text]) => ({ value, label: text }))];
-const DIFFICULTY_FILTER = [{ value: '', label: 'Barcha qiyinliklar' }, ...Object.entries(DIFFICULTY_LABELS).map(([value, text]) => ({ value, label: text }))];
 const INITIAL = { search: '', type: '', difficulty: '', page: 1, pageSize: 20 };
 const MAX_ADD = 1000; // backend add-to-test: question_ids <= 1000
 
 export default function TeacherBankDetail() {
+  const { t, tx } = useI18n();
+  const TYPE_FILTER = [{ value: '', label: t('questions.tab.allTypes') }, ...Object.entries(QUESTION_TYPE_LABELS).map(([value, text]) => ({ value, label: text }))];
+  const DIFFICULTY_FILTER = [{ value: '', label: t('teacher.tests.allDifficulties') }, ...Object.entries(DIFFICULTY_LABELS).map(([value, text]) => ({ value, label: text }))];
   const { id } = useParams();
   const navigate = useNavigate();
   const bankState = useAsync((signal) => getBank(id, { signal }), String(id));
   const bank = bankState.data && String(bankState.data.id) === String(id) ? bankState.data : null;
-  useDocumentTitle(bank ? `${bank.name} — savol banki` : 'Savol banki');
+  useDocumentTitle(bank ? t('teacher.bankDetail.docTitle', { name: bank.name }) : t('teacher.dashboard.bank'));
 
   const [filters, setFilters] = useState(INITIAL);
   const [selected, setSelected] = useState(() => new Set());
@@ -64,18 +66,18 @@ export default function TeacherBankDetail() {
       setDuplicatingId(q.id);
       try {
         const copy = await duplicateQuestion(q.id);
-        toast.success("Savol nusxalandi: bank oxiriga qo'shildi");
+        toast.success(t('teacher.bankDetail.duplicated'));
         const total = bankState.data?.questions_count ?? count;
         setFilters((f) => ({ ...INITIAL, pageSize: f.pageSize, page: lastPageAfterAdd(total, f.pageSize) }));
         focusIdRef.current = copy?.id ?? null;
         refresh();
       } catch (err) {
-        toast.error(`Nusxalanmadi: ${errorWithHint(err)}`);
+        toast.error(t('questions.tab.duplicateFailed', { error: errorWithHint(err) }));
       } finally {
         setDuplicatingId(null);
       }
     },
-    [duplicatingId, bankState.data, count, refresh],
+    [duplicatingId, bankState.data, count, refresh, t],
   );
 
   useEffect(() => {
@@ -114,7 +116,7 @@ export default function TeacherBankDetail() {
   const onSaved = (saved, { isNew, partial, addAnother } = {}) => {
     refresh();
     if (partial) return;
-    toast.success(isNew ? "Savol bankka qo'shildi" : 'Savol saqlandi');
+    toast.success(isNew ? t('teacher.bankDetail.added') : t('questions.tab.saved'));
     if (!addAnother) setEditorFor(undefined);
   };
 
@@ -127,7 +129,7 @@ export default function TeacherBankDetail() {
       next.delete(target.id);
       return next;
     });
-    toast.success("Savol o'chirildi");
+    toast.success(t('questions.tab.deleted'));
     if (rows.length === 1 && filters.page > 1) setFilters((f) => ({ ...f, page: f.page - 1 }));
     refresh();
   };
@@ -135,7 +137,7 @@ export default function TeacherBankDetail() {
   const confirmDeleteBank = async () => {
     await deleteBank(bank.id);
     setDeletingBank(false);
-    toast.success(`"${bank.name}" banki o'chirildi`);
+    toast.success(t('teacher.banks.deleted', { name: bank.name }));
     navigate('/teacher/banks');
   };
 
@@ -147,16 +149,16 @@ export default function TeacherBankDetail() {
     [rows, offset, onEdit, onDelete, onDuplicate, duplicatingId, selected, onToggle],
   );
 
-  const back = { to: '/teacher/banks', label: 'Savol banki' };
+  const back = { to: '/teacher/banks', label: t('teacher.dashboard.bank') };
 
   if (bankState.error && !bank) {
     const notFound = bankState.error.status === 404;
     return (
       <div className="admin-page">
-        <PageHeader title="Savol banki" back={back} />
+        <PageHeader title={t('teacher.dashboard.bank')} back={back} />
         <ErrorState
-          title={notFound ? 'Bank topilmadi' : "Bankni yuklab bo'lmadi"}
-          message={notFound ? 'Bunday bank mavjud emas yoki u sizga tegishli emas.' : bankState.error.message}
+          title={notFound ? t('teacher.bankDetail.notFound') : t('teacher.bankDetail.loadFailed')}
+          message={notFound ? t('teacher.bankDetail.notFoundText') : bankState.error.message}
           onRetry={notFound ? undefined : bankState.reload}
         />
       </div>
@@ -166,9 +168,9 @@ export default function TeacherBankDetail() {
   if (!bank) {
     return (
       <div className="admin-page" aria-busy="true">
-        <PageHeader title="Bank yuklanmoqda…" back={back} />
+        <PageHeader title={t('teacher.bankDetail.loading')} back={back} />
         <div className="card" role="status">
-          <span className="sr-only">Bank yuklanmoqda…</span>
+          <span className="sr-only">{t('teacher.bankDetail.loading')}</span>
           <Skeleton height={18} width="40%" />
           <Skeleton height={14} style={{ marginTop: 14 }} />
         </div>
@@ -184,16 +186,16 @@ export default function TeacherBankDetail() {
         back={back}
         description={
           <>
-            <Badge variant="primary">{bank.subject_name}</Badge> <span>{bank.questions_count ?? 0} ta savol</span>
+            <Badge variant="primary">{bank.subject_name}</Badge> <span>{t('teacher.detail.questionsCount', { count: bank.questions_count ?? 0 })}</span>
           </>
         }
         actions={
           <div className="status-actions">
             <Button variant="secondary" icon={<FiEdit2 aria-hidden="true" />} onClick={() => setBankForm(true)}>
-              Tahrirlash
+              {t('questions.card.edit')}
             </Button>
             <Button variant="danger" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setDeletingBank(true)}>
-              O&apos;chirish
+              {t('teacher.common.delete')}
             </Button>
           </div>
         }
@@ -201,21 +203,21 @@ export default function TeacherBankDetail() {
 
       <div className="q-actions">
         <Button icon={<FiPlus aria-hidden="true" />} onClick={() => setEditorFor(null)}>
-          Savol qo&apos;shish
+          {t('questions.tab.add')}
         </Button>
         <Button variant="secondary" icon={<FiUpload aria-hidden="true" />} onClick={() => setImportOpen(true)}>
-          Excel&apos;dan import
+          {t('questions.tab.import')}
         </Button>
         {(bank.questions_count ?? 0) > 1 && (
           <Button variant="secondary" icon={<FiList aria-hidden="true" />} onClick={() => setReordering(true)}>
-            Tartibni o&apos;zgartirish
+            {t('questions.tab.reorder')}
           </Button>
         )}
       </div>
 
       {reordering && (
         <QuestionReorder
-          title="Bank savollari tartibi"
+          title={t('questions.reorder.bankTitle')}
           load={(signal) => fetchAll((page, page_size) => listBankQuestions(bank.id, { page, page_size }, { signal }))}
           save={(ids) => reorderBankQuestions(bank.id, ids)}
           onClose={(saved) => {
@@ -228,9 +230,9 @@ export default function TeacherBankDetail() {
       {!reordering && (
       <>
       <div className="toolbar">
-        <SearchInput label="Bank savollarini qidirish" placeholder="Savol matni bo'yicha…" onChange={(search) => update({ search })} />
-        <Select label="Tur bo'yicha" hideLabel value={filters.type} onChange={(type) => update({ type })} options={TYPE_FILTER} />
-        <Select label="Qiyinlik bo'yicha" hideLabel value={filters.difficulty} onChange={(difficulty) => update({ difficulty })} options={DIFFICULTY_FILTER} />
+        <SearchInput label={t('teacher.bankDetail.searchLabel')} placeholder={t('questions.tab.searchPlaceholder')} onChange={(search) => update({ search })} />
+        <Select label={t('questions.tab.byType')} hideLabel value={filters.type} onChange={(type) => update({ type })} options={TYPE_FILTER} />
+        <Select label={t('teacher.tests.byDifficulty')} hideLabel value={filters.difficulty} onChange={(difficulty) => update({ difficulty })} options={DIFFICULTY_FILTER} />
       </div>
 
       {qState.error ? (
@@ -240,7 +242,7 @@ export default function TeacherBankDetail() {
         />
       ) : qState.loading && !qState.data ? (
         <div className="card" role="status">
-          <span className="sr-only">Savollar yuklanmoqda…</span>
+          <span className="sr-only">{t('questions.tab.loading')}</span>
           <Skeleton height={18} width="70%" />
           <Skeleton height={14} width="50%" style={{ marginTop: 12 }} />
         </div>
@@ -249,28 +251,28 @@ export default function TeacherBankDetail() {
           <EmptyState
             compact
             icon={<FiHelpCircle />}
-            title={hasFilters ? 'Hech narsa topilmadi' : "Bu bankda hali savollar yo'q"}
-            description={hasFilters ? "Qidiruv yoki filtrlarni o'zgartirib ko'ring." : "\"Savol qo'shish\" tugmasi bilan yoki Excel'dan import qilib boshlang."}
+            title={hasFilters ? t('teacher.tests.nothingFound') : t('teacher.bankDetail.empty')}
+            description={hasFilters ? t('teacher.tests.nothingFoundHint') : t('questions.tab.emptyHint')}
           />
         </div>
       ) : (
         <>
           <div className="bank-select-bar">
-            <Checkbox label="Shu sahifadagi hammasini tanlash" checked={allOnPage} onChange={togglePage} />
+            <Checkbox label={t('teacher.bankDetail.selectPage')} checked={allOnPage} onChange={togglePage} />
             {selected.size > 0 && (
               <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-                Tanlovni tozalash
+                {t('teacher.bankDetail.clearSelection')}
               </Button>
             )}
             <span className="bank-select-bar__count" role="status" aria-live="polite">
-              Tanlangan: {selected.size} ta
+              {t('teacher.bankDetail.selected', { n: selected.size })}
             </span>
             <Button icon={<FiSend aria-hidden="true" />} onClick={() => setAddOpen(true)} disabled={selected.size === 0 || tooMany} aria-describedby={tooMany ? 'too-many' : undefined}>
-              {selected.size > 0 ? `Testga qo'shish (${selected.size})` : "Testga qo'shish"}
+              {selected.size > 0 ? t('teacher.bankDetail.addToTestN', { n: selected.size }) : t('teacher.addToTest.title')}
             </Button>
             {tooMany && (
               <p id="too-many" className="field__error" role="alert">
-                Bir martada ko&apos;pi bilan {MAX_ADD} ta savol qo&apos;shiladi.
+                {t('teacher.bankDetail.tooMany', { max: MAX_ADD })}
               </p>
             )}
           </div>
@@ -282,7 +284,7 @@ export default function TeacherBankDetail() {
             disabled={qState.loading}
             onPageChange={(page) => setFilters((f) => ({ ...f, page }))}
             onPageSizeChange={(pageSize) => update({ pageSize })}
-            label="Savollar sahifalash"
+            label={t('questions.tab.paginationLabel')}
           />
         </>
       )}
@@ -298,7 +300,7 @@ export default function TeacherBankDetail() {
           onClose={() => setImportOpen(false)}
           onImported={(created) => {
             setImportOpen(false);
-            toast.success(created === 1 ? '1 ta savol import qilindi' : `${created} ta savol import qilindi`);
+            toast.success(t('questions.tab.imported', { count: created }));
             refresh();
           }}
         />
@@ -310,18 +312,21 @@ export default function TeacherBankDetail() {
           onClose={() => setBankForm(false)}
           onSaved={() => {
             setBankForm(false);
-            toast.success('Bank saqlandi');
+            toast.success(t('teacher.banks.saved'));
             bankState.reload();
           }}
         />
       )}
 
-      <ConfirmModal open={Boolean(deleting)} danger title="Savolni o'chirish" confirmLabel="Ha, o'chirish" onConfirm={confirmDelete} onCancel={() => setDeleting(null)} getErrorMessage={errorWithHint}>
-        {deleting && <p>Savol bankdan o&apos;chiriladi. Testlarga avval nusxalangan savollar o&apos;chmaydi.</p>}
+      <ConfirmModal open={Boolean(deleting)} danger title={t('questions.tab.deleteTitle')} confirmLabel={t('teacher.tests.deleteConfirm')} onConfirm={confirmDelete} onCancel={() => setDeleting(null)} getErrorMessage={errorWithHint}>
+        {deleting && <p>{t('teacher.bankDetail.deleteQuestionBody')}</p>}
       </ConfirmModal>
-      <ConfirmModal open={deletingBank} danger title="Bankni o'chirish" confirmLabel="Ha, o'chirish" onConfirm={confirmDeleteBank} onCancel={() => setDeletingBank(false)} getErrorMessage={errorWithHint}>
+      <ConfirmModal open={deletingBank} danger title={t('teacher.banks.deleteTitle')} confirmLabel={t('teacher.tests.deleteConfirm')} onConfirm={confirmDeleteBank} onCancel={() => setDeletingBank(false)} getErrorMessage={errorWithHint}>
         <p>
-          <strong>{bank.name}</strong> banki va undagi {bank.questions_count ?? 0} ta savol o&apos;chiriladi. Amalni qaytarib bo&apos;lmaydi.
+          {tx('teacher.banks.deleteBody', {
+            name: <strong>{bank.name}</strong>,
+            questions: t('teacher.detail.questionsCount', { count: bank.questions_count ?? 0 }),
+          })}
         </p>
       </ConfirmModal>
     </div>

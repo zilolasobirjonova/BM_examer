@@ -1,5 +1,6 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import usePrefersReducedMotion from '../../hooks/usePrefersReducedMotion';
+import { useT } from '../../i18n';
 import ChartCard from './ChartCard';
 import { CHART_COLORS, TOOLTIP_STYLE, percentOf } from './chartTheme';
 
@@ -9,13 +10,19 @@ import { CHART_COLORS, TOOLTIP_STYLE, percentOf } from './chartTheme';
  * data: [{ name, value }]
  */
 export default function DonutChart({ title, description, data, unit = '', emptyText }) {
+  const t = useT();
   const reduced = usePrefersReducedMotion();
   const total = data.reduce((sum, d) => sum + d.value, 0);
   const colored = data.map((d, i) => ({ ...d, color: CHART_COLORS[i % CHART_COLORS.length] }));
   const plotted = colored.filter((d) => d.value > 0);
   const unitText = unit ? ` ${unit}` : '';
 
-  const summary = `${title}. Jami ${total}${unitText}: ${colored.map((d) => `${d.name} — ${d.value}${unitText} (${percentOf(d.value, total)}%)`).join('; ')}.`;
+  const summary = t('common.chart.donutSummary', {
+    title,
+    total,
+    unit: unitText,
+    items: colored.map((d) => t('common.chart.donutItem', { name: d.name, value: d.value, unit: unitText, percent: percentOf(d.value, total) })).join('; '),
+  });
 
   return (
     <ChartCard
@@ -26,9 +33,9 @@ export default function DonutChart({ title, description, data, unit = '', emptyT
       emptyText={emptyText}
       table={{
         columns: [
-          { key: 'name', header: 'Nomi' },
-          { key: 'value', header: 'Soni', align: 'right' },
-          { key: 'percent', header: 'Ulushi', align: 'right' },
+          { key: 'name', header: t('common.chart.nameDefault') },
+          { key: 'value', header: t('common.chart.countCol'), align: 'right' },
+          { key: 'percent', header: t('common.chart.shareCol'), align: 'right' },
         ],
         rows: colored.map((d) => ({ id: d.name, name: d.name, value: d.value, percent: `${percentOf(d.value, total)}%` })),
       }}
@@ -58,7 +65,7 @@ export default function DonutChart({ title, description, data, unit = '', emptyT
           </ResponsiveContainer>
           <div className="donut__center">
             <strong>{total}</strong>
-            <span>Jami</span>
+            <span>{t('common.chart.total')}</span>
           </div>
         </div>
         <ul className="legend" aria-hidden="true">

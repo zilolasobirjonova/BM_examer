@@ -5,7 +5,7 @@ import { FiActivity, FiAlertTriangle, FiAward, FiDownload, FiEyeOff, FiFileText,
 import { StudentGradeBadge } from '../../components/grades/GradeBadge';
 import DeviceSwitches from '../../components/results/DeviceSwitches';
 import SubmitReasonBadge from '../../components/results/SubmitReasonBadge';
-import { DEVICE_SIGNAL_NOTE } from '../../utils/deviceSignal';
+import { deviceSignalNote } from '../../utils/deviceSignal';
 import { downloadFile } from '../../api/download';
 import { listClasses } from '../../api/classes';
 import { getTestResults, resultsExportUrl } from '../../api/results';
@@ -13,6 +13,7 @@ import { BarChartCard } from '../../components/charts';
 import { Badge, Button, CopyButton, DataTable, EmptyState, ErrorState, Pagination, PercentBar, SearchInput, Select, StatCard } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
 import useUrlFilters from '../../hooks/useUrlFilters';
+import { useI18n } from '../../i18n';
 import { formatDate, formatDuration } from '../../utils/formatDate';
 import { submitReasonInfo } from '../../utils/grades';
 import { DISTRIBUTION_LIMIT, exportErrorMessage, percentOrDash, scoreDistribution } from '../../utils/results';
@@ -24,25 +25,26 @@ const DEFAULT_FILTERS = { search: '', ordering: '', class: '', page: 1, pageSize
 
 // Faqat shu sinflar a'zolari natijalari (backend: ?class=<id>; begona/noto'g'ri sinf — 400 invalid_class).
 function ByClass({ rows }) {
+  const { t } = useI18n();
   const fmt = (v) => `${Math.round(Number(v) * 10) / 10}`;
   if (rows.length >= 2) {
     return (
       <div className="chart-grid chart-grid--wide">
         <BarChartCard
-          title="Sinflar bo'yicha o'rtacha natija"
-          description="Faqat urinishi bor sinflar (sinf filtriga bog'liq emas)"
+          title={t('teacher.results.byClassTitle')}
+          description={t('teacher.results.byClassDesc')}
           layout="horizontal-bars"
           unit="%"
           max={100}
-          nameLabel="Sinf"
-          valueLabel="O'rtacha, %"
+          nameLabel={t('teacher.dashboard.perClass.name')}
+          valueLabel={t('teacher.dashboard.avgPct')}
           color="var(--chart-2)"
-          emptyText="Sinflar bo'yicha natija yo'q"
+          emptyText={t('teacher.dashboard.perClass.empty')}
           data={rows.map((r) => ({ id: r.class_id, name: r.name, value: Number(fmt(r.avg_percentage)), students: r.students, attempts: r.attempts, max: `${fmt(r.max_percentage)}%` }))}
           extraColumns={[
-            { key: 'students', header: "O'quvchilar", align: 'right' },
-            { key: 'attempts', header: 'Urinishlar', align: 'right' },
-            { key: 'max', header: 'Eng yuqori', align: 'right' },
+            { key: 'students', header: t('teacher.dashboard.kpi.students'), align: 'right' },
+            { key: 'attempts', header: t('teacher.common.attempts'), align: 'right' },
+            { key: 'max', header: t('teacher.results.highest'), align: 'right' },
           ]}
         />
       </div>
@@ -50,13 +52,13 @@ function ByClass({ rows }) {
   }
   return (
     <DataTable
-      caption="Sinf bo'yicha natija"
+      caption={t('teacher.results.byClassCaption')}
       columns={[
-        { key: 'name', header: 'Sinf', className: 'wrap', render: (r) => <span className="cell-title cell-wrap">{r.name}</span> },
-        { key: 'students', header: "O'quvchilar", className: 'is-num' },
-        { key: 'attempts', header: 'Urinishlar', className: 'is-num' },
-        { key: 'avg_percentage', header: "O'rtacha", className: 'is-num', render: (r) => `${fmt(r.avg_percentage)}%` },
-        { key: 'max_percentage', header: 'Eng yuqori', className: 'is-num', render: (r) => `${fmt(r.max_percentage)}%` },
+        { key: 'name', header: t('teacher.dashboard.perClass.name'), className: 'wrap', render: (r) => <span className="cell-title cell-wrap">{r.name}</span> },
+        { key: 'students', header: t('teacher.dashboard.kpi.students'), className: 'is-num' },
+        { key: 'attempts', header: t('teacher.common.attempts'), className: 'is-num' },
+        { key: 'avg_percentage', header: t('teacher.results.average'), className: 'is-num', render: (r) => `${fmt(r.avg_percentage)}%` },
+        { key: 'max_percentage', header: t('teacher.results.highest'), className: 'is-num', render: (r) => `${fmt(r.max_percentage)}%` },
       ]}
       rows={rows}
       getRowKey={(r) => r.class_id}
@@ -70,6 +72,7 @@ function ByClass({ rows }) {
  * bitta page_size=200 so'rov bilan olib mijozda guruhlanadi, aks holda yashiriladi (sababi aytiladi).
  */
 export default function ResultsTab({ test }) {
+  const { t } = useI18n();
   const [filters, update] = useUrlFilters(DEFAULT_FILTERS);
   const [exporting, setExporting] = useState(null);
 
@@ -78,9 +81,9 @@ export default function ResultsTab({ test }) {
   const classesState = useAsync((signal) => listClasses({ page_size: 200, ordering: 'name' }, { signal }), 'results-class-options');
   const classOptions = useMemo(() => {
     const list = (classesState.data?.results ?? []).map((c) => ({ value: String(c.id), label: c.name }));
-    if (filters.class && !list.some((o) => o.value === filters.class)) list.push({ value: filters.class, label: `Sinf #${filters.class}` });
-    return [{ value: '', label: 'Hamma sinflar' }, ...list];
-  }, [classesState.data, filters.class]);
+    if (filters.class && !list.some((o) => o.value === filters.class)) list.push({ value: filters.class, label: t('teacher.results.classFallback', { id: filters.class }) });
+    return [{ value: '', label: t('teacher.results.allClasses') }, ...list];
+  }, [classesState.data, filters.class, t]);
   const { data, error, loading, reload } = useAsync((signal) => getTestResults(test.id, params, { signal }), JSON.stringify([test.id, params]));
 
   const summary = data?.summary;
@@ -109,9 +112,9 @@ export default function ResultsTab({ test }) {
     setExporting(format);
     try {
       const name = await downloadFile(resultsExportUrl(test.id), { params: { format, class: filters.class || undefined }, fallbackName: `${test.test_code}_results.${format}` });
-      toast.success(`Fayl yuklab olindi: ${name}`);
+      toast.success(t('teacher.export.downloaded', { name }));
     } catch (err) {
-      toast.error(`Eksport bajarilmadi: ${exportErrorMessage(err)}`);
+      toast.error(t('teacher.export.failed', { error: exportErrorMessage(err) }));
     } finally {
       setExporting(null);
     }
@@ -122,11 +125,11 @@ export default function ResultsTab({ test }) {
     { key: 'rank', header: '#', className: 'is-num', render: (a) => <span className="rank-cell">{a.rank}</span> },
     {
       key: 'student',
-      header: "O'quvchi",
+      header: t('teacher.results.student'),
       className: 'wrap',
       render: (a) => (
         <span className="result-student">
-          <Link to={`/teacher/tests/${test.id}/attempts/${a.id}`} className="cell-title" aria-label={`${a.student.full_name} (@${a.student.username}), ${a.attempt_number}-urinish tafsiloti`}>
+          <Link to={`/teacher/tests/${test.id}/attempts/${a.id}`} className="cell-title" aria-label={t('teacher.results.detailAria', { name: a.student.full_name, username: a.student.username, n: a.attempt_number })}>
             {a.student.full_name}
           </Link>
           <span className="cell-sub">@{a.student.username}</span>
@@ -134,68 +137,68 @@ export default function ResultsTab({ test }) {
         </span>
       ),
     },
-    { key: 'attempt_number', header: 'Urinish', sortable: true, className: 'is-num', render: (a) => `${a.attempt_number}-urinish` },
-    { key: 'score', header: 'Ball', sortable: true, className: 'is-num', render: (a) => `${formatPoints(a.score)} / ${formatPoints(a.max_score ?? maxScore)}` },
-    { key: 'percentage', header: 'Natija', sortable: true, render: (a) => <PercentBar value={a.percentage} /> },
-    { key: 'correct_answers', header: "To'g'ri / jami", className: 'is-num', render: (a) => `${a.correct_answers} / ${a.total_questions}` },
-    { key: 'duration', header: 'Davomiyligi', sortable: true, className: 'is-num', render: (a) => (a.duration_seconds == null ? '—' : formatDuration(a.duration_seconds)) },
+    { key: 'attempt_number', header: t('teacher.results.attempt'), sortable: true, className: 'is-num', render: (a) => t('results.attemptNo', { n: a.attempt_number }) },
+    { key: 'score', header: t('teacher.results.score'), sortable: true, className: 'is-num', render: (a) => `${formatPoints(a.score)} / ${formatPoints(a.max_score ?? maxScore)}` },
+    { key: 'percentage', header: t('teacher.results.result'), sortable: true, render: (a) => <PercentBar value={a.percentage} /> },
+    { key: 'correct_answers', header: t('teacher.results.correctTotal'), className: 'is-num', render: (a) => `${a.correct_answers} / ${a.total_questions}` },
+    { key: 'duration', header: t('teacher.tests.colDuration'), sortable: true, className: 'is-num', render: (a) => (a.duration_seconds == null ? '—' : formatDuration(a.duration_seconds)) },
     {
       key: 'tab_switches',
-      header: 'Tab almashtirish',
+      header: t('teacher.results.tabSwitches'),
       className: 'is-num',
       render: (a) =>
         a.tab_switches > 0 ? (
           <Badge variant="warning">
-            <FiAlertTriangle aria-hidden="true" /> {a.tab_switches} marta
+            <FiAlertTriangle aria-hidden="true" /> {t('teacher.common.times', { count: a.tab_switches })}
           </Badge>
         ) : (
           '0'
         ),
     },
-    { key: 'submit_reason', header: 'Yakunlanishi', className: 'wrap', render: (a) => (submitReasonInfo(a.submit_reason) ? <SubmitReasonBadge reason={a.submit_reason} /> : '—') },
-    { key: 'device_switches', header: 'Qurilma almashtirish', className: 'is-num', render: (a) => <DeviceSwitches value={a.device_switches} /> },
-    { key: 'finished_at', header: 'Tugagan vaqt', sortable: true, render: (a) => formatDate(a.finished_at, { withTime: true }) },
+    { key: 'submit_reason', header: t('teacher.results.submitReason'), className: 'wrap', render: (a) => (submitReasonInfo(a.submit_reason) ? <SubmitReasonBadge reason={a.submit_reason} /> : '—') },
+    { key: 'device_switches', header: t('teacher.results.deviceSwitches'), className: 'is-num', render: (a) => <DeviceSwitches value={a.device_switches} /> },
+    { key: 'finished_at', header: t('teacher.results.finishedAt'), sortable: true, render: (a) => formatDate(a.finished_at, { withTime: true }) },
   ];
 
   return (
-    <section className="admin-section" aria-label="Natijalar" aria-busy={loading}>
+    <section className="admin-section" aria-label={t('teacher.common.results')} aria-busy={loading}>
       {error ? (
         invalidClass ? (
-          <ErrorState title="Sinf filtri yaroqsiz" message={`${error.message} ${error.hint || ''}`.trim()} onRetry={() => update({ class: '' })} retryLabel="Filtrni tozalash" />
+          <ErrorState title={t('teacher.results.invalidClass')} message={`${error.message} ${error.hint || ''}`.trim()} onRetry={() => update({ class: '' })} retryLabel={t('teacher.results.clearFilter')} />
         ) : (
-          <ErrorState message={error.status === 404 && filters.page <= 1 ? 'Natijalar topilmadi.' : error.message} onRetry={handleRetry} />
+          <ErrorState message={error.status === 404 && filters.page <= 1 ? t('teacher.results.notFound') : error.message} onRetry={handleRetry} />
         )
       ) : (
         <>
           <div className="kpi-grid results-summary">
-            <StatCard label="Urinishlar" value={summary?.attempts} hint="tugallangan" icon={<FiActivity />} loading={!summary} />
-            <StatCard label="O'quvchilar" value={summary?.students} icon={<FiUsers />} tone="success" loading={!summary} />
-            <StatCard label="O'rtacha natija" value={summary ? percentOrDash(summary.avg_percentage, attemptsTotal) : undefined} icon={<FiPercent />} tone="info" loading={!summary} />
-            <StatCard label="Eng yuqori" value={summary ? percentOrDash(summary.max_percentage, attemptsTotal) : undefined} icon={<FiTrendingUp />} tone="success" loading={!summary} />
-            <StatCard label="Eng past" value={summary ? percentOrDash(summary.min_percentage, attemptsTotal) : undefined} icon={<FiTrendingDown />} tone="warning" loading={!summary} />
+            <StatCard label={t('teacher.common.attempts')} value={summary?.attempts} hint={t('teacher.dashboard.kpi.attemptsHint')} icon={<FiActivity />} loading={!summary} />
+            <StatCard label={t('teacher.dashboard.kpi.students')} value={summary?.students} icon={<FiUsers />} tone="success" loading={!summary} />
+            <StatCard label={t('teacher.dashboard.kpi.avg')} value={summary ? percentOrDash(summary.avg_percentage, attemptsTotal) : undefined} icon={<FiPercent />} tone="info" loading={!summary} />
+            <StatCard label={t('teacher.results.highest')} value={summary ? percentOrDash(summary.max_percentage, attemptsTotal) : undefined} icon={<FiTrendingUp />} tone="success" loading={!summary} />
+            <StatCard label={t('teacher.results.lowest')} value={summary ? percentOrDash(summary.min_percentage, attemptsTotal) : undefined} icon={<FiTrendingDown />} tone="warning" loading={!summary} />
           </div>
 
           {summary && attemptsTotal > DISTRIBUTION_LIMIT && (
             <p className="results-note" role="note">
               <FiEyeOff aria-hidden="true" />
-              <span>Ball taqsimoti grafigi yashirilgan: urinishlar soni {DISTRIBUTION_LIMIT} tadan ortiq ({attemptsTotal} ta). Jadval va eksport to&apos;liq ishlaydi.</span>
+              <span>{t('teacher.results.chartHidden', { limit: DISTRIBUTION_LIMIT, total: attemptsTotal })}</span>
             </p>
           )}
           {distData && (
             <div className="chart-grid chart-grid--wide">
               <BarChartCard
-                title="Ball taqsimoti"
-                description="Shu test urinishlari natija oralig'i bo'yicha"
-                nameLabel="Oraliq"
-                valueLabel="Urinishlar"
-                emptyText="Hali tugallangan urinishlar yo'q"
+                title={t('teacher.dashboard.dist.title')}
+                description={t('teacher.results.distDesc')}
+                nameLabel={t('teacher.dashboard.dist.range')}
+                valueLabel={t('teacher.common.attempts')}
+                emptyText={t('teacher.dashboard.noAttempts')}
                 data={distData}
               />
             </div>
           )}
 
           {byClass.length > 0 && (
-            <section className="results-by-class" aria-label="Sinflar bo'yicha natijalar">
+            <section className="results-by-class" aria-label={t('teacher.results.byClassSection')}>
               <ByClass rows={byClass} />
             </section>
           )}
@@ -204,16 +207,16 @@ export default function ResultsTab({ test }) {
             <div className="card">
               <EmptyState
                 icon={<FiInbox />}
-                title="Hali hech kim yechmagan"
+                title={t('teacher.results.nobody')}
                 description={
                   test.status === 'draft'
-                    ? "Test hali qoralama. Savollar qo'shib faollashtiring, so'ng kodni o'quvchilarga bering:"
-                    : "O'quvchilar testni shu kod bilan topadi. Kodni ulashing:"
+                    ? t('teacher.results.nobodyDraft')
+                    : t('teacher.results.nobodyShare')
                 }
                 action={
                   <span className="empty-code">
                     <code>{test.test_code}</code>
-                    <CopyButton text={test.test_code} successMessage="Test kodi nusxalandi" ariaLabel={`Test kodini nusxalash: ${test.test_code}`} />
+                    <CopyButton text={test.test_code} successMessage={t('teacher.detail.codeCopied')} ariaLabel={t('teacher.common.copyCodeAria', { code: test.test_code })} />
                   </span>
                 }
               />
@@ -223,21 +226,21 @@ export default function ResultsTab({ test }) {
               <div className="results-toolbar">
                 <div className="toolbar">
                   {(classOptions.length > 1 || filters.class) && (
-                    <Select label="Sinf bo'yicha" hideLabel value={filters.class} onChange={(cls) => update({ class: cls })} options={classOptions} />
+                    <Select label={t('teacher.results.byClass')} hideLabel value={filters.class} onChange={(cls) => update({ class: cls })} options={classOptions} />
                   )}
-                  <SearchInput label="O'quvchini qidirish" placeholder="Login yoki ism…" value={filters.search} onChange={(search) => update({ search })} />
+                  <SearchInput label={t('teacher.results.searchLabel')} placeholder={t('teacher.results.searchPlaceholder')} value={filters.search} onChange={(search) => update({ search })} />
                 </div>
-                <div className="results-export" role="group" aria-label="Natijalarni eksport qilish">
-                  <Button variant="secondary" icon={<FiFileText aria-hidden="true" />} onClick={() => runExport('pdf')} loading={exporting === 'pdf'} disabled={Boolean(exporting) && exporting !== 'pdf'} aria-label="PDF yuklab olish">
+                <div className="results-export" role="group" aria-label={t('teacher.results.exportGroup')}>
+                  <Button variant="secondary" icon={<FiFileText aria-hidden="true" />} onClick={() => runExport('pdf')} loading={exporting === 'pdf'} disabled={Boolean(exporting) && exporting !== 'pdf'} aria-label={t('teacher.results.downloadPdf')}>
                     PDF
                   </Button>
-                  <Button variant="secondary" icon={<FiGrid aria-hidden="true" />} onClick={() => runExport('xlsx')} loading={exporting === 'xlsx'} disabled={Boolean(exporting) && exporting !== 'xlsx'} aria-label="Excel yuklab olish">
+                  <Button variant="secondary" icon={<FiGrid aria-hidden="true" />} onClick={() => runExport('xlsx')} loading={exporting === 'xlsx'} disabled={Boolean(exporting) && exporting !== 'xlsx'} aria-label={t('teacher.results.downloadExcel')}>
                     Excel
                   </Button>
                 </div>
               </div>
               <DataTable
-                caption="Test natijalari reytingi"
+                caption={t('teacher.results.caption')}
                 columns={columns}
                 rows={rows}
                 loading={loading}
@@ -247,8 +250,8 @@ export default function ResultsTab({ test }) {
                   <EmptyState
                     compact
                     icon={<FiAward />}
-                    title={hasSearch ? 'Hech narsa topilmadi' : "Natijalar yo'q"}
-                    description={hasSearch ? "Qidiruvni o'zgartirib ko'ring." : undefined}
+                    title={hasSearch ? t('teacher.tests.nothingFound') : t('teacher.results.none')}
+                    description={hasSearch ? t('teacher.results.changeSearch') : undefined}
                   />
                 }
               />
@@ -260,17 +263,17 @@ export default function ResultsTab({ test }) {
                 onPageChange={(page) => update({ page })}
                 onPageSizeChange={(pageSize) => update({ pageSize })}
                 pageSizeOptions={[10, 20, 50, 100]}
-                label="Natijalar sahifalash"
+                label={t('teacher.results.paginationLabel')}
               />
               <p className="admin-note">
-                <FiDownload aria-hidden="true" /> Eksport butun reytingni (qidiruvdan qat&apos;i nazar){filters.class ? ' tanlangan sinf filtri bilan' : ''} yuklaydi. Reyting: foiz kamayish, so&apos;ng tezroq tugatgan.
+                <FiDownload aria-hidden="true" /> {filters.class ? t('teacher.results.exportNoteClass') : t('teacher.results.exportNote')}
               </p>
               <p className="admin-note" role="note">
-                <FiMonitor aria-hidden="true" /> {DEVICE_SIGNAL_NOTE}
+                <FiMonitor aria-hidden="true" /> {deviceSignalNote()}
               </p>
               {filters.class && (
                 <p className="admin-note" role="note">
-                  O&apos;rin (#) butun reyting bo&apos;yicha hisoblanadi: sinf filtri tanlanganda ham o&apos;zgarmaydi, shuning uchun raqamlar ketma-ket bo&apos;lmasligi mumkin.
+                  {t('teacher.results.rankNote')}
                 </p>
               )}
             </>

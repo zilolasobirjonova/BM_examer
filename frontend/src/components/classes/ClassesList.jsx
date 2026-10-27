@@ -8,6 +8,7 @@ import { Button, ConfirmModal, DataTable, EmptyState, ErrorState, PageHeader, Pa
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import useUrlFilters from '../../hooks/useUrlFilters';
+import { useI18n } from '../../i18n';
 import { errorWithHint } from '../../utils/extractApiError';
 import { formatDate } from '../../utils/formatDate';
 import BulkStudentsModal from '../users/BulkStudentsModal';
@@ -23,9 +24,10 @@ const DEFAULT_FILTERS = { search: '', owner: '', ordering: 'name', page: 1, page
  * @param {{ mode: 'teacher' | 'admin' }} props
  */
 export default function ClassesList({ mode }) {
+  const { t, tx } = useI18n();
   const isAdmin = mode === 'admin';
   const base = isAdmin ? '/admin/classes' : '/teacher/classes';
-  useDocumentTitle('Sinflar');
+  useDocumentTitle(t('classes.list.docTitle'));
   const navigate = useNavigate();
   const [filters, update] = useUrlFilters(DEFAULT_FILTERS);
   const [formFor, setFormFor] = useState(undefined); // undefined = yopiq, null = yangi, obyekt = tahrirlash
@@ -47,10 +49,10 @@ export default function ClassesList({ mode }) {
   );
   const ownerOptions = useMemo(
     () => [
-      { value: '', label: "Barcha o'qituvchilar" },
+      { value: '', label: t('classes.list.allOwners') },
       ...(ownersState.data?.results ?? []).map((u) => ({ value: String(u.id), label: `${`${u.first_name || ''} ${u.last_name || ''}`.trim() || u.username} (@${u.username})` })),
     ],
-    [ownersState.data],
+    [ownersState.data, t],
   );
 
   const rows = data?.results ?? [];
@@ -64,7 +66,7 @@ export default function ClassesList({ mode }) {
 
   const onSaved = (saved, wasEdit) => {
     setFormFor(undefined);
-    toast.success(wasEdit ? `"${saved.name}" saqlandi` : `"${saved.name}" sinfi yaratildi`);
+    toast.success(wasEdit ? t('classes.list.saved', { name: saved.name }) : t('classes.list.created', { name: saved.name }));
     reload();
   };
 
@@ -73,11 +75,11 @@ export default function ClassesList({ mode }) {
     try {
       await deleteClass(target.id);
     } catch (err) {
-      if (err?.response?.status === 409) toast.error("Sinf o'chirilmadi: u testga tayinlangan");
+      if (err?.response?.status === 409) toast.error(t('classes.list.deleteBlocked'));
       throw err;
     }
     setDeleting(null);
-    toast.success(`"${target.name}" sinfi o'chirildi`);
+    toast.success(t('classes.list.deleted', { name: target.name }));
     if (rows.length === 1 && filters.page > 1) update({ page: filters.page - 1 });
     else reload();
   };
@@ -85,7 +87,7 @@ export default function ClassesList({ mode }) {
   const columns = [
     {
       key: 'name',
-      header: 'Sinf',
+      header: t('classes.list.colClass'),
       sortable: true,
       className: 'wrap',
       render: (c) => (
@@ -97,25 +99,25 @@ export default function ClassesList({ mode }) {
         </>
       ),
     },
-    ...(isAdmin ? [{ key: 'owner_name', header: "O'qituvchi", className: 'wrap', render: (c) => <span className="cell-wrap">{c.owner_name}</span> }] : []),
-    { key: 'students_count', header: "O'quvchilar", sortable: true, className: 'is-num', render: (c) => c.students_count ?? 0 },
-    { key: 'tests_count', header: 'Testlar', className: 'is-num', render: (c) => c.tests_count ?? 0 },
-    { key: 'created_at', header: 'Yaratilgan', sortable: true, render: (c) => formatDate(c.created_at) },
+    ...(isAdmin ? [{ key: 'owner_name', header: t('classes.list.colTeacher'), className: 'wrap', render: (c) => <span className="cell-wrap">{c.owner_name}</span> }] : []),
+    { key: 'students_count', header: t('classes.list.colStudents'), sortable: true, className: 'is-num', render: (c) => c.students_count ?? 0 },
+    { key: 'tests_count', header: t('classes.list.colTests'), className: 'is-num', render: (c) => c.tests_count ?? 0 },
+    { key: 'created_at', header: t('classes.list.colCreated'), sortable: true, render: (c) => formatDate(c.created_at) },
     {
       key: 'actions',
-      header: 'Amallar',
+      header: t('classes.list.colActions'),
       hideHeader: true,
       render: (c) => (
         <div className="row-actions">
-          <Link to={`${base}/${c.id}`} className="btn btn--secondary btn--sm" aria-label={`Ochish: ${c.name}`}>
+          <Link to={`${base}/${c.id}`} className="btn btn--secondary btn--sm" aria-label={t('classes.list.openAria', { name: c.name })}>
             <FiExternalLink aria-hidden="true" />
-            <span className="btn__label">Ochish</span>
+            <span className="btn__label">{t('classes.list.open')}</span>
           </Link>
-          <Button variant="secondary" size="sm" icon={<FiEdit2 aria-hidden="true" />} onClick={() => setFormFor(c)} aria-label={`Tahrirlash: ${c.name}`}>
-            Tahrirlash
+          <Button variant="secondary" size="sm" icon={<FiEdit2 aria-hidden="true" />} onClick={() => setFormFor(c)} aria-label={t('classes.list.editAria', { name: c.name })}>
+            {t('classes.list.edit')}
           </Button>
-          <Button variant="danger" size="sm" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setDeleting(c)} aria-label={`O'chirish: ${c.name}`}>
-            O&apos;chirish
+          <Button variant="danger" size="sm" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setDeleting(c)} aria-label={t('classes.list.deleteAria', { name: c.name })}>
+            {t('classes.list.delete')}
           </Button>
         </div>
       ),
@@ -125,20 +127,16 @@ export default function ClassesList({ mode }) {
   return (
     <div className="admin-page">
       <PageHeader
-        title="Sinflar"
-        description={
-          isAdmin
-            ? "Tizimdagi barcha sinflar (guruhlar): o'qituvchi, o'quvchilar va testlar soni."
-            : "Sinflar (guruhlar) yarating, o'quvchilarni qo'shing va testlarni faqat tanlangan sinflarga oching."
-        }
+        title={t('classes.list.title')}
+        description={isAdmin ? t('classes.list.descAdmin') : t('classes.list.descTeacher')}
         actions={
           !isAdmin && (
             <div className="class-section__actions">
               <Button variant="secondary" icon={<FiUpload aria-hidden="true" />} onClick={() => setImporting(true)}>
-                O&apos;quvchilarni fayldan yaratish
+                {t('classes.list.importBtn')}
               </Button>
               <Button icon={<FiPlus aria-hidden="true" />} onClick={() => setFormFor(null)}>
-                Yangi sinf
+                {t('classes.list.newBtn')}
               </Button>
             </div>
           )
@@ -146,8 +144,8 @@ export default function ClassesList({ mode }) {
       />
 
       <div className="toolbar">
-        <SearchInput label="Sinfni qidirish" placeholder="Nomi yoki tavsif…" value={filters.search} onChange={(search) => update({ search })} />
-        {isAdmin && <Select label="O'qituvchi bo'yicha" hideLabel value={filters.owner} onChange={(owner) => update({ owner })} options={ownerOptions} />}
+        <SearchInput label={t('classes.list.searchLabel')} placeholder={t('classes.list.searchPlaceholder')} value={filters.search} onChange={(search) => update({ search })} />
+        {isAdmin && <Select label={t('classes.list.ownerLabel')} hideLabel value={filters.owner} onChange={(owner) => update({ owner })} options={ownerOptions} />}
       </div>
 
       {error ? (
@@ -155,7 +153,7 @@ export default function ClassesList({ mode }) {
       ) : (
         <>
           <DataTable
-            caption={isAdmin ? 'Barcha sinflar' : 'Mening sinflarim'}
+            caption={isAdmin ? t('classes.list.captionAdmin') : t('classes.list.captionTeacher')}
             columns={columns}
             rows={rows}
             loading={loading}
@@ -164,17 +162,17 @@ export default function ClassesList({ mode }) {
             onRowClick={(c) => navigate(`${base}/${c.id}`)}
             emptyContent={
               hasFilters ? (
-                <EmptyState icon={<FiUsers />} title="Hech narsa topilmadi" description="Qidiruv yoki filtrni o'zgartirib ko'ring." />
+                <EmptyState icon={<FiUsers />} title={t('classes.list.emptyFilterTitle')} description={t('classes.list.emptyFilterDesc')} />
               ) : isAdmin ? (
-                <EmptyState icon={<FiUsers />} title="Hozircha sinflar yo'q" description="O'qituvchilar sinf yaratgach, ular shu yerda ko'rinadi." />
+                <EmptyState icon={<FiUsers />} title={t('classes.list.emptyAdminTitle')} description={t('classes.list.emptyAdminDesc')} />
               ) : (
                 <EmptyState
                   icon={<FiUsers />}
-                  title="Birinchi sinfingizni yarating"
-                  description="Sinf — o'quvchilar guruhi (masalan, 9-A). Testni faqat tanlangan sinflarga ochish va natijalarni sinf bo'yicha ko'rish mumkin."
+                  title={t('classes.list.emptyTeacherTitle')}
+                  description={t('classes.list.emptyTeacherDesc')}
                   action={
                     <Button icon={<FiPlus aria-hidden="true" />} onClick={() => setFormFor(null)}>
-                      Yangi sinf
+                      {t('classes.list.newBtn')}
                     </Button>
                   }
                 />
@@ -198,19 +196,16 @@ export default function ClassesList({ mode }) {
       <ConfirmModal
         open={Boolean(deleting)}
         danger
-        title="Sinfni o'chirish"
-        confirmLabel="Ha, o'chirish"
+        title={t('classes.list.deleteTitle')}
+        confirmLabel={t('classes.list.deleteConfirm')}
         onConfirm={confirmDelete}
         onCancel={() => setDeleting(null)}
         getErrorMessage={errorWithHint}
       >
         {deleting && (
           <>
-            <p>
-              <strong>{deleting.name}</strong> sinfi o&apos;chiriladi: {deleting.students_count ?? 0} ta o&apos;quvchining a&apos;zoligi va testlarga tayinlashlar
-              uziladi. O&apos;quvchilar akkauntlari o&apos;chmaydi. Amalni qaytarib bo&apos;lmaydi.
-            </p>
-            <p>Agar sinf tugallanmagan testning yagona sinfi bo&apos;lsa, o&apos;chirib bo&apos;lmaydi.</p>
+            <p>{tx('classes.list.deleteBody1', { name: <strong>{deleting.name}</strong>, count: Number(deleting.students_count) || 0 })}</p>
+            <p>{t('classes.list.deleteBody2')}</p>
           </>
         )}
       </ConfirmModal>

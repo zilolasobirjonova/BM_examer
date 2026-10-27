@@ -11,5 +11,10 @@ import grades from './grades.js';
 import notifications from './notifications.js';
 import errors from './errors.js';
 import format from './format.js';
+import teacher from './teacher.js';
+import questions from './questions.js';
+import admin from './admin.js';
+import classes from './classes.js';
+import users from './users.js';
 
-export default { common, layout, auth, public: pub, student, exam, results, profile, grades, notifications, errors, format };
+export default { common, layout, auth, public: pub, student, exam, results, profile, grades, notifications, errors, format, teacher, questions, admin, classes, users };

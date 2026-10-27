@@ -13,6 +13,7 @@ import DuplicateTestModal from './DuplicateTestModal';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import useUrlFilters from '../../hooks/useUrlFilters';
+import { useI18n } from '../../i18n';
 import { errorWithHint } from '../../utils/extractApiError';
 import { formatDate } from '../../utils/formatDate';
 import { gradeOptions, parseGrade } from '../../utils/grades';
@@ -20,26 +21,25 @@ import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, STATUS_LABELS, STATUS_VARIANTS,
 import '../admin/Admin.css';
 import './Teacher.css';
 
-const STATUS_FILTER = [{ value: '', label: 'Barcha holatlar' }, ...Object.entries(STATUS_LABELS).map(([value, text]) => ({ value, label: text }))];
-const DIFFICULTY_FILTER = [{ value: '', label: 'Barcha qiyinliklar' }, ...Object.entries(DIFFICULTY_LABELS).map(([value, text]) => ({ value, label: text }))];
-
-const ACCESS_FILTER = [
-  { value: '', label: 'Barcha kirish turlari' },
-  { value: 'code', label: 'Kod bilan (hamma)' },
-  { value: 'classes', label: 'Faqat sinflar' },
-];
-
-const GRADE_FILTER = gradeOptions('Barcha darajalar');
-const LANGUAGE_FILTER = [{ value: '', label: 'Barcha tillar' }, ...Object.entries(LANGUAGE_LABELS).map(([value, text]) => ({ value, label: text }))];
-
 const DEFAULT_FILTERS = { search: '', status: '', subject: '', difficulty: '', access: '', grade: '', language: '', ordering: '-created_at', page: 1, pageSize: 20 };
 
 export default function TeacherTests() {
-  useDocumentTitle('Testlarim');
+  const { t, tx } = useI18n();
+  useDocumentTitle(t('teacher.common.myTests'));
   const navigate = useNavigate();
   const [filters, update] = useUrlFilters(DEFAULT_FILTERS);
   const [deleting, setDeleting] = useState(null);
   const [duplicating, setDuplicating] = useState(null);
+
+  const STATUS_FILTER = [{ value: '', label: t('teacher.tests.allStatuses') }, ...Object.entries(STATUS_LABELS).map(([value, text]) => ({ value, label: text }))];
+  const DIFFICULTY_FILTER = [{ value: '', label: t('teacher.tests.allDifficulties') }, ...Object.entries(DIFFICULTY_LABELS).map(([value, text]) => ({ value, label: text }))];
+  const ACCESS_FILTER = [
+    { value: '', label: t('teacher.tests.allAccess') },
+    { value: 'code', label: t('teacher.tests.accessCode') },
+    { value: 'classes', label: t('teacher.tests.accessClasses') },
+  ];
+  const GRADE_FILTER = gradeOptions(t('teacher.tests.allGrades'));
+  const LANGUAGE_FILTER = [{ value: '', label: t('teacher.tests.allLanguages') }, ...Object.entries(LANGUAGE_LABELS).map(([value, text]) => ({ value, label: text }))];
 
   const params = {
     page: filters.page,
@@ -57,8 +57,8 @@ export default function TeacherTests() {
 
   const subjectsState = useAsync((signal) => listSubjects({ page_size: 200, ordering: 'name' }, { signal }), 'subject-options');
   const subjectOptions = useMemo(
-    () => [{ value: '', label: 'Barcha fanlar' }, ...(subjectsState.data?.results ?? []).map((s) => ({ value: String(s.id), label: s.name }))],
-    [subjectsState.data],
+    () => [{ value: '', label: t('teacher.tests.allSubjects') }, ...(subjectsState.data?.results ?? []).map((s) => ({ value: String(s.id), label: s.name }))],
+    [subjectsState.data, t],
   );
 
   const rows = data?.results ?? [];
@@ -75,11 +75,11 @@ export default function TeacherTests() {
     try {
       await deleteTest(target.id);
     } catch (err) {
-      if (err?.response?.status === 409) toast.error("Test o'chirilmadi: unda urinishlar bor");
+      if (err?.response?.status === 409) toast.error(t('teacher.tests.deleteBlocked'));
       throw err;
     }
     setDeleting(null);
-    toast.success(`"${target.title}" testi o'chirildi`);
+    toast.success(t('teacher.tests.deleted', { title: target.title }));
     if (rows.length === 1 && filters.page > 1) update({ page: filters.page - 1 });
     else reload();
   };
@@ -87,78 +87,78 @@ export default function TeacherTests() {
   const columns = [
     {
       key: 'title',
-      header: 'Nomi',
+      header: t('teacher.common.name'),
       sortable: true,
       className: 'wrap',
-      render: (t) => (
+      render: (row) => (
         <>
-          <Link to={`/teacher/tests/${t.id}`} className="cell-title">
-            {t.title}
+          <Link to={`/teacher/tests/${row.id}`} className="cell-title">
+            {row.title}
           </Link>
-          <span className="cell-sub cell-mono">{t.test_code}</span>
-          {(t.language || isOlympiad(t)) && (
+          <span className="cell-sub cell-mono">{row.test_code}</span>
+          {(row.language || isOlympiad(row)) && (
             <span className="cell-sub">
-              <OlympiadBadge test={t} /> <TestLanguageBadge language={t.language} level={t.language_level} />
+              <OlympiadBadge test={row} /> <TestLanguageBadge language={row.language} level={row.language_level} />
             </span>
           )}
-          {t.require_fullscreen && (
+          {row.require_fullscreen && (
             <span className="cell-sub">
-              <Badge variant="info">To&apos;liq ekran</Badge>
+              <Badge variant="info">{t('teacher.common.fullscreen')}</Badge>
             </span>
           )}
         </>
       ),
     },
-    { key: 'subject_name', header: 'Fan', className: 'wrap' },
-    { key: 'access', header: 'Kirish', className: 'wrap', render: (t) => <AccessBadge test={t} /> },
+    { key: 'subject_name', header: t('teacher.common.subject'), className: 'wrap' },
+    { key: 'access', header: t('teacher.tests.colAccess'), className: 'wrap', render: (row) => <AccessBadge test={row} /> },
     {
       key: 'grade_levels',
-      header: 'Darajalar',
+      header: t('teacher.tests.colGrades'),
       className: 'wrap',
-      render: (t) => (t.grade_levels?.length ? <TestGradesBadge levels={t.grade_levels} /> : <span className="cell-sub">Barcha sinflar</span>),
+      render: (row) => (row.grade_levels?.length ? <TestGradesBadge levels={row.grade_levels} /> : <span className="cell-sub">{t('grades.all')}</span>),
     },
-    { key: 'status', header: 'Holati', render: (t) => <Badge variant={STATUS_VARIANTS[t.status]}>{label(STATUS_LABELS, t.status)}</Badge> },
-    { key: 'difficulty', header: 'Qiyinlik', render: (t) => <Badge variant={DIFFICULTY_VARIANTS[t.difficulty]}>{label(DIFFICULTY_LABELS, t.difficulty)}</Badge> },
-    { key: 'duration_minutes', header: 'Davomiyligi', sortable: true, className: 'is-num', render: (t) => `${t.duration_minutes} daq` },
-    { key: 'questions_count', header: 'Savollar', className: 'is-num', render: (t) => t.questions_count ?? 0 },
-    { key: 'max_attempts', header: 'Urinish limiti', className: 'is-num', render: (t) => (t.max_attempts === 0 ? 'Cheksiz' : t.max_attempts) },
+    { key: 'status', header: t('teacher.common.status'), render: (row) => <Badge variant={STATUS_VARIANTS[row.status]}>{label(STATUS_LABELS, row.status)}</Badge> },
+    { key: 'difficulty', header: t('teacher.common.difficulty'), render: (row) => <Badge variant={DIFFICULTY_VARIANTS[row.difficulty]}>{label(DIFFICULTY_LABELS, row.difficulty)}</Badge> },
+    { key: 'duration_minutes', header: t('teacher.tests.colDuration'), sortable: true, className: 'is-num', render: (row) => t('teacher.tests.minutesShort', { n: row.duration_minutes }) },
+    { key: 'questions_count', header: t('teacher.common.questions'), className: 'is-num', render: (row) => row.questions_count ?? 0 },
+    { key: 'max_attempts', header: t('teacher.tests.colLimit'), className: 'is-num', render: (row) => (row.max_attempts === 0 ? t('teacher.common.unlimited') : row.max_attempts) },
     {
       key: 'attempts_count',
-      header: 'Topshirilgan',
+      header: t('teacher.tests.colSubmitted'),
       className: 'is-num',
-      render: (t) =>
-        (t.attempts_count ?? 0) > 0 ? (
-          <Link to={`/teacher/tests/${t.id}?tab=results`} aria-label={`${t.title}: ${t.attempts_count} ta topshirilgan urinish, natijalarni ko'rish`}>
-            {t.attempts_count}
+      render: (row) =>
+        (row.attempts_count ?? 0) > 0 ? (
+          <Link to={`/teacher/tests/${row.id}?tab=results`} aria-label={t('teacher.tests.submittedAria', { title: row.title, count: row.attempts_count })}>
+            {row.attempts_count}
           </Link>
         ) : (
           0
         ),
     },
-    { key: 'created_at', header: 'Yaratilgan', sortable: true, render: (t) => formatDate(t.created_at) },
+    { key: 'created_at', header: t('teacher.tests.colCreated'), sortable: true, render: (row) => formatDate(row.created_at) },
     {
       key: 'actions',
-      header: 'Amallar',
+      header: t('teacher.common.actions'),
       hideHeader: true,
-      render: (t) => (
+      render: (row) => (
         <div className="row-actions">
-          <Link to={`/teacher/tests/${t.id}`} className="btn btn--secondary btn--sm" aria-label={`Ochish: ${t.title}`}>
+          <Link to={`/teacher/tests/${row.id}`} className="btn btn--secondary btn--sm" aria-label={t('teacher.tests.openAria', { title: row.title })}>
             <FiExternalLink aria-hidden="true" />
-            <span className="btn__label">Ochish</span>
+            <span className="btn__label">{t('teacher.common.open')}</span>
           </Link>
           <CopyButton
-            text={t.test_code}
+            text={row.test_code}
             size="sm"
-            label="Kod"
-            copiedLabel="Nusxalandi"
-            ariaLabel={`Test kodini nusxalash: ${t.test_code}`}
-            successMessage={`Test kodi nusxalandi: ${t.test_code}`}
+            label={t('teacher.common.code')}
+            copiedLabel={t('common.copied')}
+            ariaLabel={t('teacher.common.copyCodeAria', { code: row.test_code })}
+            successMessage={t('teacher.common.codeCopied', { code: row.test_code })}
           />
-          <Button variant="secondary" size="sm" icon={<FiCopy aria-hidden="true" />} onClick={() => setDuplicating(t)} aria-label={`Nusxa yaratish: ${t.title}`}>
-            Nusxa
+          <Button variant="secondary" size="sm" icon={<FiCopy aria-hidden="true" />} onClick={() => setDuplicating(row)} aria-label={t('teacher.tests.duplicateAria', { title: row.title })}>
+            {t('teacher.common.copy')}
           </Button>
-          <Button variant="danger" size="sm" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setDeleting(t)} aria-label={`O'chirish: ${t.title}`}>
-            O&apos;chirish
+          <Button variant="danger" size="sm" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setDeleting(row)} aria-label={t('teacher.tests.deleteAria', { title: row.title })}>
+            {t('teacher.common.delete')}
           </Button>
         </div>
       ),
@@ -168,24 +168,24 @@ export default function TeacherTests() {
   return (
     <div className="admin-page">
       <PageHeader
-        title="Testlarim"
-        description="O'zingiz yaratgan testlar: yarating, savollar qo'shing, faollashtiring va yakunlang."
+        title={t('teacher.common.myTests')}
+        description={t('teacher.tests.desc')}
         actions={
           <Link to="/teacher/tests/new" className="btn btn--primary btn--md">
             <FiPlus aria-hidden="true" />
-            <span className="btn__label">Yangi test</span>
+            <span className="btn__label">{t('teacher.common.newTest')}</span>
           </Link>
         }
       />
 
       <div className="toolbar">
-        <SearchInput label="Testni qidirish" placeholder="Nomi yoki kodi (BM-…)" value={filters.search} onChange={(search) => update({ search })} />
-        <Select label="Holat bo'yicha" hideLabel value={filters.status} onChange={(status) => update({ status })} options={STATUS_FILTER} />
-        <Select label="Fan bo'yicha" hideLabel value={filters.subject} onChange={(subject) => update({ subject })} options={subjectOptions} />
-        <Select label="Qiyinlik bo'yicha" hideLabel value={filters.difficulty} onChange={(difficulty) => update({ difficulty })} options={DIFFICULTY_FILTER} />
-        <Select label="Kirish turi bo'yicha" hideLabel value={filters.access} onChange={(access) => update({ access })} options={ACCESS_FILTER} />
-        <Select label="Sinf darajasi bo'yicha" hideLabel value={String(params.grade ?? '')} onChange={(grade) => update({ grade })} options={GRADE_FILTER} />
-        <Select label="Til bo'yicha" hideLabel value={params.language ?? ''} onChange={(language) => update({ language })} options={LANGUAGE_FILTER} />
+        <SearchInput label={t('teacher.tests.searchLabel')} placeholder={t('teacher.tests.searchPlaceholder')} value={filters.search} onChange={(search) => update({ search })} />
+        <Select label={t('teacher.tests.byStatus')} hideLabel value={filters.status} onChange={(status) => update({ status })} options={STATUS_FILTER} />
+        <Select label={t('teacher.tests.bySubject')} hideLabel value={filters.subject} onChange={(subject) => update({ subject })} options={subjectOptions} />
+        <Select label={t('teacher.tests.byDifficulty')} hideLabel value={filters.difficulty} onChange={(difficulty) => update({ difficulty })} options={DIFFICULTY_FILTER} />
+        <Select label={t('teacher.tests.byAccess')} hideLabel value={filters.access} onChange={(access) => update({ access })} options={ACCESS_FILTER} />
+        <Select label={t('teacher.tests.byGrade')} hideLabel value={String(params.grade ?? '')} onChange={(grade) => update({ grade })} options={GRADE_FILTER} />
+        <Select label={t('teacher.tests.byLanguage')} hideLabel value={params.language ?? ''} onChange={(language) => update({ language })} options={LANGUAGE_FILTER} />
       </div>
 
       {error ? (
@@ -193,7 +193,7 @@ export default function TeacherTests() {
       ) : (
         <>
           <DataTable
-            caption="Mening testlarim"
+            caption={t('teacher.tests.caption')}
             columns={columns}
             rows={rows}
             loading={loading}
@@ -203,13 +203,13 @@ export default function TeacherTests() {
             emptyContent={
               <EmptyState
                 icon={<FiClipboard />}
-                title={hasFilters ? 'Hech narsa topilmadi' : "Hali test yaratmagansiz"}
-                description={hasFilters ? "Qidiruv yoki filtrlarni o'zgartirib ko'ring." : "Birinchi testni \"Yangi test\" tugmasi orqali yarating."}
+                title={hasFilters ? t('teacher.tests.nothingFound') : t('teacher.common.noTestsYet')}
+                description={hasFilters ? t('teacher.tests.nothingFoundHint') : t('teacher.tests.emptyHint')}
                 action={
                   !hasFilters ? (
                     <Link to="/teacher/tests/new" className="btn btn--primary btn--md">
                       <FiPlus aria-hidden="true" />
-                      <span className="btn__label">Yangi test</span>
+                      <span className="btn__label">{t('teacher.common.newTest')}</span>
                     </Link>
                   ) : null
                 }
@@ -230,8 +230,8 @@ export default function TeacherTests() {
       <ConfirmModal
         open={Boolean(deleting)}
         danger
-        title="Testni o'chirish"
-        confirmLabel="Ha, o'chirish"
+        title={t('teacher.tests.deleteTitle')}
+        confirmLabel={t('teacher.tests.deleteConfirm')}
         onConfirm={confirmDelete}
         onCancel={() => setDeleting(null)}
         getErrorMessage={errorWithHint}
@@ -239,9 +239,9 @@ export default function TeacherTests() {
         {deleting && (
           <>
             <p>
-              <strong>{deleting.title}</strong> ({deleting.test_code}) testi va uning savollari o&apos;chiriladi. Amalni qaytarib bo&apos;lmaydi.
+              {tx('teacher.tests.deleteBody', { title: <strong>{deleting.title}</strong>, code: deleting.test_code })}
             </p>
-            <p>O&apos;quvchilar urinish boshlagan bo&apos;lsa, test o&apos;chirilmaydi.</p>
+            <p>{t('teacher.tests.deleteNote')}</p>
           </>
         )}
       </ConfirmModal>

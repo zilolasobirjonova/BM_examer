@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { FiAlertTriangle, FiCheckCircle } from 'react-icons/fi';
 import { CopyButton } from '../common';
+import { useT } from '../../i18n';
 import './Classes.css';
 
 /**
@@ -11,6 +12,7 @@ import './Classes.css';
  * lists: [{ key, title, description?, items: string[], copyLabel? }] — bo'sh ro'yxat chizilmaydi
  */
 export default function ResultSummaryPanel({ title, stats, lists = [] }) {
+  const t = useT();
   const ref = useRef(null);
   useEffect(() => {
     ref.current?.focus();
@@ -40,9 +42,9 @@ export default function ResultSummaryPanel({ title, stats, lists = [] }) {
               <CopyButton
                 text={l.items.join('\n')}
                 size="sm"
-                label={l.copyLabel || 'Nusxalash'}
-                ariaLabel={`${l.title}: ${l.items.length} ta nomni nusxalash`}
-                successMessage={`${l.items.length} ta nom nusxalandi`}
+                label={l.copyLabel || t('common.copy')}
+                ariaLabel={t('classes.summary.copyAria', { title: l.title, count: l.items.length })}
+                successMessage={t('classes.summary.copied', { count: l.items.length })}
               />
             </div>
             {l.description && <p className="result-panel__desc">{l.description}</p>}

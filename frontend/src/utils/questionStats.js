@@ -1,10 +1,19 @@
+import { translate } from '../i18n/core';
+
 // Savollar tahlili yordamchilari (Bosqich 10b). Backend ordering: `error_rate` | `-error_rate` | `order` (`-order` YO'Q).
 export const DEFAULT_ORDERING = '-error_rate';
+// Yorliq joriy tilda O'QILGANDA tarjima qilinadi (getter): til almashsa tab qayta renderlanganda yangilanadi.
+const orderingOption = (value, key) => ({
+  value,
+  get label() {
+    return translate(`questions.analysis.ordering.${key}`);
+  },
+});
 export const ORDERING_OPTIONS = Object.freeze([
-  { value: '-error_rate', label: 'Eng qiyin avval' },
-  { value: 'error_rate', label: 'Eng oson avval' },
-  { value: 'order', label: 'Savol raqami (1 dan)' },
-  { value: '-order', label: 'Savol raqami (oxiridan)' },
+  orderingOption('-error_rate', 'hardest'),
+  orderingOption('error_rate', 'easiest'),
+  orderingOption('order', 'numberAsc'),
+  orderingOption('-order', 'numberDesc'),
 ]);
 const VALID = new Set(ORDERING_OPTIONS.map((o) => o.value));
 

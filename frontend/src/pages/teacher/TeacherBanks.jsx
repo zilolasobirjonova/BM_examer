@@ -8,6 +8,7 @@ import { Button, ConfirmModal, DataTable, EmptyState, ErrorState, PageHeader, Pa
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import useUrlFilters from '../../hooks/useUrlFilters';
+import { useI18n } from '../../i18n';
 import { errorWithHint } from '../../utils/extractApiError';
 import { formatDate } from '../../utils/formatDate';
 import BankFormModal from './BankFormModal';
@@ -18,7 +19,8 @@ import './Teacher5b.css';
 const DEFAULT_FILTERS = { search: '', subject: '', ordering: '-created_at', page: 1, pageSize: 20 };
 
 export default function TeacherBanks() {
-  useDocumentTitle('Savol banki');
+  const { t, tx } = useI18n();
+  useDocumentTitle(t('teacher.dashboard.bank'));
   const navigate = useNavigate();
   const [filters, update] = useUrlFilters(DEFAULT_FILTERS);
   const [formFor, setFormFor] = useState(undefined); // undefined yopiq, null yangi, obyekt tahrirlash
@@ -28,8 +30,8 @@ export default function TeacherBanks() {
   const { data, error, loading, reload } = useAsync((signal) => listBanks(params, { signal }), JSON.stringify(params));
   const subjectsState = useAsync((signal) => listSubjects({ page_size: 200, ordering: 'name' }, { signal }), 'bank-subject-options');
   const subjectOptions = useMemo(
-    () => [{ value: '', label: 'Barcha fanlar' }, ...(subjectsState.data?.results ?? []).map((s) => ({ value: String(s.id), label: s.name }))],
-    [subjectsState.data],
+    () => [{ value: '', label: t('teacher.tests.allSubjects') }, ...(subjectsState.data?.results ?? []).map((s) => ({ value: String(s.id), label: s.name }))],
+    [subjectsState.data, t],
   );
 
   const rows = data?.results ?? [];
@@ -45,7 +47,7 @@ export default function TeacherBanks() {
     const target = deleting;
     await deleteBank(target.id);
     setDeleting(null);
-    toast.success(`"${target.name}" banki o'chirildi`);
+    toast.success(t('teacher.banks.deleted', { name: target.name }));
     if (rows.length === 1 && filters.page > 1) update({ page: filters.page - 1 });
     else reload();
   };
@@ -53,33 +55,33 @@ export default function TeacherBanks() {
   const columns = [
     {
       key: 'name',
-      header: 'Nomi',
+      header: t('teacher.common.name'),
       sortable: true,
       className: 'wrap',
-      render: (b) => (
-        <Link to={`/teacher/banks/${b.id}`} className="cell-title">
-          {b.name}
+      render: (row) => (
+        <Link to={`/teacher/banks/${row.id}`} className="cell-title">
+          {row.name}
         </Link>
       ),
     },
-    { key: 'subject_name', header: 'Fan', className: 'wrap' },
-    { key: 'questions_count', header: 'Savollar', className: 'is-num', render: (b) => b.questions_count ?? 0 },
-    { key: 'created_at', header: 'Yaratilgan', sortable: true, render: (b) => formatDate(b.created_at) },
+    { key: 'subject_name', header: t('teacher.common.subject'), className: 'wrap' },
+    { key: 'questions_count', header: t('teacher.common.questions'), className: 'is-num', render: (row) => row.questions_count ?? 0 },
+    { key: 'created_at', header: t('teacher.tests.colCreated'), sortable: true, render: (row) => formatDate(row.created_at) },
     {
       key: 'actions',
-      header: 'Amallar',
+      header: t('teacher.common.actions'),
       hideHeader: true,
-      render: (b) => (
+      render: (row) => (
         <div className="row-actions">
-          <Link to={`/teacher/banks/${b.id}`} className="btn btn--secondary btn--sm" aria-label={`Ochish: ${b.name}`}>
+          <Link to={`/teacher/banks/${row.id}`} className="btn btn--secondary btn--sm" aria-label={t('teacher.banks.openAria', { name: row.name })}>
             <FiExternalLink aria-hidden="true" />
-            <span className="btn__label">Ochish</span>
+            <span className="btn__label">{t('teacher.common.open')}</span>
           </Link>
-          <Button variant="secondary" size="sm" icon={<FiEdit2 aria-hidden="true" />} onClick={() => setFormFor(b)} aria-label={`Tahrirlash: ${b.name}`}>
-            Tahrirlash
+          <Button variant="secondary" size="sm" icon={<FiEdit2 aria-hidden="true" />} onClick={() => setFormFor(row)} aria-label={t('teacher.banks.editAria', { name: row.name })}>
+            {t('questions.card.edit')}
           </Button>
-          <Button variant="danger" size="sm" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setDeleting(b)} aria-label={`O'chirish: ${b.name}`}>
-            O&apos;chirish
+          <Button variant="danger" size="sm" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setDeleting(row)} aria-label={t('teacher.banks.deleteAria', { name: row.name })}>
+            {t('teacher.common.delete')}
           </Button>
         </div>
       ),
@@ -88,17 +90,17 @@ export default function TeacherBanks() {
 
   const newButton = (
     <Button icon={<FiPlus aria-hidden="true" />} onClick={() => setFormFor(null)}>
-      Yangi bank
+      {t('teacher.banks.newBank')}
     </Button>
   );
 
   return (
     <div className="admin-page">
-      <PageHeader title="Savol banki" description="Qayta ishlatiladigan savollar to'plamlari: bankka savol yozing yoki Excel'dan import qiling, so'ng ularni testlarga nusxalang." actions={newButton} />
+      <PageHeader title={t('teacher.dashboard.bank')} description={t('teacher.banks.desc')} actions={newButton} />
 
       <div className="toolbar">
-        <SearchInput label="Bankni qidirish" placeholder="Bank nomi…" value={filters.search} onChange={(search) => update({ search })} />
-        <Select label="Fan bo'yicha" hideLabel value={filters.subject} onChange={(subject) => update({ subject })} options={subjectOptions} />
+        <SearchInput label={t('teacher.banks.searchLabel')} placeholder={t('teacher.banks.searchPlaceholder')} value={filters.search} onChange={(search) => update({ search })} />
+        <Select label={t('teacher.tests.bySubject')} hideLabel value={filters.subject} onChange={(subject) => update({ subject })} options={subjectOptions} />
       </div>
 
       {error ? (
@@ -106,7 +108,7 @@ export default function TeacherBanks() {
       ) : (
         <>
           <DataTable
-            caption="Savol banklarim"
+            caption={t('teacher.banks.caption')}
             columns={columns}
             rows={rows}
             loading={loading}
@@ -116,8 +118,8 @@ export default function TeacherBanks() {
             emptyContent={
               <EmptyState
                 icon={<FiDatabase />}
-                title={hasFilters ? 'Hech narsa topilmadi' : "Hali savol banki yo'q"}
-                description={hasFilters ? "Qidiruv yoki filtrni o'zgartirib ko'ring." : "Birinchi bankni \"Yangi bank\" tugmasi orqali yarating."}
+                title={hasFilters ? t('teacher.tests.nothingFound') : t('teacher.banks.empty')}
+                description={hasFilters ? t('teacher.resultsList.changeFilter') : t('teacher.banks.emptyHint')}
                 action={!hasFilters ? newButton : null}
               />
             }
@@ -134,7 +136,7 @@ export default function TeacherBanks() {
           onSaved={(saved) => {
             const isNew = formFor === null;
             setFormFor(undefined);
-            toast.success(isNew ? `"${saved.name}" banki yaratildi` : 'Bank saqlandi');
+            toast.success(isNew ? t('teacher.banks.created', { name: saved.name }) : t('teacher.banks.saved'));
             if (isNew && filters.page !== 1) update({ page: 1 });
             else reload();
           }}
@@ -144,8 +146,8 @@ export default function TeacherBanks() {
       <ConfirmModal
         open={Boolean(deleting)}
         danger
-        title="Bankni o'chirish"
-        confirmLabel="Ha, o'chirish"
+        title={t('teacher.banks.deleteTitle')}
+        confirmLabel={t('teacher.tests.deleteConfirm')}
         onConfirm={confirmDelete}
         onCancel={() => setDeleting(null)}
         getErrorMessage={errorWithHint}
@@ -153,9 +155,12 @@ export default function TeacherBanks() {
         {deleting && (
           <>
             <p>
-              <strong>{deleting.name}</strong> banki va undagi <strong>{deleting.questions_count ?? 0} ta savol</strong> o&apos;chiriladi. Amalni qaytarib bo&apos;lmaydi.
+              {tx('teacher.banks.deleteBody', {
+                name: <strong>{deleting.name}</strong>,
+                questions: <strong>{t('teacher.detail.questionsCount', { count: deleting.questions_count ?? 0 })}</strong>,
+              })}
             </p>
-            <p>Avval testlarga nusxalangan savollar o&apos;chmaydi.</p>
+            <p>{t('teacher.banks.deleteNote')}</p>
           </>
         )}
       </ConfirmModal>

@@ -593,5 +593,12 @@ Tashqi kutubxonasiz yengil yechim (`src/i18n/`). Bu qism: infratuzilma + umumiy 
 - Test, fan, savol nomlari — ma'lumot (o'zbekcha), tarjima qilinmaydi. "Olimpiada" belgisi `title.startsWith('Olimpiada')` mantig'i saqlangan.
 - ru va en tarjimalarni ona tilida so'zlashuvchi tekshirishi kerak (mashina-sifatli birinchi variant).
 - Brend nomi tarjima qilinmaydi; `index.html`/manifest statik (`lang="uz"`, runtime'da yangilanadi).
-- 16b hali o'tkazilmagan (o'zbekcha qoladi): `pages/teacher/**`, `pages/admin/**`, `components/classes/*` (MyClasses/ClassTestBadge dan tashqari), `components/users/*`, `pages/teacher` ichidagi modallar, `ResultsTab`, `utils/{userErrors,questionForm,testForm,bulkStudents,onboarding,deviceSignal}.js`, `components/results/DeviceSwitches.jsx`, `components/charts/{BarChartCard,DonutChart}` matnlari.
+- 16b (o'qituvchi/admin/sinflar/foydalanuvchilar/grafiklar) ham o'tkazilgan; qattiq matn skaneri (hardcoded.test.js) ularni ham qamraydi.
+
+## Bosqich 16b: o'qituvchi va admin qismlari tarjimasi
+
+Namespace'lar: teacher, questions, admin, classes, users (uz/ru/en). Qoidalar 16a dagi bilan bir xil. Eslatmalar:
+- Rost/Yolg'on variant matni o'qituvchi tilida backendga yoziladi (Верно/Неверно, True/False); nusxa qo'shimchasi ham tilga bog'liq.
+- ru/en tarjimalar mashina-sifatli birinchi variant: ona tilida so'zlashuvchi tekshirishi kerak (ruscha 'Username'/'логин' aralash joylar bor).
+- Brauzerda ru/en vizual tekshiruv o'tkazilmagan, faqat jsdom testlari (axe, parite, skaner).
 - Qattiq matn skaneri (`i18n/hardcoded.test.js`) oddiy regex: apostrofsiz o'zbekcha so'zlarni (ro'yxatdan tashqari) topolmaydi.
