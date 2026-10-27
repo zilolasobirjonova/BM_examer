@@ -26,12 +26,13 @@ from apps.accounts.exceptions import ApiError
 from apps.accounts.pagination import StandardPagination
 from apps.accounts.permissions import IsAdminOrTeacher, IsStudent, is_admin, is_teacher
 from apps.classes.models import ClassMembership, SchoolClass
+from apps.classes.views import get_staff_class
 from apps.tests_app.models import Question, Test
 from apps.tests_app.views import IgnoreFormatNegotiation, owned_tests
 
-from . import certificate, services
+from . import certificate, class_summary, services
 from .export import build_results_pdf, build_results_xlsx
-from .models import Answer, AnswerChoice, SubmitReason, TestAttempt
+from .models import Answer, AnswerChoice, ClassFirstCertificate, SubmitReason, TestAttempt
 from .serializers import StudentAttemptListSerializer, TestResultSerializer, duration_seconds
 
 DURATION = ExpressionWrapper(F('finished_at') - F('started_at'), output_field=DurationField())
@@ -517,7 +518,8 @@ class CertificateView(APIView):
 
 
 class CertificateVerifyView(APIView):
-    """GET /api/certificates/verify/<kod>/ — ommaviy (autentifikatsiyasiz) tekshiruv. Faqat ism, test va ball."""
+    """GET /api/certificates/verify/<kod>/ — ommaviy (autentifikatsiyasiz) tekshiruv. Faqat ism, test/sinf va ball.
+    Kod avval urinish (type=attempt), keyin sinf 1-o'rin (type=class_first) sertifikatlaridan izlanadi."""
 
     authentication_classes = []
     permission_classes = [AllowAny]
@@ -533,8 +535,68 @@ class CertificateVerifyView(APIView):
                 .filter(certificate_code=normalized, is_completed=True).first()
             )
         if attempt is None:
+            cls_cert = (
+                ClassFirstCertificate.objects.filter(code=normalized).first() if normalized else None
+            )
+            if cls_cert is not None:
+                return Response(certificate.class_public_payload(cls_cert))
             return Response(
                 {'valid': False, 'detail': 'Bunday sertifikat topilmadi.', 'code': 'certificate_not_found'},
                 status=404,
             )
         return Response(certificate.public_payload(attempt))
+
+
+# --------------------------------------------------------------------------- sinf jamlama jadvali
+
+def _summary_for(request, pk):
+    school_class = get_staff_class(request, pk)  # teacher - faqat o'z sinfi, admin - hammasi, boshqa sinf: 404
+    test_ids = class_summary.parse_test_ids(request.query_params.get('tests'))
+    title = class_summary.clean_title(request.query_params.get('title'))
+    return class_summary.build_summary(school_class, test_ids, title)
+
+
+class ClassSummaryView(APIView):
+    """GET /api/classes/{id}/summary/?tests=1,2,3&title=... - sinf jamlama jadvali (qoidalar: class_summary.py)."""
+
+    permission_classes = [IsAdminOrTeacher]
+
+    def get(self, request, pk):
+        return Response(_summary_for(request, pk))
+
+
+class ClassSummaryCertificateView(APIView):
+    """GET /api/classes/{id}/summary/certificate/?tests=...&student=<id> - 1-o'rin egasiga PDF diplom.
+    Sertifikat huquqi yo'q: 409 certificate_not_eligible. 1-o'rinda tenglik: `student` shart (409 tie_for_first);
+    `student` 1-o'rin egasi bo'lmasa: 400 student_not_first."""
+
+    permission_classes = [IsAdminOrTeacher]
+    content_negotiation_class = IgnoreFormatNegotiation
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'certificate'
+
+    def get(self, request, pk):
+        summary = _summary_for(request, pk)
+        if not summary['certificate_eligible']:
+            raise ApiError(
+                "Hali sertifikat berish mumkin emas: birorta o'quvchi natija topshirmagan.",
+                'certificate_not_eligible', status=409,
+            )
+        firsts = summary['first_place_student_ids']
+        raw = request.query_params.get('student')
+        if raw not in (None, ''):
+            if not raw.isdigit() or int(raw) not in firsts:
+                raise ApiError("Tanlangan o'quvchi 1-o'rin egasi emas.", 'student_not_first')
+            student_id = int(raw)
+        elif len(firsts) == 1:
+            student_id = firsts[0]
+        else:
+            raise ApiError(
+                "1-o'rinda bir nechta o'quvchi bor. `student=<id>` bilan birini tanlang.", 'tie_for_first',
+                status=409, extra={'first_place_student_ids': firsts},
+            )
+        cert = class_summary.issue_first_place_certificate(summary, student_id)
+        resp = HttpResponse(certificate.build_class_first_pdf(cert), content_type='application/pdf')
+        resp['Content-Disposition'] = f'attachment; filename="diplom-{cert.code}.pdf"'
+        resp['Cache-Control'] = 'private'
+        return resp

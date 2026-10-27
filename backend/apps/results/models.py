@@ -70,3 +70,36 @@ class AnswerChoice(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['answer', 'choice'], name='unique_answer_choice')
         ]
+
+
+class ClassFirstCertificate(models.Model):
+    """Sinf jamlama jadvalida 1-o'rin sertifikati (SNAPSHOT).
+
+    Nima uchun snapshot: keyin o'quvchi sinfdan chiqsa, test/ism o'zgarsa yoki jadval qayta hisoblansa ham, berilgan
+    sertifikat va uning ommaviy tekshiruvi o'sha paytdagi natijani ko'rsatadi. `fingerprint` (sinf+o'quvchi+testlar+
+    ballar) bo'yicha idempotent: bir xil natijaga qayta so'ralsa bir xil kod; ballar o'zgarsa yangi kod.
+    """
+
+    code = models.CharField(max_length=12, unique=True)  # certificate.generate_code (10 belgi)
+    fingerprint = models.CharField(max_length=64, unique=True)
+    school_class = models.ForeignKey(
+        'classes.SchoolClass', null=True, on_delete=models.SET_NULL, related_name='first_certificates'
+    )
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='class_first_certificates'
+    )
+    student_name = models.CharField(max_length=300)
+    class_name = models.CharField(max_length=100)
+    title = models.CharField(max_length=120, blank=True)
+    total = models.DecimalField(max_digits=10, decimal_places=2)
+    max_total = models.DecimalField(max_digits=10, decimal_places=2)
+    percent = models.PositiveSmallIntegerField()
+    # [{"subject": str, "score": number|null, "max_points": number}, ...] — jadval ustunlari tartibida
+    subjects = models.JSONField(default=list)
+    issued_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-issued_at']
+
+    def __str__(self):
+        return f'{self.student_name} — {self.class_name} (1-o\'rin)'

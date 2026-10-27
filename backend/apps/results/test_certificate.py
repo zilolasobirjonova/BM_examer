@@ -271,8 +271,8 @@ class VerifyTests(Base):
             self.assertNotIn(secret, text.replace('"student_name"', ''), secret)
         self.assertEqual(
             set(self.verify(self.code).json()),
-            {'valid', 'student_name', 'test_title', 'subject', 'score', 'max_score', 'percentage', 'degree',
-             'issued_at'},
+            {'valid', 'type', 'student_name', 'test_title', 'subject', 'score', 'max_score', 'percentage',
+             'degree', 'issued_at'},
         )
 
     def test_works_with_bad_token(self):

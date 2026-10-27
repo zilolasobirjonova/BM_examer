@@ -653,3 +653,25 @@ Foiz sifatida urinishda saqlangan `percentage` (2 belgigacha ROUND_HALF_UP) olin
 
 ### Avtomatik zaxira (Windows)
 `deploy/windows/`: `backup_task.ps1` (`backup_db` + log + `-CopyTo` tashqi papka + `-Keep`), `install_backup_task.ps1` (Task Scheduler, har kuni 03:00; `-WhatIf`, `-Remove`), `restore_check.ps1` (oxirgi zaxirani vaqtinchalik papkada ochib tekshiradi). Batafsil: `deploy/README.md`.
+
+## Sinf jamlama jadvali va "sinf bo'yicha 1-o'rin" sertifikati
+
+Qoidalar bitta joyda: `apps/results/class_summary.py` (docstring). Model: `ClassFirstCertificate` (snapshot, migratsiya `results/0006`).
+
+### `GET /api/classes/{id}/summary/?tests=1,2,3&title=...` (teacher - o'z sinfi, admin - hammasi; student 403; begona sinf 404)
+- `tests` ixtiyoriy: berilsa aynan shular (tartib saqlanadi, sinfga biriktirilgan va draft emas); berilmasa sinfga biriktirilgan
+  `completed` testlar (fan nomi bo'yicha). `title` - jadval sarlavhasi (standart: sinf nomi).
+- Ustun = testning fani. Bir fanga ikki test tushsa: 400 `multiple_tests_per_subject` (qaysi birini olish foydalanuvchi qarori).
+- Ball = shu testdagi tugallangan urinishlarning eng yaxshisi; topshirmagan -> `null` (umumiyga 0, qator `incomplete: true`).
+- `percent` = total / max_total * 100 (butun, ROUND_HALF_UP). `efficiency[i]` = ustun bo'yicha barcha hozirgi o'quvchilar
+  o'rtacha foizi (topshirmaganlar 0). Tartib: total kamayish, tenglikda familiya; `rank` - competition (1, 1, 3).
+- Xatolar: `invalid_tests`, `test_not_in_class`, `no_tests`, `multiple_tests_per_subject` (hammasi 400).
+
+### `GET /api/classes/{id}/summary/certificate/?tests=...&title=...&student=<id>` -> PDF (teacher/admin)
+- Huquq: kamida bitta o'quvchi topshirgan va 1-o'rin totali > 0 (aks holda 409 `certificate_not_eligible`). Hamma o'quvchi
+  topshirmagan bo'lsa ham beriladi (summary da `incomplete_students` ogohlantirish).
+- 1-o'rinda tenglik: `student` bo'lmasa 409 `tie_for_first` (+ `first_place_student_ids`); `student` 1-o'rinda bo'lmasa 400 `student_not_first`.
+- Kod 10 belgi (urinish sertifikatlari bilan bir alifbo, ikkala jadvalda unikal). Snapshot: bir xil natijaga qayta so'ralsa
+  bir xil kod; ballar o'zgarsa yangi kod (eskisi o'sha paytdagi natijani ko'rsatishda qoladi).
+- `GET /api/certificates/verify/<kod>/` endi `type` qaytaradi: `attempt` (avvalgidek) yoki `class_first`
+  (`student_name, class_name, title, rank, score, max_score, percentage, subjects[], issued_at`; login/email/id yo'q).

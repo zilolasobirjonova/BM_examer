@@ -4,6 +4,8 @@ from .views import (
     AttemptDetailView,
     CertificateVerifyView,
     CertificateView,
+    ClassSummaryCertificateView,
+    ClassSummaryView,
     LeaderboardView,
     MyResultsView,
     QuestionsStatsView,
@@ -20,6 +22,11 @@ urlpatterns = [
     path('results/attempt/<int:pk>/', AttemptDetailView.as_view(), name='results-attempt'),
     path('results/attempt/<int:pk>/certificate/', CertificateView.as_view(), name='results-certificate'),
     path('certificates/verify/<str:code>/', CertificateVerifyView.as_view(), name='certificate-verify'),
+    path('classes/<int:pk>/summary/', ClassSummaryView.as_view(), name='class-summary'),
+    path(
+        'classes/<int:pk>/summary/certificate/', ClassSummaryCertificateView.as_view(),
+        name='class-summary-certificate',
+    ),
     path('results/stats/', StatsView.as_view(), name='results-stats'),
     path('results/leaderboard/<int:test_id>/', LeaderboardView.as_view(), name='results-leaderboard'),
 ]

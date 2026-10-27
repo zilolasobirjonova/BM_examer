@@ -128,6 +128,7 @@ def public_payload(attempt):
     visible = score_visible_to_student(attempt)
     data = {
         'valid': True,
+        'type': 'attempt',
         'student_name': student_display_name(attempt.student),
         'test_title': test.title,
         'subject': test.subject.name,
@@ -400,11 +401,71 @@ def _ribbon(c, cx, cy, width, height, fill, edge):
     c.line(x0 + notch + 4, y0 + 3.5, x1 - 4, y0 + 3.5)
 
 
-def build_certificate_pdf(attempt):
-    """A4 landscape sertifikat PDF baytlari. `attempt` — tugallangan (select_related: test.subject, student)."""
+def _draw_frame(c, W, H):
+    """Fon, qo'sh ramka va burchak bezaklari (ikkala sertifikat turi uchun umumiy)."""
+    c.setFillColor(_hex(PAPER))
+    c.rect(0, 0, W, H, stroke=0, fill=1)
+    c.setStrokeColor(_hex(NAVY))
+    c.setLineWidth(3.2)
+    c.rect(16, 16, W - 32, H - 32, stroke=1, fill=0)
+    c.setStrokeColor(_hex(GOLD))
+    c.setLineWidth(1.4)
+    c.rect(23, 23, W - 46, H - 46, stroke=1, fill=0)
+    c.setStrokeColor(_hex(NAVY))
+    c.setLineWidth(0.6)
+    c.rect(28, 28, W - 56, H - 56, stroke=1, fill=0)
+    for (x, y, sx, sy) in ((28, 28, 1, 1), (W - 28, 28, -1, 1), (28, H - 28, 1, -1), (W - 28, H - 28, -1, -1)):
+        _corner(c, x, y, sx, sy)
+
+
+def _draw_footer(c, W, cx, code, date_text, url):
+    """Pastki qator: sana + kod | QR | sayt nomi (ikkala sertifikat turi uchun umumiy)."""
     from reportlab.graphics import renderPDF
     from reportlab.graphics.barcode.qr import QrCodeWidget
     from reportlab.graphics.shapes import Drawing
+
+    sans, sans_bold = _register_fonts()
+    serif, serif_bold = _serif_fonts()
+    # pastki qator: sana + kod | QR
+    base = 50
+    c.setFillColor(_hex(INK))
+    c.setFont(sans, 9.5)
+    c.drawString(125, base + 50, 'Sana')
+    c.setFont(sans_bold, 14)
+    c.drawString(125, base + 33, date_text)
+    c.setFont(sans, 9.5)
+    c.drawString(125, base + 17, 'Tekshiruv kodi')
+    c.setFont(sans_bold, 14)
+    c.drawString(125, base + 1, display_code(code))
+
+    qr_size = 66
+    qx, qy = W - 125 - qr_size, base - 2
+    c.setFillColor(_hex(WHITE))
+    c.setStrokeColor(_hex(NAVY))
+    c.setLineWidth(0.9)
+    c.rect(qx - 5, qy - 5, qr_size + 10, qr_size + 10, stroke=1, fill=1)
+    widget = QrCodeWidget(url)
+    x0, y0, x1, y1 = widget.getBounds()
+    d = Drawing(qr_size, qr_size, transform=[qr_size / (x1 - x0), 0, 0, qr_size / (y1 - y0), 0, 0])
+    d.add(widget)
+    renderPDF.draw(d, c, qx, qy)
+    c.setFillColor(_hex(INK))
+    c.setFont(sans, 9)
+    c.drawRightString(qx - 14, qy + qr_size - 12, 'Haqiqiyligini tekshirish:')
+    u_lines, u_size = fit_lines(_safe(f'{settings.SITE_URL}/verify', sans), sans_bold, 11, 6, 210, 1)
+    c.setFont(sans_bold, u_size)
+    c.drawRightString(qx - 14, qy + qr_size - 27, u_lines[0])
+    c.setFont(sans, 8)
+    c.drawRightString(qx - 14, qy + qr_size - 40, 'yoki QR-kodni skanerlang')
+
+    c.setFillColor(_hex(NAVY))
+    c.setFont(serif_bold, 11)
+    brand = _safe(settings.SITE_NAME, serif_bold)
+    c.drawCentredString(cx, 40, brand)
+
+
+def build_certificate_pdf(attempt):
+    """A4 landscape sertifikat PDF baytlari. `attempt` — tugallangan (select_related: test.subject, student)."""
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.pdfbase.pdfmetrics import stringWidth
     from reportlab.pdfgen import canvas
@@ -434,20 +495,7 @@ def build_certificate_pdf(attempt):
     c.setTitle(f'{title.capitalize()} - {display_code(code)}')
     c.setAuthor(settings.SITE_NAME)
 
-    # fon va qo'sh ramka (to'q ko'k + oltin)
-    c.setFillColor(_hex(PAPER))
-    c.rect(0, 0, W, H, stroke=0, fill=1)
-    c.setStrokeColor(_hex(NAVY))
-    c.setLineWidth(3.2)
-    c.rect(16, 16, W - 32, H - 32, stroke=1, fill=0)
-    c.setStrokeColor(_hex(GOLD))
-    c.setLineWidth(1.4)
-    c.rect(23, 23, W - 46, H - 46, stroke=1, fill=0)
-    c.setStrokeColor(_hex(NAVY))
-    c.setLineWidth(0.6)
-    c.rect(28, 28, W - 56, H - 56, stroke=1, fill=0)
-    for (x, y, sx, sy) in ((28, 28, 1, 1), (W - 28, 28, -1, 1), (28, H - 28, 1, -1), (W - 28, H - 28, -1, -1)):
-        _corner(c, x, y, sx, sy)
+    _draw_frame(c, W, H)
 
     cx = W / 2
     text_w = W - 2 * 130  # burchak bezaklariga tegmaydi
@@ -511,43 +559,130 @@ def build_certificate_pdf(attempt):
     c.setFont(serif_bold, rib_size)
     c.drawCentredString(cx, rib_cy - rib_size * 0.33, degree)
 
-    # pastki qator: sana + kod | QR
-    base = 50
-    c.setFillColor(_hex(INK))
-    c.setFont(sans, 9.5)
-    c.drawString(125, base + 50, 'Sana')
-    c.setFont(sans_bold, 14)
-    c.drawString(125, base + 33, date_text)
-    c.setFont(sans, 9.5)
-    c.drawString(125, base + 17, 'Tekshiruv kodi')
-    c.setFont(sans_bold, 14)
-    c.drawString(125, base + 1, display_code(code))
+    _draw_footer(c, W, cx, code, date_text, url)
 
-    qr_size = 66
-    qx, qy = W - 125 - qr_size, base - 2
-    c.setFillColor(_hex(WHITE))
-    c.setStrokeColor(_hex(NAVY))
-    c.setLineWidth(0.9)
-    c.rect(qx - 5, qy - 5, qr_size + 10, qr_size + 10, stroke=1, fill=1)
-    widget = QrCodeWidget(url)
-    x0, y0, x1, y1 = widget.getBounds()
-    d = Drawing(qr_size, qr_size, transform=[qr_size / (x1 - x0), 0, 0, qr_size / (y1 - y0), 0, 0])
-    d.add(widget)
-    renderPDF.draw(d, c, qx, qy)
-    c.setFillColor(_hex(INK))
-    c.setFont(sans, 9)
-    c.drawRightString(qx - 14, qy + qr_size - 12, 'Haqiqiyligini tekshirish:')
-    u_lines, u_size = fit_lines(_safe(f'{settings.SITE_URL}/verify', sans), sans_bold, 11, 6, 210, 1)
-    c.setFont(sans_bold, u_size)
-    c.drawRightString(qx - 14, qy + qr_size - 27, u_lines[0])
-    c.setFont(sans, 8)
-    c.drawRightString(qx - 14, qy + qr_size - 40, 'yoki QR-kodni skanerlang')
+    c.showPage()
+    c.save()
+    return buf.getvalue()
 
+
+# ----------------------------------------------------------------- sinf bo'yicha 1-o'rin
+
+CLASS_FIRST_LABEL = "Sinf bo'yicha 1-o'rin"
+
+
+def class_public_payload(cert):
+    """Ommaviy tekshiruv (type='class_first'). Maxfiylik: faqat ism, sinf nomi, ballar (login/email/id YO'Q)."""
+    from rest_framework import serializers
+
+    return {
+        'valid': True,
+        'type': 'class_first',
+        'student_name': cert.student_name,
+        'class_name': cert.class_name,
+        'title': cert.title,
+        'rank': 1,
+        'score': float(cert.total),
+        'max_score': float(cert.max_total),
+        'percentage': cert.percent,
+        'subjects': [
+            {'subject': s['subject'], 'score': s['score'], 'max_points': s['max_points']} for s in cert.subjects
+        ],
+        'issued_at': serializers.DateTimeField().to_representation(cert.issued_at),
+    }
+
+
+def build_class_first_pdf(cert):
+    """A4 landscape: "Sinf bo'yicha 1-o'rin" diplomi. `cert` - ClassFirstCertificate (snapshot)."""
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    from reportlab.pdfgen import canvas
+
+    sans, sans_bold = _register_fonts()
+    serif, serif_bold = _serif_fonts()
+    W, H = landscape(A4)
+    code = cert.code
+    name = _safe(cert.student_name, serif_bold)
+    class_name = _safe(cert.class_name, serif_bold)
+    issued = cert.issued_at or timezone.now()
+    if timezone.is_aware(issued):
+        issued = timezone.localtime(issued)
+    date_text = issued.strftime('%d.%m.%Y')
+
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=(W, H))
+    c.setTitle(f'Diplom - {display_code(code)}')
+    c.setAuthor(settings.SITE_NAME)
+    _draw_frame(c, W, H)
+
+    cx = W / 2
+    text_w = W - 2 * 130
+    _medallion(c, cx, H - 82)
     c.setFillColor(_hex(NAVY))
-    c.setFont(serif_bold, 11)
-    brand = _safe(settings.SITE_NAME, serif_bold)
-    c.drawCentredString(cx, 40, brand)
+    c.setFont(serif_bold, 40)
+    c.drawCentredString(cx, H - 160, ' '.join('DIPLOM'))
+    _ornament_line(c, cx, H - 174, 120)
+    c.setFillColor(_hex(INK))
+    c.setFont(sans, 13)
+    c.drawCentredString(cx, H - 198, 'Ushbu hujjat tasdiqlaydi')
 
+    y = H - 212
+    name_lines, name_size = fit_lines(name, serif_bold, 36, 20, text_w, 2)
+    y -= name_size
+    c.setFillColor(_hex(NAVY))
+    c.setFont(serif_bold, name_size)
+    widest = 0
+    for line in name_lines:
+        c.drawCentredString(cx, y, line)
+        widest = max(widest, stringWidth(line, serif_bold, name_size))
+        y -= name_size + 4
+    y += name_size + 4 - 9
+    c.setStrokeColor(_hex(GOLD))
+    c.setLineWidth(1.6)
+    half = min(max(widest, 220) / 2 + 24, text_w / 2)
+    c.line(cx - half, y, cx + half, y)
+
+    # sinf (va jadval sarlavhasi) bo'yicha qator
+    head = f"{class_name} sinfi" + (f' - {_safe(cert.title, serif_bold)}' if cert.title else '')
+    h_lines, h_size = fit_lines(head, serif_bold, 17, 11, text_w, 2)
+    y -= 12 + h_size
+    c.setFillColor(_hex(INK))
+    c.setFont(serif_bold, h_size)
+    for line in h_lines:
+        c.drawCentredString(cx, y, line)
+        y -= h_size + 4
+
+    result = (
+        f'Umumiy natija: {format_number(cert.total)} / {format_number(cert.max_total)} ball ({cert.percent}%)'
+    )
+    y -= 2
+    c.setFont(sans_bold, 14)
+    c.drawCentredString(cx, y, _safe(result, sans_bold))
+
+    # fanlar bo'yicha ballar (bir yoki bir necha qator)
+    parts = [
+        f"{_safe(s['subject'], sans)}: "
+        f"{'-' if s['score'] is None else format_number(s['score'])}/{format_number(s['max_points'])}"
+        for s in cert.subjects
+    ]
+    s_lines, s_size = fit_lines('  |  '.join(parts), sans, 11, 8, text_w, 3)
+    y -= 8 + s_size
+    c.setFont(sans, s_size)
+    for line in s_lines:
+        c.drawCentredString(cx, y, line)
+        y -= s_size + 4
+
+    # lenta: 1-o'rin
+    rib_size = 21
+    rib_w = max(250, stringWidth(CLASS_FIRST_LABEL, serif_bold, rib_size) + 90)
+    rib_cy = 146
+    fill, text_col, edge = RIBBONS['I daraja diplomi']
+    _ribbon(c, cx, rib_cy, rib_w, 42, fill, edge)
+    c.setFillColor(_hex(text_col))
+    c.setFont(serif_bold, rib_size)
+    c.drawCentredString(cx, rib_cy - rib_size * 0.33, CLASS_FIRST_LABEL)
+
+    _draw_footer(c, W, cx, code, date_text, verify_url(code))
     c.showPage()
     c.save()
     return buf.getvalue()
