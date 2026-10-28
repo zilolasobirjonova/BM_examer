@@ -52,6 +52,7 @@ describe('skeletonVariantFor', () => {
     ['/student', 'dashboard'],
     ['/admin/users', 'table'],
     ['/teacher/results', 'table'],
+    ['/teacher/subjects', 'table'],
     ['/notifications', 'table'],
     ['/student/tests', 'cards'],
     ['/teacher/tests/new', 'form'],

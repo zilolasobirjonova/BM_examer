@@ -19,6 +19,7 @@ import {
   DURATION_MIN,
   TEST_FIELD_MAP,
   TITLE_MAX,
+  attemptsValue,
   formToPayload,
   lockedFields,
   testToForm,
@@ -60,6 +61,9 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
   const lockHint = LOCK_REASON[status];
 
   const [values, setValues] = useState(() => testToForm(test));
+  // FR-TEST-6: bir nechta urinish + javoblar ko'rinadigan rejim -> o'quvchi keyingi urinishda foydalanishi mumkin.
+  const attempts = attemptsValue(values);
+  const showMultiWarning = attempts !== 1 && attempts !== null && values.showResults !== 'score_only';
   const [errors, setErrors] = useState({});
   const [banner, setBanner] = useState('');
   const [saving, setSaving] = useState(false);
@@ -346,6 +350,11 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
           <p className="form-note__hint test-form__reveal">
             {t('teacher.form.resultsNote')}
           </p>
+          {showMultiWarning && (
+            <p className="form-note__hint test-form__reveal" data-testid="results-multi-warning">
+              {t('teacher.form.resultsMultiWarning')}
+            </p>
+          )}
         </section>
 
         <section className="card test-form__section" aria-labelledby="tf-shuffle">

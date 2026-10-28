@@ -32,9 +32,7 @@ describe('safeOrdering / safeTestId', () => {
 });
 
 describe('answersState', () => {
-  it('locked / open / score_only', () => {
-    expect(answersState({ answers_locked: true })).toBe('locked');
-    expect(answersState({ answers_locked: true, correct_answers: 3 })).toBe('locked');
+  it('open / score_only (bloklanish yo‘q: teacher rejimi darhol qo‘llanadi)', () => {
     expect(answersState({ answers_locked: false, correct_answers: 0 })).toBe('open');
     expect(answersState({ answers_locked: false })).toBe('score_only');
   });

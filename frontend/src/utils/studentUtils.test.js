@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bodyToCode, normalizeCodeBody, validateCodeBody } from './testCode';
-import { attemptsInfo, formatMinutes, revealConditionText, showResultsRule } from './studentTests';
+import { attemptsInfo, formatMinutes, showResultsRule } from './studentTests';
 import { buildSession } from './examSession';
 import * as store from './attemptStore';
 import { plainMathLabel } from './plainMath';
@@ -44,12 +44,10 @@ describe('studentTests utils', () => {
     expect(attemptsInfo({}).label).toBe('0 / cheksiz');
   });
 
-  it('showResultsRule va revealConditionText', () => {
+  it('showResultsRule: teacher rejimi topshirilishi bilanoq (max_attempts dan qatiy nazar)', () => {
     expect(showResultsRule({ show_results: 'score_only' })).toMatch(/Faqat ball/);
-    expect(showResultsRule({ show_results: 'correct_answers', max_attempts: 2 })).toMatch(/urinishlaringiz tugagach yoki test yakunlangach/);
-    expect(showResultsRule({ show_results: 'detailed', max_attempts: 0 })).toMatch(/faqat|test o'qituvchi tomonidan yakunlangach/);
-    expect(revealConditionText('attempts_exhausted_or_test_completed')).toMatch(/urinishlaringiz tugagach/);
-    expect(revealConditionText('boshqa')).toMatch(/yopiq/);
+    expect(showResultsRule({ show_results: 'correct_answers', max_attempts: 2 })).toMatch(/to'g'ri javoblar ham darhol ochiq/);
+    expect(showResultsRule({ show_results: 'detailed', max_attempts: 0 })).toMatch(/batafsil tahlil.*topshirishingiz bilanoq/);
   });
 
   it('formatMinutes', () => {

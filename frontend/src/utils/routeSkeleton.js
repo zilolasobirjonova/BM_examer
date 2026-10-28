@@ -12,6 +12,7 @@ const VARIANT_BY_PAGE = {
   TeacherClasses: 'table',
   TeacherTests: 'table',
   TeacherResults: 'table',
+  TeacherSubjects: 'table',
   TeacherBanks: 'table',
   StudentResults: 'table',
   Notifications: 'table',

@@ -3,7 +3,6 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import AnswerReview from './AnswerReview';
-import AnswersLockedNotice from './AnswersLockedNotice';
 import AttemptNav from './AttemptNav';
 import RankBadge from './RankBadge';
 import { AnswersStateBadge, ResultBadge } from './ResultBadge';
@@ -21,9 +20,7 @@ describe('ResultBadge / AnswersStateBadge', () => {
     expect(screen.getByText(/Noto'g'ri/)).toBeInTheDocument();
   });
   it('javoblar holati matni', () => {
-    const { rerender } = render(<AnswersStateBadge state="locked" />);
-    expect(screen.getByText('Qulflangan')).toBeInTheDocument();
-    rerender(<AnswersStateBadge state="open" />);
+    const { rerender } = render(<AnswersStateBadge state="open" />);
     expect(screen.getByText('Ochiq')).toBeInTheDocument();
     rerender(<AnswersStateBadge state="score_only" />);
     expect(screen.getByText('Faqat ball')).toBeInTheDocument();
@@ -41,39 +38,6 @@ describe('RankBadge', () => {
     expect(container).toHaveTextContent("7-o'rin");
     expect(container).not.toHaveTextContent('medal');
     expect(container.querySelector('svg')).toBeNull();
-  });
-});
-
-describe('AnswersLockedNotice', () => {
-  it('cheklangan: ishlatilgan/qolgan urinish va qayta urinish havolasi', () => {
-    wrap(<AnswersLockedNotice revealCondition="attempts_exhausted_or_test_completed" test={{ max_attempts: 3, my_attempts_count: 1 }} testId={5} />);
-    const box = screen.getByTestId('answers-locked');
-    expect(box).toHaveTextContent("urinishlaringiz tugagach yoki o'qituvchi testni yakunlagach ochiladi");
-    expect(box).toHaveTextContent('1 / 3 ishlatilgan');
-    expect(box).toHaveTextContent('yana 2 ta urinishdan keyin');
-    expect(within(box).getByRole('link', { name: /Qayta urinish \(qolgan: 2\)/ })).toHaveAttribute('href', '/student/tests/5');
-  });
-  it('cheksiz: faqat o‘qituvchi yakunlagach', () => {
-    wrap(<AnswersLockedNotice revealCondition="attempts_exhausted_or_test_completed" test={{ max_attempts: 0, my_attempts_count: 2 }} testId={5} />);
-    expect(screen.getByTestId('answers-locked')).toHaveTextContent('urinishlar soni cheksiz');
-    expect(screen.getByTestId('answers-locked')).not.toHaveTextContent('urinishlaringiz tugagach');
-    expect(screen.getByRole('link', { name: 'Qayta urinish' })).toBeInTheDocument();
-  });
-  it('test ma‘lumoti yo‘q: taxmin qilinmaydi', () => {
-    wrap(<AnswersLockedNotice revealCondition="attempts_exhausted_or_test_completed" test={null} testId={5} />);
-    const box = screen.getByTestId('answers-locked');
-    expect(box).not.toHaveTextContent('ishlatilgan');
-    expect(box).not.toHaveTextContent('cheksiz');
-    expect(box).toHaveTextContent('hozircha yopiq');
-  });
-  it('noma‘lum sabab kodi: umumiy matn; urinish tugagan bo‘lsa qayta urinish havolasi yo‘q', () => {
-    wrap(<AnswersLockedNotice revealCondition="x" test={{ max_attempts: 2, my_attempts_count: 2 }} testId={5} />);
-    expect(screen.queryByRole('link', { name: /Qayta urinish/ })).toBeNull();
-  });
-  it('axe', async () => {
-    const { container } = wrap(<AnswersLockedNotice revealCondition="attempts_exhausted_or_test_completed" test={{ max_attempts: 3, my_attempts_count: 1 }} testId={5} />);
-    const v = await axeViolations(container);
-    expect(v, formatViolations(v)).toEqual([]);
   });
 });
 

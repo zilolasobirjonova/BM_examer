@@ -83,7 +83,7 @@ Referrer-Policy: strict-origin-when-cross-origin
 **Backend kontrakti (frontend tomoni):**
 - `POST /auth/register/` — `role='teacher'` yuborilsa akkaunt `student` bo'ladi va `teacher_request='pending'` (javobda bor). Profil, login `user` va `/users/` javoblarida o'qish uchun `teacher_request` (`''` | `'pending'` | `'rejected'`). `POST /auth/request-teacher/` (faqat student; 409 `already_requested`). Admin: `GET /users/?teacher_request=pending`, `POST /users/{id}/approve-teacher/` va `/reject-teacher/` (409 `no_pending_request`), `/users/stats/` da `pending_teacher_requests`. API: `src/api/{auth,users}.js`.
 - `DELETE /users/{id}/`: 409 `user_has_data` (testi/banki/urinishi bor — "nofaol qiling"), 409 `last_admin` (oxirgi faol admin: o'chirish, nofaol qilish, rolini tushirish), 400 `cannot_delete_self`. Endi CASCADE yo'q.
-- Student natija javoblari (`answers_locked`, `reveal_condition`, `configured_show_results`), reyting maskalash (`is_me` to'liq), fan ruxsatlari (POST admin+teacher; PUT/PATCH/DELETE faqat admin), tugagan testda 409 `test_not_active` — kontrakt `src/api/results.js` / `subjects.js` izohlarida; UI Bosqich 5-6 da (hozir yo'q).
+- Student natija javoblari (`answers_locked`, `reveal_condition`, `configured_show_results`), reyting maskalash (`is_me` to'liq), fan ruxsatlari (POST/PUT/PATCH/DELETE admin+teacher, FR-SUBJ-2), tugagan testda 409 `test_not_active` — kontrakt `src/api/results.js` / `subjects.js` izohlarida; UI Bosqich 5-6 da (hozir yo'q).
 - Xato xabarlari backend'dan o'zbekcha keladi; `extractApiError` ularni O'ZGARTIRMAYDI. Istisno (bitta joyda): login `no_active_account` -> "Login yoki parol noto'g'ri." (UI yorlig'i "Login"), matndagi texnik "(is_active=false)" olib tashlanadi. Kod bo'yicha qo'shimcha yo'l-yo'riq `parseApiError().hint` da (`CODE_HINTS`).
 
 **UI qarorlari:**
@@ -613,3 +613,15 @@ O'qituvchi va admin uchun: sinf tafsiloti (`/teacher/classes/:id`, `/admin/class
 - **1-o'rin sertifikati:** `GET /classes/<id>/summary/certificate/` (PDF blob, `api/certificates.js: downloadClassFirstCertificate`). `certificate_eligible=false` bo'lsa tugma o'chirilgan va sabab ko'rsatiladi. 1-o'rinda tenglik (`first_place_student_ids.length > 1` yoki 409 `tie_for_first`) — o'quvchi tanlash dialogi (`student=<id>`). CSV va sertifikat HAR DOIM oxirgi ko'rsatilgan jadval so'roviga tayanadi (forma keyin o'zgarsa "eskirgan" eslatmasi chiqadi).
 - **Xatolar:** `multiple_tests_per_subject` (fan nomi bilan), `no_tests`, `invalid_tests`, `test_not_in_class`, 404, `certificate_not_eligible`, `tie_for_first`, `student_not_first` — tarjimalangan matn; yangi kodlar `CODE_HINT_CODES` va `errors.hint` ga ham qo'shilgan.
 - **Ommaviy tekshiruv (`/verify`):** `type: 'class_first'` javobi (ism, sinf, sarlavha, o'rin, jami ball/foiz, fanlar, sana) ko'rsatiladi; eski (`attempt`) ko'rinish o'zgarmagan.
+
+
+## Topshiriq (TZ) bilan moslik
+
+- **React Router:** o'rnatilgan versiya v7 (`react-router-dom` ^7); v6 API bilan mos, ishlatilgan imkoniyatlarda funksional farq yo'q.
+- **Natija ko'rsatish rejimi (FR-TEST-6):** teacher tanlagan rejim urinish topshirilishi bilanoq o'quvchiga ko'rsatiladi
+  (`AnswersLockedNotice` olib tashlandi; `answers_locked` doim false). `TestForm` da `max_attempts != 1` va rejim
+  `score_only` emas bo'lsa ogohlantirish chiqadi (uz/ru/en).
+- **Fanlar (FR-SUBJ-2):** o'qituvchi uchun `/teacher/subjects` (admin bilan bir xil `AdminSubjects` komponenti: qo'shish,
+  tahrirlash, o'chirish); marshrut faqat teacher uchun (`RoleRoute`), admin `/admin/subjects` dan foydalanadi.
+- **Oynadan chiqish:** `EXAM_LEAVE_LIMIT=2` da tab almashtirish sanaladi va 2 ga yetganda avto-topshiriladi (TZ'dan qattiqroq, hujjatlashtirilgan).
+- **PDF eksport shrifti:** Windows'da Arial, boshqa OS'larda `backend/assets/fonts` dagi DejaVu (backend tomonida).

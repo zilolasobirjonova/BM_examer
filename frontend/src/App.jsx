@@ -25,6 +25,7 @@ import { loaders } from './utils/routeLoaders';
 const AdminDashboard = lazy(loaders.AdminDashboard);
 const AdminUsers = lazy(loaders.AdminUsers);
 const AdminSubjects = lazy(loaders.AdminSubjects);
+const TeacherSubjects = lazy(loaders.TeacherSubjects);
 const AdminTests = lazy(loaders.AdminTests);
 const AdminTestDetail = lazy(loaders.AdminTestDetail);
 const AdminClasses = lazy(loaders.AdminClasses);
@@ -116,6 +117,7 @@ export default function App() {
                 <Route path="tests/new" element={<TeacherTestNew />} />
                 <Route path="tests/:id" element={<TeacherTestDetail />} />
                 <Route path="tests/:id/attempts/:attemptId" element={<AttemptDetail />} />
+                <Route path="subjects" element={<TeacherSubjects />} />
                 <Route path="results" element={<TeacherResults />} />
                 <Route path="banks" element={<TeacherBanks />} />
                 <Route path="banks/:id" element={<TeacherBankDetail />} />

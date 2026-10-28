@@ -4,7 +4,7 @@ export default {
   retry: 'Повторить попытку',
   retryRemaining: '(осталось: {count})',
   exportNotFound: 'Тест не найден или не принадлежит вам.',
-  answersState: { locked: 'Закрыто', open: 'Открыто', score_only: 'Только балл' },
+  answersState: { open: 'Открыто', score_only: 'Только балл' },
   submitReason: {
     manual: 'Вручную',
     timeout: 'Время вышло',
@@ -23,15 +23,6 @@ export default {
     next: 'Следующая попытка',
     label: 'Переход между попытками',
     position: 'Попытка {current} из {total}',
-  },
-  locked: {
-    title: 'Правильные ответы пока закрыты',
-    attemptsRemaining_one: 'Попытки: использовано {used} из {max}; правильные ответы откроются после ещё {remaining} попытки.',
-    attemptsRemaining_few: 'Попытки: использовано {used} из {max}; правильные ответы откроются после ещё {remaining} попыток.',
-    attemptsRemaining_many: 'Попытки: использовано {used} из {max}; правильные ответы откроются после ещё {remaining} попыток.',
-    attemptsRemaining_other: 'Попытки: использовано {used} из {max}; правильные ответы откроются после ещё {remaining} попытки.',
-    attemptsUsed: 'Попытки: использовано {used} из {max}.',
-    unlimited: 'В этом тесте число попыток не ограничено, поэтому ответы откроются только после завершения теста учителем.',
   },
   certificate: {
     download: 'Скачать сертификат',

@@ -249,7 +249,7 @@ describe('StudentTestDetail', () => {
     expect(rules).toHaveTextContent('qayd etiladi');
     expect(rules).toHaveTextContent('davom ettirasiz');
     expect(rules).toHaveTextContent('avtomatik topshiriladi');
-    expect(rules).toHaveTextContent("To'g'ri javoblar urinishlaringiz tugagach yoki test yakunlangach ochiladi");
+    expect(rules).toHaveTextContent("to'g'ri javoblar ham darhol ochiq");
     await waitFor(() => expect(document.title).toBe('Test 1 | BM Examer'));
   });
 
@@ -362,12 +362,11 @@ describe('StudentResult', () => {
     expect(await screen.findByLabelText('Natija: 77.8%')).toBeInTheDocument();
   });
 
-  it('yangilash (state yo‘q): GET /results/attempt/:id dan; locked -> tushuntirish, to‘g‘ri javoblar soni yashirin', async () => {
+  it('yangilash (state yo‘q): GET /results/attempt/:id dan; score_only -> to‘g‘ri javoblar soni yashirin', async () => {
     studentApi.getStudentTest.mockResolvedValue(T(1, { max_attempts: 0 }));
-    resultsApi.getAttemptResult.mockResolvedValue({ ...SUBMIT, show_results: 'score_only', configured_show_results: 'correct_answers', answers_locked: true, reveal_condition: 'attempts_exhausted_or_test_completed' });
+    resultsApi.getAttemptResult.mockResolvedValue({ ...SUBMIT, show_results: 'score_only', configured_show_results: 'score_only' });
     mountResult(undefined);
-    // Cheksiz test (limit ma'lum): sababi aniq matn bilan; umumiy "urinishlaringiz tugagach" iborasi chiqmaydi.
-    expect(await screen.findByText(/urinishlar soni cheksiz, shuning uchun javoblar faqat o'qituvchi testni yakunlagach ochiladi/)).toBeInTheDocument();
+    expect(await screen.findByText(/to'g'ri javoblarni ko'rsatmaslikni tanlagan/)).toBeInTheDocument();
     expect(screen.queryByText("To'g'ri javoblar", { selector: 'dt' })).not.toBeInTheDocument();
     expect(resultsApi.getAttemptResult).toHaveBeenCalledWith('9', expect.anything());
   });
@@ -428,7 +427,7 @@ describe('StudentResult', () => {
 
   it('axe', async () => {
     studentApi.getStudentTest.mockResolvedValue(T(1));
-    resultsApi.getAttemptResult.mockResolvedValue({ ...SUBMIT, answers_locked: true, reveal_condition: 'attempts_exhausted_or_test_completed' });
+    resultsApi.getAttemptResult.mockResolvedValue({ ...SUBMIT });
     const { container } = mountResult(undefined);
     await screen.findByLabelText('Natija: 66.7%');
     const v = await axeViolations(container);

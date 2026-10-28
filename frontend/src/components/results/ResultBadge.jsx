@@ -1,4 +1,4 @@
-import { FiCheck, FiEyeOff, FiLock, FiUnlock, FiX } from 'react-icons/fi';
+import { FiCheck, FiEyeOff, FiUnlock, FiX } from 'react-icons/fi';
 import Badge from '../common/Badge';
 import { useT } from '../../i18n';
 
@@ -17,12 +17,11 @@ export function ResultBadge({ correct }) {
 }
 
 const STATE_META = {
-  locked: { variant: 'warning', Icon: FiLock },
   open: { variant: 'success', Icon: FiUnlock },
   score_only: { variant: 'neutral', Icon: FiEyeOff },
 };
 
-/** Javoblar holati belgisi: 'locked' | 'open' | 'score_only' (qarang `answersState`). */
+/** Javoblar holati belgisi: 'open' | 'score_only' (qarang `answersState`). */
 export function AnswersStateBadge({ state }) {
   const t = useT();
   const meta = STATE_META[state] || STATE_META.score_only;

@@ -70,14 +70,14 @@ describe('StudentResults (tor ekran: kartalar)', () => {
   });
 
   it('jadval o‘rniga kartalar: nom, urinish, foiz, ball, to‘g‘ri/jami, holat, havolalar', async () => {
-    resultsApi.getMyResults.mockResolvedValue(page([R(1, { answers_locked: true, correct_answers: undefined }), R(2)]));
+    resultsApi.getMyResults.mockResolvedValue(page([R(1, { correct_answers: undefined }), R(2)]));
     renderList();
     const list = await screen.findByRole('list', { name: 'Natijalar tarixi' });
     expect(screen.queryByRole('table')).toBeNull();
     const cards = within(list).getAllByRole('listitem');
     expect(cards).toHaveLength(2);
     const locked = cards.find((c) => /1-urinish/.test(c.textContent));
-    expect(locked).toHaveTextContent('Qulflangan');
+    expect(locked).toHaveTextContent('Faqat ball');
     expect(locked).toHaveTextContent('60%');
     expect(locked).toHaveTextContent('6 / 10');
     expect(within(locked).getByRole('link', { name: 'Batafsil: Algebra, 1-urinish' })).toHaveAttribute('href', '/student/results/1');
@@ -141,15 +141,15 @@ describe('StudentResults (tarix)', () => {
     expect(sec).toHaveTextContent('Algebra, 3-urinish');
   });
 
-  it('javoblar holatlari: qulflangan (ikonka+matn), faqat ball; to‘g‘ri/jami yashirin', async () => {
+  it('javoblar holatlari: ochiq / faqat ball (ikonka+matn); to‘g‘ri/jami yashirin', async () => {
     resultsApi.getMyResults.mockResolvedValue(
-      page([R(1, { answers_locked: true, correct_answers: undefined }), R(2, { correct_answers: undefined, answers_locked: false })]),
+      page([R(1, { correct_answers: undefined }), R(2, { correct_answers: undefined })]),
     );
     renderList();
     const table = await screen.findByRole('table', { name: 'Natijalar tarixi' });
     const rows = within(table).getAllByRole('row').slice(1);
     const locked = rows.find((r) => /1-urinish/.test(r.textContent));
-    expect(locked).toHaveTextContent('Qulflangan');
+    expect(locked).toHaveTextContent('Faqat ball');
     expect(locked).toHaveTextContent("ko'rsatilmaydi");
     const score = rows.find((r) => /2-urinish/.test(r.textContent));
     expect(score).toHaveTextContent('Faqat ball');

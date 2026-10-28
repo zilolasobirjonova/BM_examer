@@ -38,7 +38,6 @@ const IN_SCOPE = [
   'components/layout',
   'components/exam',
   'components/results/AnswerReview.jsx',
-  'components/results/AnswersLockedNotice.jsx',
   'components/results/AttemptNav.jsx',
   'components/results/CertificateButton.jsx',
   'components/results/RankBadge.jsx',

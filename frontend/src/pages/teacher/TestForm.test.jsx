@@ -59,7 +59,8 @@ describe('TestForm: yaratish', () => {
     expect(screen.getByRole('radio', { name: '1 marta' })).toBeChecked();
     expect(screen.getByRole('radio', { name: /Faqat ball/ })).toBeChecked();
     expect(screen.getByRole('switch', { name: /Savollar tartibini/ })).toBeChecked();
-    expect(screen.getByText(/to'g'ri javoblar o'quvchiga darhol ochilmaydi/i)).toBeInTheDocument();
+    expect(screen.getByText(/tanlangan rejim o'quvchiga urinishni topshirishi bilanoq qo'llanadi/i)).toBeInTheDocument();
+    expect(screen.queryByTestId('results-multi-warning')).toBeNull();
     // har bir variant ostida tavsif
     expect(screen.getByRole('radio', { name: /Batafsil/ })).toHaveAccessibleDescription(/batafsil tahlil/i);
     await screen.findByRole('option', { name: 'Matematika' });
@@ -202,6 +203,21 @@ describe('TestForm: yaratish', () => {
     expect(await screen.findByText(/Fanlar ro'yxatini yuklab bo'lmadi/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Qayta urinish' }));
     expect(await screen.findByRole('option', { name: 'Fizika' })).toBeInTheDocument();
+  });
+});
+
+describe('TestForm: natija rejimi ogohlantirishi', () => {
+  it('1 marta urinishda yoki Faqat ball da ogohlantirish yo‘q; ko‘p urinish + javoblar rejimida bor', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(screen.getByRole('radio', { name: /Batafsil/ }));
+    expect(screen.queryByTestId('results-multi-warning')).toBeNull(); // 1 marta
+    await user.click(screen.getByRole('radio', { name: '2 marta' }));
+    expect(screen.getByTestId('results-multi-warning')).toHaveTextContent(/keyingi urinishda foydalanishi mumkin/);
+    await user.click(screen.getByRole('radio', { name: /Faqat ball/ }));
+    expect(screen.queryByTestId('results-multi-warning')).toBeNull();
+    await user.click(screen.getByRole('radio', { name: /To'g'ri javoblar/ }));
+    expect(screen.getByTestId('results-multi-warning')).toBeInTheDocument();
   });
 });
 

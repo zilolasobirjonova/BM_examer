@@ -20,22 +20,12 @@ export function attemptsInfo(test) {
   };
 }
 
-/** "O'quvchi nimani ko'radi" — tushuntirish (qoida backend `answers_revealed` bilan mos). */
+/** "O'quvchi nimani ko'radi" — tushuntirish (FR-TEST-6: teacher tanlagan rejim darhol qo'llanadi). */
 export function showResultsRule(test) {
   const level = test?.show_results;
-  const unlimited = !Number(test?.max_attempts);
-  const when = translate(unlimited ? 'student.rule.whenUnlimited' : 'student.rule.whenLimited');
-  if (level === 'correct_answers') return translate('student.rule.correctAnswers', { when });
-  if (level === 'detailed') return translate('student.rule.detailed', { when });
+  if (level === 'correct_answers') return translate('student.rule.correctAnswers');
+  if (level === 'detailed') return translate('student.rule.detailed');
   return translate('student.rule.scoreOnly');
-}
-
-/** Natija sahifasi uchun qulf sababi (backend `reveal_condition`). */
-export function revealConditionText(code) {
-  if (code === 'attempts_exhausted_or_test_completed') {
-    return translate('student.locked.reasonAttempts');
-  }
-  return translate('student.locked.reasonDefault');
 }
 
 /** Davomiylik: 90 -> "1 soat 30 daqiqa", 45 -> "45 daqiqa". */

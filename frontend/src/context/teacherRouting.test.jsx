@@ -37,7 +37,7 @@ vi.mock('../api/download', () => ({ downloadFile: vi.fn() }));
 
 // Teacher sahifalari lazy yuklanadi — birinchi yuklash jsdom'da sekin bo'lishi mumkin.
 const SLOW = { timeout: 15000 };
-const TEACHER_PATHS = ['/teacher/tests', '/teacher/tests/new', '/teacher/tests/1', '/teacher/results', '/teacher/banks', '/teacher/banks/1', '/teacher/tests/1/attempts/2'];
+const TEACHER_PATHS = ['/teacher/tests', '/teacher/tests/new', '/teacher/tests/1', '/teacher/results', '/teacher/subjects', '/teacher/banks', '/teacher/banks/1', '/teacher/tests/1/attempts/2'];
 const TEST = { id: 1, title: 'Algebra', test_code: 'BM-AAA111', status: 'draft', subject: 1, subject_name: 'Mat', difficulty: 'easy', duration_minutes: 10, max_attempts: 1, show_results: 'score_only', questions_count: 0, updated_at: '2026-01-01T00:00:00Z', created_at: '2026-01-01T00:00:00Z' };
 const ALL_API = [testsApi.listTests, testsApi.getTest, testsApi.listTestQuestions, testsApi.createTest, subjectsApi.listSubjects, resultsApi.getResultsStats, resultsApi.getTestResults, resultsApi.getAttemptResult, banksApi.listBanks, banksApi.getBank, banksApi.listBankQuestions];
 
@@ -116,6 +116,14 @@ describe('Sidebar (teacher)', () => {
     expect(sidebar().getByRole('link', { name: 'Natijalar' })).not.toHaveAttribute('aria-current');
     expect(document.querySelector('[aria-disabled="true"]')).toBeNull();
     expect(screen.queryByText('Bosqich 5b')).toBeNull();
+  });
+
+  it('"Fanlar" havolasi /teacher/subjects ga olib boradi va faol bo‘ladi', async () => {
+    signIn('teacher');
+    renderApp('/teacher/subjects');
+    await screen.findByRole('heading', { level: 1, name: 'Fanlar' }, SLOW);
+    expect(sidebar().getByRole('link', { name: 'Fanlar' })).toHaveAttribute('href', '/teacher/subjects');
+    expect(sidebar().getByRole('link', { name: 'Fanlar' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('/teacher/results da "Natijalar" faol', async () => {

@@ -36,7 +36,6 @@ const base = (id, extra = {}) => ({
   answers_locked: false,
   ...extra,
 });
-const lockedResult = (id = 1) => base(id, { show_results: 'score_only', answers_locked: true, reveal_condition: 'attempts_exhausted_or_test_completed' });
 const detailedResult = (id = 2) =>
   base(id, {
     correct_answers: 1,
@@ -116,56 +115,20 @@ beforeEach(() => {
   studentApi.getStudentTest.mockResolvedValue({ id: 1, title: 'Algebra', max_attempts: 2, my_attempts_count: 1, show_results: 'detailed', status: 'active' });
 });
 
-describe('StudentResult: javoblar qulfi', () => {
-  it('locked: tushuntirish, qolgan urinish, qayta urinish; HECH QANDAY to‘g‘ri javob matni yo‘q', async () => {
-    resultsApi.getAttemptResult.mockResolvedValue(lockedResult(1));
-    const { container } = renderResult('/student/results/1');
-    const box = await screen.findByTestId('answers-locked');
-    expect(box).toHaveTextContent("To'g'ri javoblar hozircha yopiq");
-    expect(box).toHaveTextContent("urinishlaringiz tugagach yoki o'qituvchi testni yakunlagach ochiladi");
-    await waitFor(() => expect(box).toHaveTextContent('yana 1 ta urinishdan keyin'));
-    expect(within(box).getByRole('link', { name: /Qayta urinish \(qolgan: 1\)/ })).toHaveAttribute('href', '/student/tests/1');
-    expect(screen.queryByText('Savollar tahlili')).toBeNull();
-    expect(screen.queryByRole('switch')).toBeNull();
-    expect(container.textContent).not.toContain(SECRET_1);
-    expect(container.textContent).not.toContain(SECRET_2);
-    expect(container).not.toHaveTextContent("To'g'ri javoblar 1 /"); // correct_answers soni ko'rsatilmaydi
-    // hero hamon ball/foiz ko'rsatadi
-    expect(screen.getByLabelText('Natija: 50%')).toBeInTheDocument();
-    expect(screen.getByText('2 / 4 ball')).toBeInTheDocument();
-  });
-
-  it('locked: kutilmagan qo‘shimcha maydonlar (questions) kelsa ham ko‘rsatilmaydi', async () => {
-    resultsApi.getAttemptResult.mockResolvedValue({ ...lockedResult(1), questions: detailedResult().questions, correct_answers: 1 });
-    const { container } = renderResult('/student/results/1');
-    await screen.findByTestId('answers-locked');
-    expect(container.textContent).not.toContain(SECRET_1);
-    expect(screen.queryAllByTestId('review-question')).toHaveLength(0);
-  });
-
-  it('locked + cheksiz test: faqat o‘qituvchi yakunlagach', async () => {
-    resultsApi.getAttemptResult.mockResolvedValue(lockedResult(1));
-    studentApi.getStudentTest.mockResolvedValue({ id: 1, max_attempts: 0, my_attempts_count: 3 });
+describe('StudentResult: teacher rejimi darhol (FR-TEST-6)', () => {
+  it('max_attempts > 1 + detailed: birinchi urinishdan keyin ham tafsilot ko‘rinadi, qulf xabari yo‘q', async () => {
+    resultsApi.getAttemptResult.mockResolvedValue(detailedResult(1));
     renderResult('/student/results/1');
-    const box = await screen.findByTestId('answers-locked');
-    await waitFor(() => expect(box).toHaveTextContent('urinishlar soni cheksiz'));
-    expect(within(box).getByRole('link', { name: 'Qayta urinish' })).toBeInTheDocument();
+    const cards = await screen.findAllByTestId('review-question');
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toHaveTextContent(SECRET_1);
+    expect(screen.queryByTestId('answers-locked')).toBeNull();
   });
 
-  it('locked + test ma‘lumoti kelmasa: taxmin qilinmaydi', async () => {
-    resultsApi.getAttemptResult.mockResolvedValue(lockedResult(1));
-    studentApi.getStudentTest.mockRejectedValue(apiError(404, {}));
-    renderResult('/student/results/1');
-    const box = await screen.findByTestId('answers-locked');
-    await waitFor(() => expect(studentApi.getStudentTest).toHaveBeenCalled());
-    expect(box).not.toHaveTextContent('ishlatilgan');
-    expect(box).not.toHaveTextContent('cheksiz');
-  });
-
-  it('axe: locked', async () => {
-    resultsApi.getAttemptResult.mockResolvedValue(lockedResult(1));
+  it('axe: batafsil natija', async () => {
+    resultsApi.getAttemptResult.mockResolvedValue(detailedResult(1));
     const { container } = renderResult('/student/results/1');
-    await screen.findByTestId('answers-locked');
+    await screen.findAllByTestId('review-question');
     const v = await axeViolations(container);
     expect(v, formatViolations(v)).toEqual([]);
   });
@@ -240,22 +203,22 @@ describe('StudentResult: boshqa holatlar', () => {
   it('urinishga o‘tganda eski urinish ma‘lumoti ko‘rsatilmaydi (yuklanish paytida skeleton), so‘ng yangisi', async () => {
     const user = userEvent.setup();
     const d = deferred();
-    resultsApi.getAttemptResult.mockImplementation((id) => (String(id) === '2' ? d.promise : Promise.resolve(lockedResult(1))));
+    resultsApi.getAttemptResult.mockImplementation((id) => (String(id) === '2' ? d.promise : Promise.resolve(detailedResult(1))));
     renderResult('/student/results/1');
-    await screen.findByTestId('answers-locked');
+    await screen.findAllByTestId('review-question');
     await user.click(screen.getByRole('button', { name: 'go2' }));
-    await waitFor(() => expect(screen.queryByTestId('answers-locked')).toBeNull());
+    await waitFor(() => expect(screen.queryAllByTestId('review-question')).toHaveLength(0));
     expect(screen.getByText('Natija yuklanmoqda…')).toBeInTheDocument();
     d.resolve(detailedResult(2));
     expect((await screen.findAllByTestId('review-question')).length).toBe(2);
     await waitFor(() => expect(document.title).toBe('Natija: Algebra | BM Examer'));
   });
 
-  it('sahifa yangilanganda ma‘lumot serverdan: submit state bo‘lsa ham qulfdagi javoblar server javobiga ko‘ra yopiq', async () => {
-    resultsApi.getAttemptResult.mockResolvedValue(lockedResult(1));
+  it('sahifa yangilanganda ma‘lumot serverdan: score_only da submit state bo‘lsa ham javoblar yopiq', async () => {
+    resultsApi.getAttemptResult.mockResolvedValue(base(1, { show_results: 'score_only', configured_show_results: 'score_only' }));
     const stale = { ...detailedResult(1), questions: detailedResult().questions }; // eski/ochiq state
     const { container } = renderResult('/student/results/1', { state: { result: stale, notice: 'Vaqt tugadi' } });
-    await screen.findByTestId('answers-locked');
+    await screen.findByText(/to'g'ri javoblarni ko'rsatmaslikni tanlagan/);
     expect(container.textContent).not.toContain(SECRET_1);
     expect(screen.getByText('Vaqt tugadi')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Test yakunlandi' })).toBeInTheDocument();

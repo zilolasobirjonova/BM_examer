@@ -23,6 +23,7 @@ export const NAV_ITEMS = {
   teacher: [
     item({ to: '/teacher', labelKey: 'layout.nav.home', icon: FiGrid, end: true }),
     item({ to: '/teacher/tests', labelKey: 'layout.nav.myTests', icon: FiEdit3 }),
+    item({ to: '/teacher/subjects', labelKey: 'layout.nav.subjects', icon: FiBookOpen }),
     item({ to: '/teacher/classes', labelKey: 'layout.nav.classes', icon: FiClasses }),
     item({ to: '/teacher/banks', labelKey: 'layout.nav.banks', icon: FiList }),
     item({ to: '/teacher/results', labelKey: 'layout.nav.results', icon: FiBarChart2 }),

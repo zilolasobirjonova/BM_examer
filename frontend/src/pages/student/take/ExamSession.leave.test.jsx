@@ -69,7 +69,7 @@ function renderExam(data = startData()) {
   );
 }
 
-const RESULT = { id: 77, test: 5, test_title: 'Algebra', score: 2, max_score: 4, percentage: 50, show_results: 'score_only', answers_locked: true, submit_reason: 'leave_limit' };
+const RESULT = { id: 77, test: 5, test_title: 'Algebra', score: 2, max_score: 4, percentage: 50, show_results: 'score_only', answers_locked: false, submit_reason: 'leave_limit' };
 const WARNING = { tab_switches: 1, limit: 2, remaining: 1, auto_submitted: false };
 const ENDED = { detail: 'Urinish avtomatik yakunlandi.', tab_switches: 2, limit: 2, remaining: 0, auto_submitted: true, result: RESULT };
 

@@ -24,18 +24,16 @@ export function safeTestId(value) {
 
 /**
  * Ro'yxat qatori uchun javoblar holati (`/results/my/`):
- *  - 'locked'     — to'g'ri javoblar hozircha yopiq (answers_locked);
  *  - 'open'       — ochiq (correct_answers soni keldi);
  *  - 'score_only' — o'qituvchi faqat ballni ko'rsatishni tanlagan.
  */
 export function answersState(row) {
-  if (row?.answers_locked) return 'locked';
   if (row?.correct_answers != null) return 'open';
   return 'score_only';
 }
 
 // Yorliqlar tarjima kalitlaridan (results.answersState.*), o'qilganda joriy tilda.
-export const ANSWERS_STATE_LABELS = lazyLabels('results.answersState', ['locked', 'open', 'score_only']);
+export const ANSWERS_STATE_LABELS = lazyLabels('results.answersState', ['open', 'score_only']);
 
 /** Ro'yxat: [{ test, test_title }] — takrorlarsiz, nomi bo'yicha tartiblangan (filtr varianti uchun). */
 export function testOptionsFrom(results) {
@@ -89,7 +87,7 @@ export function progressSummary(points) {
 }
 
 /**
- * Qulflangan natija uchun urinishlar holati. `test` — GET /tests/{id}/ (student: faqat faol test; my_attempts_count,
+ * Urinishlar holati. `test` — GET /tests/{id}/ (student: faqat faol test; my_attempts_count,
  * max_attempts). Ma'lumot yo'q bo'lsa `known: false` (taxmin qilinmaydi).
  */
 export function lockInfo(test) {

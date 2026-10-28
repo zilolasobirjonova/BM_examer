@@ -4,7 +4,7 @@ export default {
   retry: 'Qayta urinish',
   retryRemaining: '(qolgan: {count})',
   exportNotFound: 'Test topilmadi yoki u sizga tegishli emas.',
-  answersState: { locked: 'Qulflangan', open: 'Ochiq', score_only: 'Faqat ball' },
+  answersState: { open: 'Ochiq', score_only: 'Faqat ball' },
   submitReason: {
     manual: "Qo'lda",
     timeout: 'Vaqt tugadi',
@@ -23,13 +23,6 @@ export default {
     next: 'Keyingi urinish',
     label: "Urinishlar orasida o'tish",
     position: '{current} / {total} urinish',
-  },
-  locked: {
-    title: "To'g'ri javoblar hozircha yopiq",
-    attemptsRemaining_one: "Urinishlar: {used} / {max} ishlatilgan, yana {remaining} ta urinishdan keyin javoblar ochiladi.",
-    attemptsRemaining_other: "Urinishlar: {used} / {max} ishlatilgan, yana {remaining} ta urinishdan keyin javoblar ochiladi.",
-    attemptsUsed: 'Urinishlar: {used} / {max} ishlatilgan.',
-    unlimited: "Bu testda urinishlar soni cheksiz, shuning uchun javoblar faqat o'qituvchi testni yakunlagach ochiladi.",
   },
   certificate: {
     download: 'Sertifikatni yuklab olish',

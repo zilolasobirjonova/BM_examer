@@ -5,7 +5,6 @@ import { getAttemptResult, getMyResults } from '../../api/results';
 import { getStudentTest } from '../../api/studentTests';
 import { ErrorState, PageHeader, PercentBar, Skeleton } from '../../components/common';
 import AnswerReview from '../../components/results/AnswerReview';
-import AnswersLockedNotice from '../../components/results/AnswersLockedNotice';
 import CertificateButton from '../../components/results/CertificateButton';
 import AttemptNav from '../../components/results/AttemptNav';
 import SubmitReasonBadge from '../../components/results/SubmitReasonBadge';
@@ -51,10 +50,9 @@ export default function StudentResult() {
   useDocumentTitle(result ? t('student.result.docTitleNamed', { title: result.test_title }) : t('student.result.docTitle'));
 
   const testId = result?.test ?? null;
-  const locked = Boolean(server?.answers_locked);
-  const scoreOnly = Boolean(server) && !locked && server.show_results === 'score_only';
-  // Limit/qolgan urinishlar faqat faol testda ma'noga ega: qulflangan yoki faqat-ball natijada (aks holda qayta urinish yo'q).
-  const needTest = Boolean(testId) && (locked || scoreOnly);
+  const scoreOnly = Boolean(server) && server.show_results === 'score_only';
+  // Limit/qolgan urinishlar faqat faqat-ball natijada kerak (qayta urinish tugmasi uchun).
+  const needTest = Boolean(testId) && scoreOnly;
   const testState = useAsync(
     (signal) => (needTest ? getStudentTest(testId, { signal }).catch((e) => (signal.aborted ? Promise.reject(e) : null)) : Promise.resolve(null)),
     `student-result-test-${needTest ? testId : 'none'}`,
@@ -91,11 +89,11 @@ export default function StudentResult() {
 
   const justSubmitted = Boolean(placeholder);
   const reasonSource = result.submit_reason ?? server?.submit_reason;
-  const hasCorrect = server != null && !locked && server.correct_answers != null;
+  const hasCorrect = server != null && server.correct_answers != null;
   const ignored = Array.isArray(result.ignored_answers) ? result.ignored_answers.length : 0;
-  const questions = server && !locked && Array.isArray(server.questions) ? server.questions : null;
+  const questions = server && Array.isArray(server.questions) ? server.questions : null;
   const leaderboardTo = `/student/tests/${result.test}/leaderboard`;
-  const canRetry = Boolean(test) && !locked && !info.exhausted;
+  const canRetry = Boolean(test) && !info.exhausted;
   const analysisFailed = !server && fetched.error;
   // Server javobi ustun; submit javobi (placeholder) faqat birinchi chizish uchun. Faqat aniq `true` bo'lsa tugma chiqadi.
   const certificate = (server?.certificate_available ?? result.certificate_available) === true;
@@ -196,8 +194,6 @@ export default function StudentResult() {
           <Skeleton height={90} radius="18px" />
         </div>
       )}
-
-      {locked && <AnswersLockedNotice revealCondition={server.reveal_condition} test={test} testId={result.test} />}
 
       {scoreOnly && (
         <p className="result-note" style={{ marginTop: 16 }}>

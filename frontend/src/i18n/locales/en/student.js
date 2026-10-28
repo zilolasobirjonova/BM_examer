@@ -99,15 +99,9 @@ export default {
     resumeNote: 'If you have already started, the test will continue.',
   },
   rule: {
-    whenUnlimited: 'after the teacher finishes the test',
-    whenLimited: 'once your attempts are used up or the test is finished',
-    correctAnswers: 'Your result (score and percentage) is shown immediately. Correct answers are revealed {when}.',
-    detailed: 'Your result (score and percentage) is shown immediately. A detailed analysis of each question is revealed {when}.',
+    correctAnswers: 'Your result (score and percentage) and the correct answers are shown right after you submit.',
+    detailed: 'Your result (score and percentage) and a detailed analysis of each question are shown right after you submit.',
     scoreOnly: 'Only the score and percentage are shown (correct answers are not shown).',
-  },
-  locked: {
-    reasonAttempts: 'Correct answers are revealed once your attempts are used up or the teacher finishes the test.',
-    reasonDefault: 'Correct answers are closed for now.',
   },
   duration: {
     minutes_one: '{count} minute',

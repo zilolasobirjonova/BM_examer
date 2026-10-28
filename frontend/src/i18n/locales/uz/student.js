@@ -100,15 +100,9 @@ export default {
     resumeNote: "Avval boshlagan bo'lsangiz, test davom ettiriladi.",
   },
   rule: {
-    whenUnlimited: "test o'qituvchi tomonidan yakunlangach",
-    whenLimited: 'urinishlaringiz tugagach yoki test yakunlangach',
-    correctAnswers: "Natijangiz (ball va foiz) darhol ko'rsatiladi. To'g'ri javoblar {when} ochiladi.",
-    detailed: "Natijangiz (ball va foiz) darhol ko'rsatiladi. Har bir savol bo'yicha batafsil tahlil {when} ochiladi.",
+    correctAnswers: "Natijangiz (ball va foiz) topshirishingiz bilanoq ko'rsatiladi, to'g'ri javoblar ham darhol ochiq.",
+    detailed: "Natijangiz (ball va foiz) va har bir savol bo'yicha batafsil tahlil topshirishingiz bilanoq ochiq.",
     scoreOnly: "Faqat ball va foiz ko'rsatiladi (to'g'ri javoblar ko'rsatilmaydi).",
-  },
-  locked: {
-    reasonAttempts: "To'g'ri javoblar urinishlaringiz tugagach yoki o'qituvchi testni yakunlagach ochiladi.",
-    reasonDefault: "To'g'ri javoblar hozircha yopiq.",
   },
   duration: {
     minutes_one: '{count} daqiqa',

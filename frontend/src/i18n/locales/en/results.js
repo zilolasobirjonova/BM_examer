@@ -4,7 +4,7 @@ export default {
   retry: 'Try again',
   retryRemaining: '({count} left)',
   exportNotFound: 'Test not found or it does not belong to you.',
-  answersState: { locked: 'Locked', open: 'Open', score_only: 'Score only' },
+  answersState: { open: 'Open', score_only: 'Score only' },
   submitReason: {
     manual: 'Manually',
     timeout: 'Time ran out',
@@ -23,13 +23,6 @@ export default {
     next: 'Next attempt',
     label: 'Navigate between attempts',
     position: 'Attempt {current} of {total}',
-  },
-  locked: {
-    title: 'Correct answers are closed for now',
-    attemptsRemaining_one: 'Attempts: {used} / {max} used; answers will open after {remaining} more attempt.',
-    attemptsRemaining_other: 'Attempts: {used} / {max} used; answers will open after {remaining} more attempts.',
-    attemptsUsed: 'Attempts: {used} / {max} used.',
-    unlimited: 'This test has unlimited attempts, so answers open only after the teacher finishes the test.',
   },
   certificate: {
     download: 'Download certificate',
