@@ -18,16 +18,16 @@ import { formatGrade } from '../../utils/grades';
 import ResetPasswordFlow from '../users/ResetPasswordFlow';
 import AddStudentsModal from './AddStudentsModal';
 import ClassFormModal from './ClassFormModal';
+import ClassSummary from './ClassSummary';
 import '../../pages/admin/Admin.css';
 import './Classes.css';
 
 const DEFAULT_FILTERS = { search: '', ordering: 'username', page: 1, pageSize: 20 };
 const TESTS_LIMIT = 100;
 
-function ClassTests({ classId, mode }) {
+function ClassTests({ classId, mode, tests }) {
   const { t } = useI18n();
   const isAdmin = mode === 'admin';
-  const tests = useAsync((signal) => listTests({ access: 'classes', page_size: TESTS_LIMIT, ordering: '-created_at' }, { signal }), `class-tests:${classId}`);
   const rows = testsOfClass(tests.data?.results, classId);
   const truncated = (tests.data?.count ?? 0) > TESTS_LIMIT;
   const testHref = (test) => (isAdmin ? `/admin/tests/${test.id}` : `/teacher/tests/${test.id}`);
@@ -113,6 +113,9 @@ export default function ClassDetail({ mode }) {
     (signal) => (validId ? listStudents(id, params, { signal }) : Promise.resolve(null)),
     JSON.stringify([id, params]),
   );
+
+  // Sinfga tayinlangan testlar: "Testlar" va "Jamlama natijalar" bo'limlari uchun BITTA so'rov.
+  const tests = useAsync((signal) => (validId ? listTests({ access: 'classes', page_size: TESTS_LIMIT, ordering: '-created_at' }, { signal }) : Promise.resolve(null)), `class-tests:${id}`);
 
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -389,7 +392,8 @@ export default function ClassDetail({ mode }) {
         )}
       </section>
 
-      <ClassTests classId={id} mode={mode} />
+      <ClassTests classId={id} mode={mode} tests={tests} />
+      <ClassSummary classId={id} tests={tests} />
 
       {editing && (
         <ClassFormModal

@@ -23,6 +23,7 @@ const IN_SCOPE = [
   'utils/questionStats.js',
   'utils/deviceSignal.js',
   'utils/excel.js',
+  'utils/classSummary.js',
   'App.jsx',
   'pages/auth',
   'pages/public',

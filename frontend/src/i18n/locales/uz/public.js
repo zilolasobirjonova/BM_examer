@@ -146,6 +146,12 @@ export default {
       result: 'Natija',
       degree: 'Daraja',
       issued: 'Berilgan sana',
+      class: 'Sinf',
+      tableTitle: 'Jadval',
+      place: "O'rin",
+      subjects: 'Fanlar bo‘yicha',
     },
+    classFirstType: "Sinf jamlamasi bo'yicha 1-o'rin sertifikati",
+    placeValue: "{rank}-o'rin",
   },
 };

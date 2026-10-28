@@ -71,5 +71,12 @@ export default {
     certificate_unavailable: 'You can download the certificate once the results are open.',
     attempt_not_finished: 'The certificate is issued after the attempt is finished. Finish the test first.',
     certificate_not_found: 'Certificate not found. Check the code, or refresh the page and try again.',
+    invalid_tests: "Pick the tests for the table again.",
+    no_tests: "Assign a test to the class first, or pick the tests for the table manually.",
+    test_not_in_class: "Refresh the test list: the test may have been removed from the class.",
+    multiple_tests_per_subject: "Keep one test per subject.",
+    certificate_not_eligible: "A certificate is issued once at least one student has submitted a test.",
+    tie_for_first: "Pick one of the students tied for first place.",
+    student_not_first: "Refresh the table and pick the first-place student again.",
   },
 };

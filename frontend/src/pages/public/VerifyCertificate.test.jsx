@@ -169,3 +169,55 @@ describe('/verify/:code', () => {
     await waitFor(() => expect(certApi.verifyCertificate).toHaveBeenCalledTimes(2));
   });
 });
+
+describe("VerifyCertificate: sinf 1-o'rin sertifikati (type=class_first)", () => {
+  const CLASS_FIRST = {
+    valid: true,
+    type: 'class_first',
+    student_name: 'Aliyeva Zilola',
+    class_name: '1-blue',
+    title: '1-chorak 8-hafta',
+    rank: 1,
+    score: 81,
+    max_score: 90,
+    percentage: 90,
+    subjects: [
+      { subject: 'Matematika', score: 45, max_points: 50 },
+      { subject: 'Ona tili', score: 36, max_points: 40 },
+    ],
+    issued_at: '2026-05-04T10:30:00Z',
+  };
+
+  it("ism, sinf, sarlavha, 1-o'rin, jami ball/foiz, fanlar ro'yxati va sana ko'rsatiladi", async () => {
+    certApi.verifyCertificate.mockResolvedValue(CLASS_FIRST);
+    renderVerify('/verify/ABCDEFGHJK');
+    const result = (await screen.findByText('Sertifikat haqiqiy')).closest('section');
+    expect(within(result).getByText("Sinf jamlamasi bo'yicha 1-o'rin sertifikati")).toBeInTheDocument();
+    const fact = (name) => within(result).getByText(name, { selector: 'dt' }).nextElementSibling;
+    expect(fact(/^O.quvchi$/)).toHaveTextContent('Aliyeva Zilola');
+    expect(fact('Sinf')).toHaveTextContent('1-blue');
+    expect(fact('Jadval')).toHaveTextContent('1-chorak 8-hafta');
+    expect(fact("O'rin")).toHaveTextContent("1-o'rin");
+    expect(fact('Ball')).toHaveTextContent('81 / 90');
+    expect(fact('Natija')).toHaveTextContent('90%');
+    const items = within(fact('Fanlar bo‘yicha')).getAllByRole('listitem').map((li) => li.textContent);
+    expect(items).toEqual(['Matematika: 45 / 50', 'Ona tili: 36 / 40']);
+    expect(within(result).queryByText('Test', { selector: 'dt' })).not.toBeInTheDocument();
+  });
+
+  it("eski tur (type=attempt yoki type yo'q) o'zgarmaydi", async () => {
+    certApi.verifyCertificate.mockResolvedValue({ ...VALID, type: 'attempt' });
+    renderVerify('/verify/ABCDEFGHJK');
+    const result = (await screen.findByText('Sertifikat haqiqiy')).closest('section');
+    expect(within(result).getByText('Test', { selector: 'dt' })).toBeInTheDocument();
+    expect(within(result).queryByText('Sinf', { selector: 'dt' })).not.toBeInTheDocument();
+  });
+
+  it('a11y (axe)', async () => {
+    certApi.verifyCertificate.mockResolvedValue(CLASS_FIRST);
+    const { container } = renderVerify('/verify/ABCDEFGHJK');
+    await screen.findByText('Sertifikat haqiqiy');
+    const v = await axeViolations(container, { region: true });
+    expect(v, formatViolations(v)).toEqual([]);
+  });
+});

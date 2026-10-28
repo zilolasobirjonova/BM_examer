@@ -38,3 +38,15 @@ export async function verifyCertificate(code, { signal } = {}) {
     throw err;
   }
 }
+
+/**
+ * 1-o'rin sertifikati (sinf jamlama jadvali): GET /classes/{id}/summary/certificate/?tests=&title=&student= -> PDF (blob).
+ * 409 `certificate_not_eligible`, 409 `tie_for_first` ({first_place_student_ids}: `student` kerak), 400 `student_not_first`.
+ * @returns {Promise<string>} saqlangan fayl nomi
+ */
+export const downloadClassFirstCertificate = (classId, { tests, title, student, ...opts } = {}) =>
+  downloadFile(`/classes/${classId}/summary/certificate/`, {
+    params: { tests: tests?.length ? tests.join(',') : '', title: (title ?? '').trim(), student },
+    fallbackName: `diplom-${classId}.pdf`,
+    ...opts,
+  });

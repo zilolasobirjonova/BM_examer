@@ -71,5 +71,12 @@ export default {
     certificate_unavailable: 'Natijalar ochilgach sertifikatni yuklab olishingiz mumkin.',
     attempt_not_finished: 'Sertifikat urinish yakunlangach beriladi. Avval testni yakunlang.',
     certificate_not_found: "Sertifikat topilmadi. Kodni tekshiring yoki sahifani yangilab, qayta urinib ko'ring.",
+    invalid_tests: "Jadval uchun testlarni ro'yxatdan qayta tanlang.",
+    no_tests: "Avval sinfga test biriktiring yoki jadval uchun testlarni qo'lda tanlang.",
+    test_not_in_class: "Testlar ro'yxatini yangilang: test sinfdan olib tashlangan bo'lishi mumkin.",
+    multiple_tests_per_subject: "Har fandan bittadan test qoldiring.",
+    certificate_not_eligible: "Sertifikat kamida bitta o'quvchi natija topshirgach beriladi.",
+    tie_for_first: "1-o'rindagi o'quvchilardan birini tanlang.",
+    student_not_first: "Jadvalni yangilang va 1-o'rin egasini qayta tanlang.",
   },
 };

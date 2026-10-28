@@ -20,6 +20,9 @@ const BACKEND_API_ERROR_CODES = [
   'invalid_grade', 'invalid_grade_level', 'not_found', 'invalid_language', 'invalid_language_level', 'zero_max_score',
   // Bosqich 14a/14b (sertifikat):
   'certificate_unavailable', 'attempt_not_finished',
+  // Sinf jamlama jadvali va 1-o'rin sertifikati:
+  'invalid_tests', 'no_tests', 'test_not_in_class', 'multiple_tests_per_subject',
+  'certificate_not_eligible', 'tie_for_first', 'student_not_first',
 ];
 
 // Maslahat kerak emas (sababi bilan): hozircha bo'sh.

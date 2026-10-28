@@ -1,0 +1,170 @@
+/* Sinf jamlama jadvali. Ranglar faqat tokenlardan (3 sxema x 2 rejim); matn tonlari *-text tokenlari (WCAG AA, tokens/summary testida tekshiriladi). */
+.csum__scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  box-shadow: var(--shadow-sm);
+  -webkit-overflow-scrolling: touch;
+}
+
+.csum__table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.csum__caption {
+  padding: 12px 14px;
+  text-align: left;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text);
+  caption-side: top;
+}
+
+.csum__table th,
+.csum__table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.csum__table thead th {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.csum__num {
+  width: 56px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.csum__name {
+  min-width: 150px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text);
+}
+
+tbody .csum__name {
+  background: transparent;
+}
+
+.csum__score-head,
+.csum__score {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.csum__award {
+  margin-right: 4px;
+  vertical-align: -2px;
+  color: var(--accent);
+}
+
+/* 1-o'rin: och ko'k (asosiy rang tinti) fon + qalin matn + belgi (rang yolg'iz emas) */
+.csum__row--first > th,
+.csum__row--first > td {
+  background: rgb(var(--primary-rgb) / 14%);
+  font-weight: 700;
+}
+
+/* Ball matni: foizga qarab; barchasi *-text tokenlari (kontrast >= 4.5:1) */
+.csum__score--high {
+  color: var(--success-text);
+}
+.csum__score--mid {
+  color: var(--warning-text);
+}
+.csum__score--neutral {
+  color: var(--primary-text);
+}
+.csum__score--low {
+  color: var(--danger-text);
+}
+.csum__score--none {
+  color: var(--text-muted);
+}
+
+/* Umumiy — ko'k, foiz — oddiy matn */
+.csum__total {
+  color: var(--primary-text);
+  font-weight: 700;
+}
+.csum__percent {
+  color: var(--text);
+}
+
+/* Samaradorlik: sariq (oltin aksent tinti) qator */
+.csum__efficiency > th,
+.csum__efficiency > td {
+  background: rgb(var(--accent-rgb) / 22%);
+  color: var(--text);
+  font-weight: 700;
+  border-bottom: 0;
+}
+
+.csum__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.csum__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.csum__swatch {
+  font-weight: 700;
+}
+.csum__swatch--high {
+  color: var(--success-text);
+}
+.csum__swatch--mid {
+  color: var(--warning-text);
+}
+.csum__swatch--neutral {
+  color: var(--primary-text);
+}
+.csum__swatch--low {
+  color: var(--danger-text);
+}
+
+@media (max-width: 640px) {
+  .csum__table {
+    font-size: 0.86rem;
+  }
+  .csum__table th,
+  .csum__table td {
+    padding: 8px 8px;
+  }
+  .csum__name {
+    min-width: 120px;
+  }
+}
+
+.csum__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.csum__title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+.csum__title:focus {
+  outline: none;
+}

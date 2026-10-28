@@ -145,6 +145,12 @@ export default {
       result: 'Result',
       degree: 'Degree',
       issued: 'Issue date',
+      class: 'Class',
+      tableTitle: 'Table',
+      place: 'Place',
+      subjects: 'By subject',
     },
+    classFirstType: 'First place certificate from the class summary table',
+    placeValue: 'Rank {rank}',
   },
 };

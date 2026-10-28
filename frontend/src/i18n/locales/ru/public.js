@@ -145,6 +145,12 @@ export default {
       result: 'Результат',
       degree: 'Степень',
       issued: 'Дата выдачи',
+      class: 'Класс',
+      tableTitle: 'Таблица',
+      place: 'Место',
+      subjects: 'По предметам',
     },
+    classFirstType: 'Сертификат за 1-е место по сводной таблице класса',
+    placeValue: '{rank}-е место',
   },
 };

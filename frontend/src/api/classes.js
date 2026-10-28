@@ -23,3 +23,9 @@ export const removeStudent = (classId, studentId) => client.delete(`/classes/${c
 // {student_ids} -> {removed}
 export const removeStudents = (classId, studentIds) =>
   client.post(`/classes/${classId}/students/remove/`, { student_ids: studentIds }).then((r) => r.data);
+
+// Sinf jamlama jadvali (faqat o'qituvchi/admin). params: tests (id'lar massivi; bo'sh bo'lsa backend yakunlangan hamma testni oladi),
+// title (ixtiyoriy). Xatolar: 400 invalid_tests | no_tests | multiple_tests_per_subject ({subject, test_ids}), 404 begona sinf,
+// 400 test_not_in_class ({test_ids}). Javob: columns, rows, efficiency, certificate_eligible, first_place_student_ids va h.k.
+export const getClassSummary = (classId, { tests, title } = {}, opts) =>
+  get(`/classes/${classId}/summary/`, { tests: tests?.length ? tests.join(',') : '', title: (title ?? '').trim() }, opts);

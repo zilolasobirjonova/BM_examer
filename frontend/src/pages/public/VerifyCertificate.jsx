@@ -64,20 +64,33 @@ function CodeForm({ initial = '', focusOnMount = false }) {
 
 function ValidResult({ data }) {
   const t = useT();
-  const rows = [
-    [t('public.verify.facts.student'), data.student_name],
-    [t('public.verify.facts.test'), data.test_title],
-    data.subject ? [t('public.verify.facts.subject'), data.subject] : null,
-    [t('public.verify.facts.score'), data.max_score != null ? formatScore(data.score, data.max_score) : formatScore(data.score)],
-    data.percentage != null ? [t('public.verify.facts.result'), formatPercent(data.percentage)] : null,
-    data.degree ? [t('public.verify.facts.degree'), data.degree] : null,
-    data.issued_at ? [t('public.verify.facts.issued'), formatDate(data.issued_at)] : null,
-  ].filter(Boolean);
+  const classFirst = data.type === 'class_first';
+  const subjects = classFirst && Array.isArray(data.subjects) ? data.subjects : [];
+  const rows = classFirst
+    ? [
+        [t('public.verify.facts.student'), data.student_name],
+        [t('public.verify.facts.class'), data.class_name],
+        data.title ? [t('public.verify.facts.tableTitle'), data.title] : null,
+        [t('public.verify.facts.place'), t('public.verify.placeValue', { rank: data.rank ?? 1 })],
+        [t('public.verify.facts.score'), data.max_score != null ? formatScore(data.score, data.max_score) : formatScore(data.score)],
+        data.percentage != null ? [t('public.verify.facts.result'), formatPercent(data.percentage)] : null,
+        data.issued_at ? [t('public.verify.facts.issued'), formatDate(data.issued_at)] : null,
+      ].filter(Boolean)
+    : [
+        [t('public.verify.facts.student'), data.student_name],
+        [t('public.verify.facts.test'), data.test_title],
+        data.subject ? [t('public.verify.facts.subject'), data.subject] : null,
+        [t('public.verify.facts.score'), data.max_score != null ? formatScore(data.score, data.max_score) : formatScore(data.score)],
+        data.percentage != null ? [t('public.verify.facts.result'), formatPercent(data.percentage)] : null,
+        data.degree ? [t('public.verify.facts.degree'), data.degree] : null,
+        data.issued_at ? [t('public.verify.facts.issued'), formatDate(data.issued_at)] : null,
+      ].filter(Boolean);
   return (
     <section className="verify-result verify-result--valid card" aria-labelledby="verify-result-title">
       <h2 id="verify-result-title" className="verify-result__title">
         <FiCheckCircle aria-hidden="true" /> {t('public.verify.validTitle')}
       </h2>
+      {classFirst && <p>{t('public.verify.classFirstType')}</p>}
       <dl className="verify-facts">
         {rows.map(([k, v]) => (
           <div key={k}>
@@ -85,6 +98,20 @@ function ValidResult({ data }) {
             <dd>{v}</dd>
           </div>
         ))}
+        {subjects.length > 0 && (
+          <div>
+            <dt>{t('public.verify.facts.subjects')}</dt>
+            <dd>
+              <ul className="verify-subjects">
+                {subjects.map((x, i) => (
+                  <li key={`${x.subject}-${i}`}>
+                    {x.subject}: {formatScore(x.score, x.max_points)}
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )}
       </dl>
     </section>
   );

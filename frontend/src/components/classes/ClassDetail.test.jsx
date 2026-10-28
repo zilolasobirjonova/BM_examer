@@ -236,7 +236,7 @@ describe('Sinf tafsiloti: tayinlangan testlar', () => {
     renderDetail();
     const retry = await screen.findAllByRole('button', { name: /qayta urinish/i });
     await user.click(retry[0]);
-    expect(await screen.findByText('Algebra')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Algebra' })).toBeInTheDocument();
   });
 });
 
@@ -258,7 +258,7 @@ describe('Sinf tafsiloti: a11y', () => {
     const user = userEvent.setup();
     const { container } = renderDetail();
     await screen.findByText('Ism ali');
-    await screen.findByText('Algebra');
+    await screen.findByRole('link', { name: 'Algebra' });
     let v = await axeViolations(container);
     expect(v, formatViolations(v)).toEqual([]);
     await user.click(screen.getByRole('checkbox', { name: 'Tanlash: Ism ali (@ali)' }));
