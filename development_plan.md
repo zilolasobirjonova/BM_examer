@@ -571,7 +571,7 @@ BM_Exam_project/
 ### 📌 Bosqich 13: Olimpiada testlari, kasr ball, til darajasi (A1-C1), aralashtirish
 - [x] Backend: ball kasr son (0.9 / 1.5 / 2.6), Decimal hisob, JSON raqam; aralashtirish standart YOQILGAN (har urinishga o'z tartibi)
 - [x] Backend: til darajasi (Test.language/language_level, User.english_level/russian_level) va ko'rinish qoidasi; `seed_olympiad_tests`
-- [x] Ma'lumot: Matematika 1-11 sinf (11 x 30), Ingliz tili A1-C1 (9 x 30), Rus tili A1-C1 (9 x 30); har test 30 savol: 10 x 0,9 + 10 x 1,5 + 10 x 2,6 = 50 ball
+- [x] Ma'lumot: Matematika 1-11 sinf (11 x 30), Ingliz tili 1-11 sinf (11 test, daraja sinfga qarab: 1-2 A1, 3 A1+, 4 A2, 5 A2+, 6 B1, 7 B1+, 8 B2, 9 B2+, 10-11 C1), Rus tili xuddi shunday (11 test); savol to'plami 9 daraja x 30; har test 30 savol: 10 x 0,9 + 10 x 1,5 + 10 x 2,6 = 50 ball
 - [x] Frontend: kasr ball ko'rinishi va kiritish; profil/banner/test formasida til darajasi; olimpiada belgisi; PNG ikonlar och pushti
 - [x] Yakuniy regressiya, hujjatlar, zaxira, savollar tekshiruv ro'yxati
 

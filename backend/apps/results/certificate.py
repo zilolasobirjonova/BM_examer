@@ -8,7 +8,7 @@ QOIDALAR
   Foiz sifatida urinishda saqlangan `percentage` (allaqachon 2 belgigacha ROUND_HALF_UP) ishlatiladi, ya'ni PDF/API'da
   ko'rinadigan foiz bilan daraja har doim mos keladi (89.99 -> II, 90.00 -> I).
 - Ball ko'rinishi: o'quvchi o'z BALLINI har doim ko'radi (show_results eng past darajasi `score_only` ham ballni beradi;
-  `answers_locked` faqat to'g'ri javoblarni yashiradi). Shu sababli `score_visible_to_student` hozir tugallangan
+  show_results rejimi faqat to'g'ri javoblarni yashiradi). Shu sababli `score_visible_to_student` hozir tugallangan
   urinish uchun True. Qoida bitta joyda (shu funksiya): kelajakda ball yashirin bo'lsa PDF 403 certificate_unavailable,
   `certificate_available=false`, ommaviy tekshiruv esa ballsiz (score=null, degree=null) javob qaytaradi.
 - Dizayn: jins-neytral rasmiy diplom (krem fon, to'q ko'k/oltin ramka, guilloche burchaklar, muhr, daraja lentasi).

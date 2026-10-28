@@ -213,9 +213,10 @@ yoki rolini tushirish `409 last_admin`. Admin o'zini o'chira olmaydi (`cannot_de
 
 - Test `complete` qilinganda uning HAMMA ochiq urinishlari avtomatik topshiriladi (`finished_at <= deadline`);
   keyin `save-answer`/`submit`/`tab-switch` -> `409 test_not_active`, natijalar o'zgarmaydi.
-- Student uchun `show_results=correct_answers|detailed` faqat test `completed` bo'lganda YOKI
-  `max_attempts>0` va student shuncha urinishni tugatgan bo'lsa to'liq ochiladi; aks holda `score_only` +
-  `answers_locked: true`, `reveal_condition: "attempts_exhausted_or_test_completed"`. Teacher/admin doim to'liq.
+- Natija ko'rsatish rejimi (FR-TEST-6): teacher tanlagan `show_results` (`score_only` | `correct_answers` | `detailed`)
+  urinish topshirilishi bilanoq DARHOL student ko'radigan natijaga qo'llanadi (`max_attempts` 0, 1 yoki >1 bo'lishidan
+  qat'i nazar; test `completed` bo'lishini kutilmaydi). `answers_locked` shartnoma mosligi uchun qoldirilgan va DOIM
+  `false`; `reveal_condition` endi yuborilmaydi. `score_only` da savollar/`correct_answers` yashirin. Teacher/admin doim to'liq.
 - `GET /api/results/leaderboard/{test_id}/`: studentga boshqalarning ismi `A. K.`, username `a***` ko'rinishida
   maskalanadi (`is_me` qatori to'liq); teacher/admin hammani to'liq ko'radi.
 
@@ -286,7 +287,8 @@ uchun, <=10); `class_added` "Siz «<sinf>» sinfiga qo'shildingiz" (body "O'qitu
 
 ## Fanlar (subjects)
 
-`POST` — admin va teacher; `PUT/PATCH/DELETE` — faqat admin. Nom katta-kichik harfsiz unikal.
+FR-SUBJ-2: `POST`, `PUT/PATCH`, `DELETE` — admin va teacher; o'qish — har qanday autentifikatsiyalangan. Student 403, anonim 401.
+Fan testlarda (yoki savol banklarida) ishlatilsa `DELETE` -> 409 `subject_in_use`. Nom katta-kichik harfsiz unikal.
 
 ## Avatar va media
 
@@ -462,7 +464,7 @@ mos qolishi kerak; rasm ustuni formatni murakkablashtiradi va import bilan aylan
 **Backend kontrakti (frontend tomoni):**
 - `POST /auth/register/` — `role='teacher'` yuborilsa akkaunt `student` bo'ladi va `teacher_request='pending'` (javobda bor). Profil, login `user` va `/users/` javoblarida o'qish uchun `teacher_request` (`''` | `'pending'` | `'rejected'`). `POST /auth/request-teacher/` (faqat student; 409 `already_requested`). Admin: `GET /users/?teacher_request=pending`, `POST /users/{id}/approve-teacher/` va `/reject-teacher/` (409 `no_pending_request`), `/users/stats/` da `pending_teacher_requests`. API: `src/api/{auth,users}.js`.
 - `DELETE /users/{id}/`: 409 `user_has_data` (testi/banki/urinishi bor — "nofaol qiling"), 409 `last_admin` (oxirgi faol admin: o'chirish, nofaol qilish, rolini tushirish), 400 `cannot_delete_self`. Endi CASCADE yo'q.
-- Student natija javoblari (`answers_locked`, `reveal_condition`, `configured_show_results`), reyting maskalash (`is_me` to'liq), fan ruxsatlari (POST admin+teacher; PUT/PATCH/DELETE faqat admin), tugagan testda 409 `test_not_active` — kontrakt `src/api/results.js` / `subjects.js` izohlarida; UI Bosqich 5-6 da (hozir yo'q).
+- Student natija javoblari (`answers_locked`, `reveal_condition`, `configured_show_results`), reyting maskalash (`is_me` to'liq), fan ruxsatlari (POST/PUT/PATCH/DELETE admin+teacher, FR-SUBJ-2), tugagan testda 409 `test_not_active` — kontrakt `src/api/results.js` / `subjects.js` izohlarida; UI Bosqich 5-6 da (hozir yo'q).
 - Xato xabarlari backend'dan o'zbekcha keladi; `extractApiError` ularni O'ZGARTIRMAYDI. Istisno (bitta joyda): login `no_active_account` -> "Login yoki parol noto'g'ri." (UI yorlig'i "Login"), matndagi texnik "(is_active=false)" olib tashlanadi. Kod bo'yicha qo'shimcha yo'l-yo'riq `parseApiError().hint` da (`CODE_HINTS`).
 
 **UI qarorlari:**
@@ -602,8 +604,11 @@ Ma'lumot (faqat Python): `apps/tests_app/olympiad_data/{math,english,russian}.py
 `ENGLISH`/`RUSSIAN = {'A1', 'A1+', ..., 'C1': [30 item]}`. Item: `{'text', 'choices': [4 ta], 'answer': 0..3,
 'formula': bool (ixtiyoriy)}`; tartib: 1-10 oson, 11-20 o'rta, 21-30 qiyin.
 
-- Har sinf/daraja uchun bitta test: "Olimpiada: Matematika (N-sinf)" (`grade_levels=[N]`), "Olimpiada: Ingliz tili (B1+)"
-  (`language='en'`, `language_level`), "Olimpiada: Rus tili (A2)". Savol turi `single`; ball 1-10: **0.9**,
+- HAR FANGA HAR SINFGA (1-11) bittadan test, jami 33 ta: "Olimpiada: Matematika (N-sinf)", "Olimpiada: Ingliz tili
+  (N-sinf)" (`language='en'`), "Olimpiada: Rus tili (N-sinf)" (`language='ru'`), hammasida `grade_levels=[N]`. Til
+  fanlarida daraja sinfga qarab (`olympiad_validation.GRADE_LANGUAGE_LEVEL`): 1-2 A1, 3 A1+, 4 A2, 5 A2+, 6 B1, 7 B1+,
+  8 B2, 9 B2+, 10-11 C1; bir darajadagi sinflar (1-2, 10-11) bir xil 30 savollik to'plamdan foydalanadi (alohida
+  testlar). `description`: "Daraja: B1 (6-sinf). 30 savol: ...". Savol turi `single`; ball 1-10: **0.9**,
   11-20: **1.5**, 21-30: **2.6** -> jami aynan **50.00** (seed ichida tekshiriladi, aks holda tranzaksiya
   qaytariladi). 60 daqiqa, `difficulty='hard'`, `max_attempts=1`, `require_fullscreen=True`, aralashtirish (standart),
   `access='code'`, `draft` (`--activate` bilan yangi yaratilganlari faol). IDEMPOTENT: (`title`, o'qituvchi).
@@ -625,7 +630,7 @@ cd backend
 - Tugallanmagan urinish: 409 `attempt_not_finished` (vaqti o'tgan ochiq urinish avval yopiladi, `AttemptDetailView` kabi).
 - Throttle: scope `certificate`, 30/min (env `DJANGO_THROTTLE_CERTIFICATE`), foydalanuvchi bo'yicha.
 - Tekshiruv kodi `TestAttempt.certificate_code`: 10 belgi, katta lotin harf + raqam, `0 O 1 I L` yo'q, `secrets` bilan; birinchi so'rovda hosil bo'ladi va o'zgarmaydi (unique, null=True; parallel so'rovda ham bitta kod). Django admin'da read-only.
-- Ball ko'rinishi: o'quvchi o'z ballini HAR DOIM ko'radi (`score_only` ham ballni beradi, `answers_locked` faqat to'g'ri javoblarni yashiradi). Qoida bitta funksiyada: `certificate.score_visible_to_student()`. Kelajakda ball yashirin bo'lsa: PDF 403 `certificate_unavailable` ("Natijalar hali ochilmagan."), `certificate_available=false`, tekshiruv ballsiz. O'qituvchi/admin uchun bu cheklov yo'q.
+- Ball ko'rinishi: o'quvchi o'z ballini HAR DOIM ko'radi (`score_only` ham ballni beradi, natija rejimi (`show_results`) faqat to'g'ri javoblarni yashiradi). Qoida bitta funksiyada: `certificate.score_visible_to_student()`. Kelajakda ball yashirin bo'lsa: PDF 403 `certificate_unavailable` ("Natijalar hali ochilmagan."), `certificate_available=false`, tekshiruv ballsiz. O'qituvchi/admin uchun bu cheklov yo'q.
 - `certificate_available` (bool: tugallangan va ball ko'rinadigan) `GET /results/my/`, `GET /results/attempt/{id}/` va submit javobida.
 
 ### Daraja qoidalari (foiz, Decimal aniqligi)
@@ -675,3 +680,15 @@ Qoidalar bitta joyda: `apps/results/class_summary.py` (docstring). Model: `Class
   bir xil kod; ballar o'zgarsa yangi kod (eskisi o'sha paytdagi natijani ko'rsatishda qoladi).
 - `GET /api/certificates/verify/<kod>/` endi `type` qaytaradi: `attempt` (avvalgidek) yoki `class_first`
   (`student_name, class_name, title, rank, score, max_score, percentage, subjects[], issued_at`; login/email/id yo'q).
+
+
+## Topshiriq (TZ) bilan moslik
+
+- **Natija ko'rsatish rejimi (FR-TEST-6, qabul mezoni a):** o'qituvchi tanlagan rejim urinish topshirilishi bilanoq
+  o'quvchiga DARHOL qo'llanadi (qulf/kutish yo'q). Bir nechta urinishda o'quvchi to'g'ri javoblarni ko'rib, keyingi
+  urinishda foydalanishi mumkin — bu teacher qarori; test formasida shu haqida ogohlantirish bor.
+- **Fanlar (FR-SUBJ-2):** qo'shish, tahrirlash, o'chirish — admin va teacher; ishlatilayotgan fan 409 `subject_in_use`.
+- **Oynadan chiqish:** `EXAM_LEAVE_LIMIT=2` (standart) da har tab/oyna almashtirish sanaladi va 2 ga yetganda urinish
+  server tomonida avto-topshiriladi (`submit_reason=leave_limit`). Bu TZ'dan qattiqroq; ataylab tanlangan va hujjatlashtirilgan.
+- **PDF eksport shrifti:** natijalar eksporti Windows'da Arial, boshqa OS'larda `backend/assets/fonts` dagi DejaVu'dan
+  foydalanadi (sertifikat doim DejaVu).

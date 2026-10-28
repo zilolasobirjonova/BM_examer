@@ -253,7 +253,7 @@ class TriggerTests(TestCase):
         n1 = Notification.objects.get(user=s1)
         self.assertEqual(n1.kind, 'answers_revealed')
         self.assertEqual(n1.title, '«Algebra» testi yakunlandi')
-        self.assertEqual(n1.body, "To'g'ri javoblar endi ochiq.")
+        self.assertEqual(n1.body, 'Natijalar yakuniy.')
         self.assertEqual(n1.link, f'/student/results/{a1.id}')
         a2 = TestAttempt.objects.get(test=t, student=s2)
         self.assertTrue(a2.is_completed)

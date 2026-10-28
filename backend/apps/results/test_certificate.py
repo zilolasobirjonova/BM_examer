@@ -214,7 +214,7 @@ class PermissionTests(Base):
             self.assertEqual(self.get_pdf(self.teacher).status_code, 200)  # o'qituvchi/admin uchun to'sqinlik yo'q
 
     def test_show_results_levels_never_hide_score(self):
-        """Mavjud qoida: score_only ham ballni beradi, answers_locked faqat javoblarni yashiradi -> PDF mumkin."""
+        """Mavjud qoida: score_only ham ballni beradi, rejim faqat javoblarni yashiradi -> PDF mumkin."""
         for level in ('score_only', 'correct_answers', 'detailed'):
             self.test.show_results = level
             self.test.save()

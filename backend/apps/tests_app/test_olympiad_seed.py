@@ -143,8 +143,8 @@ class SeedCommandTests(TestCase):
 
     def test_creates_all_tests_with_exact_50(self):
         out, _ = self.run_cmd()
-        self.assertEqual(Test.objects.count(), 11 + 9 + 9)
-        self.assertIn('Yaratildi: 29', out)
+        self.assertEqual(Test.objects.count(), 33)
+        self.assertIn('Yaratildi: 33', out)
         for t in Test.objects.all():
             total = Question.objects.filter(test=t).aggregate(s=Sum('points'))['s']
             self.assertEqual(total, Decimal('50.00'), t.title)
@@ -153,7 +153,8 @@ class SeedCommandTests(TestCase):
             self.assertEqual((t.status, t.access, t.max_attempts, t.duration_minutes), ('draft', 'code', 1, 60))
             self.assertEqual(t.difficulty, 'hard')
             self.assertTrue(t.require_fullscreen and t.shuffle_questions and t.shuffle_choices)
-            self.assertEqual(t.description, '30 savol: 10 x 0,9 + 10 x 1,5 + 10 x 2,6 = 50 ball')
+            self.assertTrue(t.description.endswith('30 savol: 10 x 0,9 + 10 x 1,5 + 10 x 2,6 = 50 ball'))
+            self.assertEqual(len(t.grade_level_list()), 1)
 
     def test_titles_subjects_and_levels(self):
         self.run_cmd()
@@ -162,14 +163,28 @@ class SeedCommandTests(TestCase):
             (math5.subject.name, math5.grade_level_list(), math5.language, math5.language_level),
             ('Matematika', [5], '', ''),
         )
-        en = Test.objects.get(title='Olimpiada: Ingliz tili (A1+)')
+        en = Test.objects.get(title='Olimpiada: Ingliz tili (3-sinf)')
         self.assertEqual(
-            (en.subject.name, en.grade_level_list(), en.language, en.language_level), ('Ingliz tili', [], 'en', 'A1+')
+            (en.subject.name, en.grade_level_list(), en.language, en.language_level), ('Ingliz tili', [3], 'en', 'A1+')
         )
-        ru = Test.objects.get(title='Olimpiada: Rus tili (C1)')
-        self.assertEqual((ru.subject.name, ru.language, ru.language_level), ('Rus tili', 'ru', 'C1'))
-        self.assertEqual(Test.objects.filter(language='en').count(), 9)
-        self.assertEqual(Test.objects.filter(language='ru').count(), 9)
+        self.assertIn('Daraja: A1+ (3-sinf)', en.description)
+        ru = Test.objects.get(title='Olimpiada: Rus tili (11-sinf)')
+        self.assertEqual((ru.subject.name, ru.grade_level_list(), ru.language, ru.language_level), (
+            'Rus tili', [11], 'ru', 'C1'))
+        self.assertEqual(Test.objects.filter(language='en').count(), 11)
+        self.assertEqual(Test.objects.filter(language='ru').count(), 11)
+
+    def test_grade_to_level_map(self):
+        self.run_cmd()
+        expected = dict(zip(range(1, 12), ['A1', 'A1', 'A1+', 'A2', 'A2+', 'B1', 'B1+', 'B2', 'B2+', 'C1', 'C1']))
+        self.assertEqual(ov.GRADE_LANGUAGE_LEVEL, expected)
+        for subject, lang in (('Ingliz tili', 'en'), ('Rus tili', 'ru')):
+            tests = Test.objects.filter(subject__name=subject)
+            self.assertEqual(tests.count(), 11)
+            for t in tests:
+                (grade,) = t.grade_level_list()
+                self.assertEqual((t.language, t.language_level), (lang, expected[grade]))
+                self.assertEqual(t.title, f'Olimpiada: {subject} ({grade}-sinf)')
 
     def test_question_structure_points_and_correct_choice(self):
         self.run_cmd('--only', 'math')
@@ -200,18 +215,18 @@ class SeedCommandTests(TestCase):
     def test_idempotent(self):
         self.run_cmd()
         out, _ = self.run_cmd()
-        self.assertEqual(Test.objects.count(), 29)
+        self.assertEqual(Test.objects.count(), 33)
         self.assertIn('Yaratildi: 0', out)
-        self.assertIn("o'tkazib yuborildi (mavjud): 29", out)
-        self.assertEqual(Question.objects.count(), 29 * 30)
+        self.assertIn("o'tkazib yuborildi (mavjud): 33", out)
+        self.assertEqual(Question.objects.count(), 33 * 30)
         self.assertEqual(Subject.objects.count(), 3)
 
     def test_only_option(self):
         self.run_cmd('--only', 'english')
-        self.assertEqual(Test.objects.count(), 9)
+        self.assertEqual(Test.objects.count(), 11)
         self.assertEqual(set(Test.objects.values_list('language', flat=True)), {'en'})
         self.run_cmd('--only', 'russian')
-        self.assertEqual(Test.objects.count(), 18)
+        self.assertEqual(Test.objects.count(), 22)
 
     def test_activate_only_new_tests(self):
         self.run_cmd('--only', 'math')

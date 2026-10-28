@@ -4,6 +4,7 @@ Ma'lumot modullari (faqat ma'lumot, toza Python): apps/tests_app/olympiad_data/{
     MATH    = {1: [item]*30, ..., 11: [...]}                      (sinf 1..11)
     ENGLISH = {'A1': [...], 'A1+': ..., 'A2', 'A2+', 'B1', 'B1+', 'B2', 'B2+', 'C1'}
     RUSSIAN = {xuddi shu kalitlar}
+Til testlari HAR SINFGA (1..11) bittadan; sinf -> daraja xaritasi: GRADE_LANGUAGE_LEVEL.
 Har item: {'text': str, 'choices': [4 ta str], 'answer': int 0..3 (to'g'ri variant indeksi),
 'formula': bool (ixtiyoriy)}.
 Tartib: 1-10 oson (0.9 ball), 11-20 o'rta (1.5), 21-30 qiyin (2.6) -> jami 50.00.
@@ -23,6 +24,11 @@ CHOICE_MAX_LEN = 500  # Choice.text max_length
 # (item oralig'ining yuqori chegarasi, ball): 1-10 oson, 11-20 o'rta, 21-30 qiyin
 POINT_TIERS = ((10, Decimal('0.9')), (20, Decimal('1.5')), (30, Decimal('2.6')))
 TOTAL_POINTS = Decimal('50.00')
+
+# Til fanlari: sinf -> CEFR darajasi (bir daraja ikki sinfga bir xil savol to'plamini beradi: 1-2 va 10-11)
+GRADE_LANGUAGE_LEVEL = {
+    1: 'A1', 2: 'A1', 3: 'A1+', 4: 'A2', 5: 'A2+', 6: 'B1', 7: 'B1+', 8: 'B2', 9: 'B2+', 10: 'C1', 11: 'C1',
+}
 
 # nom -> (modul, o'zgaruvchi, kutiladigan kalitlar, fan nomi)
 DATASETS = {

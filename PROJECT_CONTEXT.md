@@ -11,9 +11,9 @@ Oxirgi yangilanish: 2026-10-26.
 - Bosqich 12: sinf darajasi (1–11), oynadan chiqishda avto-yakunlash (2-chiqishda), `seed_sample_tests` (24 namunaviy test), pushti gulli OCH PUSHTI dizayn.
 
 ## Bosqich 13 (YAKUNLANGAN, commit qilingan)
-- Backend: kasr ball (Decimal; JSON raqam), til darajasi A1-C1 (`Test.language/language_level`, `User.english_level/russian_level`), aralashtirish STANDART yoqilgan (har urinishga o'z tartibi), `seed_olympiad_tests` (29 test: matematika 1-11-sinf, ingliz va rus tili A1-C1; 30 savol, 10x0,9 + 10x1,5 + 10x2,6 = 50 ball, 60 daq, 1 urinish, to'liq ekran). Backend 639 test.
+- Backend: kasr ball (Decimal; JSON raqam), til darajasi A1-C1 (`Test.language/language_level`, `User.english_level/russian_level`), aralashtirish STANDART yoqilgan (har urinishga o'z tartibi), `seed_olympiad_tests` (33 test: matematika, ingliz va rus tili - har fanga 1-11 sinfning har biriga bittadan; til fanlarida daraja sinfga qarab: 1-2 A1, 3 A1+, 4 A2, 5 A2+, 6 B1, 7 B1+, 8 B2, 9 B2+, 10-11 C1; 30 savol, 10x0,9 + 10x1,5 + 10x2,6 = 50 ball, 60 daq, 1 urinish, to'liq ekran). Backend 639 test.
 - Frontend: kasr ball ko'rinishi va kiritish (`utils/formatScore.js`), til darajasi test belgisi/filtri (o'quvchi darajani TANLAMAYDI — 2026-10-24 qaror: daraja ko'rinishni cheklamaydi, olimpiada testlari hammaga ko'rinadi), "Olimpiada" belgisi, och pushti PNG ikonlar. Frontend 1830 test (to'liq yurishda 1-2 ta tasodifiy timeout, alohida yurganda o'tadi).
-- Dev bazaga 29 ta olimpiada testi yuklangan (faol). Jonli tekshiruv: darajasiz o'quvchi ko'rmaydi, B1 faqat B1 ni ko'radi, to'liq to'g'ri javobda 50/50, ikki o'quvchida savol tartibi turlicha, 2-urinish taqiqlangan.
+- Dev bazaga 33 ta olimpiada testi (har fan 1-11 sinf; eski daraja bo'yicha ingliz/rus testlari va takror namunaviy ingliz/matematika testlari o'chirildi) yuklangan (faol). Jonli tekshiruv: darajasiz o'quvchi ko'rmaydi, B1 faqat B1 ni ko'radi, to'liq to'g'ri javobda 50/50, ikki o'quvchida savol tartibi turlicha, 2-urinish taqiqlangan.
 - Odam tekshiruvi uchun hujjat: `OLIMPIADA_SAVOLLARI_TEKSHIRUV.docx` (har test, savol, variantlar, to'g'ri javob belgilangan).
 
 ## Bosqich 14 (qisman, commit qilingan)

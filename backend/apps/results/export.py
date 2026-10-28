@@ -8,6 +8,7 @@ import io
 import logging
 import os
 from decimal import Decimal
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from django.utils import timezone
@@ -91,6 +92,8 @@ PDF_FONT_CANDIDATES = [
     r'C:\Windows\Fonts\segoeui.ttf',
     r'C:\Windows\Fonts\calibri.ttf',
     r'C:\Windows\Fonts\tahoma.ttf',
+    # Boshqa OS: loyiha ichidagi DejaVu (backend/assets/fonts) - tizimga o'rnatish shart emas
+    str(Path(__file__).resolve().parents[2] / 'assets' / 'fonts' / 'DejaVuSans.ttf'),
     # Linux
     '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
     '/usr/share/fonts/dejavu/DejaVuSans.ttf',

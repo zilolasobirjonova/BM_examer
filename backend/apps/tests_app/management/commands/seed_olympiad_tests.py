@@ -40,16 +40,19 @@ def build_plan(only=None):
         warnings += w
         if e:
             continue
-        for key in keys:
-            if name == 'math':
-                title, grades, language, level = f'Olimpiada: {subject} ({key}-sinf)', [key], '', ''
-            else:
-                title = f'Olimpiada: {subject} ({key})'
-                grades, language, level = [], ('en' if name == 'english' else 'ru'), key
-            plan.append({
-                'title': title, 'subject': subject, 'grade_levels': grades, 'language': language,
-                'language_level': level, 'items': data[key],
-            })
+        if name == 'math':
+            for grade in keys:
+                plan.append({
+                    'title': f'Olimpiada: {subject} ({grade}-sinf)', 'subject': subject, 'grade_levels': [grade],
+                    'language': '', 'language_level': '', 'items': data[grade], 'description': DESCRIPTION,
+                })
+        else:  # til fanlari: har sinfga bitta test, daraja sinfga qarab
+            for grade, level in ov.GRADE_LANGUAGE_LEVEL.items():
+                plan.append({
+                    'title': f'Olimpiada: {subject} ({grade}-sinf)', 'subject': subject, 'grade_levels': [grade],
+                    'language': 'en' if name == 'english' else 'ru', 'language_level': level, 'items': data[level],
+                    'description': f'Daraja: {level} ({grade}-sinf). {DESCRIPTION}',
+                })
     if errors:
         shown = errors[:30]
         more = f'\n... va yana {len(errors) - len(shown)} ta xato.' if len(errors) > len(shown) else ''
@@ -59,7 +62,9 @@ def build_plan(only=None):
 
 class Command(BaseCommand):
     help = (
-        "Olimpiada testlarini yaratadi: Matematika (1-11 sinf), Ingliz tili va Rus tili (A1..C1). Har test 30 savol: "
+        "Olimpiada testlarini yaratadi: Matematika, Ingliz tili va Rus tili - har biri 1-11 sinfga bittadan "
+        "(til fanlarida daraja sinfga qarab: 1-2 A1, 3 A1+, 4 A2, 5 A2+, 6 B1, 7 B1+, 8 B2, 9 B2+, 10-11 C1). "
+        "Har test 30 savol: "
         "10 x 0,9 + 10 x 1,5 + 10 x 2,6 = 50 ball. Avval BARCHA ma'lumot tekshiriladi, keyin bitta tranzaksiyada "
         "yaratiladi. Idempotent: (title, created_by) bo'yicha mavjud test o'tkazib yuboriladi. DRAFT holatda; "
         "--activate bilan yangi yaratilganlari faollashtiriladi."
@@ -111,7 +116,7 @@ class Command(BaseCommand):
     def _create(teacher, entry):
         subject, _ = Subject.objects.get_or_create(name__iexact=entry['subject'], defaults={'name': entry['subject']})
         test = Test.objects.create(
-            title=entry['title'], description=DESCRIPTION, subject=subject, created_by=teacher,
+            title=entry['title'], description=entry['description'], subject=subject, created_by=teacher,
             duration_minutes=DURATION_MINUTES, difficulty=Difficulty.HARD, max_attempts=1, require_fullscreen=True,
             status=Test.Status.DRAFT, access=Test.Access.CODE,
             language=entry['language'], language_level=entry['language_level'],

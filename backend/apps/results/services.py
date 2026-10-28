@@ -16,9 +16,9 @@ QOIDALAR
   saqlangan javoblari hisoblanadi, finished_at = min(hozir, deadline). Shundan keyin save-answer / submit /
   tab-switch rad etiladi
   (409, code=test_not_active); YAKUNLANGAN testning natijalari (ball, reyting) endi O'ZGARMAYDI.
-- Student uchun to'g'ri javoblar (show_results = correct_answers/detailed) faqat test completed bo'lganda YOKI student
-  urinishlar limiti tugaganda (max_attempts > 0 va tugallangan urinishlari >= max_attempts) ochiladi; aks holda
-  faqat score_only darajasi + answers_locked=True (answers_revealed()).
+- Natija ko'rsatish rejimi (FR-TEST-6): o'qituvchi tanlagan show_results (score_only | correct_answers | detailed)
+  urinish topshirilishi bilanoq, max_attempts qanday bo'lishidan qat'i nazar, DARHOL o'quvchiga qo'llanadi.
+  Yashirish/ochish sharti yo'q; `answers_locked` shartnoma mosligi uchun doim false.
 - Bitta urinish — bitta qurilma: mijoz har brauzer profili uchun doimiy tasodifiy `X-Device-Id` yuboradi.
   start (resume) boshqa qiymat bilan kelsa urinish yangi qurilmaga "ko'chiriladi" (takeover, device_switches += 1);
   eski qurilmaning save-answer / tab-switch / submit so'rovlari 409 attempt_taken_over oladi. device_id bo'sh
@@ -209,7 +209,7 @@ def notify_students_test_completed(test):
         latest[student_id] = att_id  # id o'sish tartibida -> oxirgisi eng so'nggi urinish
     if not latest:
         return
-    body = 'Natijalar yakuniy.' if test.show_results == Test.ShowResults.SCORE_ONLY else "To'g'ri javoblar endi ochiq."
+    body = 'Natijalar yakuniy.'
     safe_notify_many(
         [
             (sid, {'link': f'/student/results/{att_id}'})
@@ -452,21 +452,6 @@ def _abs_url(request, field):
     return request.build_absolute_uri(field.url) if request else field.url
 
 
-REVEAL_CONDITION = 'attempts_exhausted_or_test_completed'
-
-
-def answers_revealed(test, completed_attempts_count):
-    """Student uchun to'g'ri javoblar ochiladimi: test completed YOKI student limiti tugagan (max_attempts > 0).
-
-    max_attempts=0 (cheksiz) da limit hech qachon tugamaydi -> faqat test completed bo'lgach ochiladi.
-    Nima uchun: aks holda student birinchi urinishdan keyin javoblarni ko'rib, qayta urinishda "ko'chiradi"
-    yoki do'stlariga yetkazadi.
-    """
-    if test.status == Test.Status.COMPLETED:
-        return True
-    return bool(test.max_attempts) and completed_attempts_count >= test.max_attempts
-
-
 def certificate_available(attempt):
     # lokal import: certificate.py export/models'ni import qiladi (services bilan sikl bo'lmasin)
     from . import certificate
@@ -478,21 +463,13 @@ def build_attempt_result(attempt, level, request=None, staff=False):
     """
     level: score_only | correct_answers | detailed (teacher belgilagan daraja).
     staff=True (teacher/admin) -> doim 'detailed' + o'quvchi ma'lumoti + tab_switches.
-    Student: daraja correct_answers/detailed bo'lsa ham answers_revealed() False bo'lsa — score_only qaytadi,
-    `answers_locked: true` va `reveal_condition` bilan. `show_results` — HAQIQATAN qaytarilgan daraja,
-    `configured_show_results` — teacher belgilagani.
+    Student: teacher belgilagan daraja darhol qo'llanadi (bloklash yo'q). `show_results` — qaytarilgan daraja,
+    `configured_show_results` — teacher belgilagani (student uchun ikkalasi teng; `answers_locked` doim false).
     """
     configured = level
-    locked = False
     test = attempt.test
     if staff:
         level = 'detailed'
-    elif level != 'score_only':
-        done = TestAttempt.objects.filter(
-            test_id=attempt.test_id, student_id=attempt.student_id, is_completed=True
-        ).count()
-        if not answers_revealed(test, done):
-            level, locked = 'score_only', True
     questions = list(Question.objects.filter(test_id=attempt.test_id).prefetch_related('choices'))
     max_score = sum((q.points for q in questions), Decimal('0')).quantize(SCORE_QUANT)
     duration = (
@@ -514,12 +491,10 @@ def build_attempt_result(attempt, level, request=None, staff=False):
         'total_questions': attempt.total_questions,
         'show_results': level,
         'configured_show_results': configured,
-        'answers_locked': locked,
+        'answers_locked': False,  # eski shartnoma; endi bloklanish yo'q
         'certificate_available': certificate_available(attempt),  # tugallangan va ball ko'rinadigan
         'submit_reason': attempt.submit_reason,  # '' | manual | timeout | leave_limit | test_closed (o'quvchiga ham)
     }
-    if locked:
-        data['reveal_condition'] = REVEAL_CONDITION
     if staff:
         s = attempt.student
         data['student'] = {

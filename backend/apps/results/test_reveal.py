@@ -1,4 +1,4 @@
-"""To'g'ri javoblarni ochish qoidasi (answers_locked), reyting maxfiyligi va eksportdagi mahalliy vaqt."""
+"""Natija rejimi darhol qo'llanadi (FR-TEST-6; answers_locked doim false), reyting maxfiyligi, eksport vaqti."""
 import io
 from datetime import datetime
 from datetime import timezone as dt_timezone
@@ -46,78 +46,40 @@ class RevealBase(TestCase):
     def my_first(self):
         return self.c1.get('/api/results/my/').data['results'][0]
 
-    def assert_locked(self, data):
-        self.assertTrue(data['answers_locked'], data)
-        self.assertEqual(data['reveal_condition'], 'attempts_exhausted_or_test_completed')
-        self.assertEqual(data['show_results'], 'score_only')
-        self.assertNotIn('questions', data)
-        self.assertNotIn('correct_answers', data)
-        for key in ('score', 'percentage', 'total_questions', 'max_score'):
-            self.assertIn(key, data)
-
-    def assert_open(self, data):
+    def assert_open(self, data, level=None):
         self.assertFalse(data['answers_locked'], data)
         self.assertNotIn('reveal_condition', data)
-        self.assertEqual(data['show_results'], self.LEVEL)
+        self.assertEqual(data['show_results'], level or self.LEVEL)
+        self.assertEqual(data['configured_show_results'], level or self.LEVEL)
         self.assertIn('questions', data)
         self.assertIn('correct_answers', data)
 
 
 class RevealDetailedTests(RevealBase):
-    def test_limit_1_opens_right_after_submit(self):
+    def test_limit_1_open_right_after_submit(self):
         r = self.play()
         self.assert_open(r.data)
-        self.assertEqual(r.data['configured_show_results'], 'detailed')
         self.assert_open(self.detail(r).data)
         my = self.my_first()
         self.assertFalse(my['answers_locked'])
         self.assertIn('correct_answers', my)
 
-    def test_limit_2_locked_after_first_open_after_second(self):
+    def test_limit_2_detailed_visible_after_first_attempt(self):
         self.set_test(max_attempts=2)
         first = self.play()
-        self.assert_locked(first.data)
-        self.assertEqual(first.data['configured_show_results'], 'detailed')
-        self.assert_locked(self.detail(first).data)
-        my = self.my_first()
-        self.assertTrue(my['answers_locked'])
-        self.assertNotIn('correct_answers', my)
-        self.assertEqual(my['reveal_condition'], 'attempts_exhausted_or_test_completed')
-        second = self.play()
-        self.assert_open(second.data)
-        # limit tugagach birinchi urinish tafsiloti ham ochiladi
+        self.assert_open(first.data)
+        self.assertIn('choices', first.data['questions'][0])
         self.assert_open(self.detail(first).data)
-        self.assertFalse(any(x['answers_locked'] for x in self.c1.get('/api/results/my/').data['results']))
+        my = self.my_first()
+        self.assertFalse(my['answers_locked'])
+        self.assertNotIn('reveal_condition', my)
+        self.assertIn('correct_answers', my)
 
-    def test_unlimited_locked_while_active_open_after_complete(self):
+    def test_unlimited_detailed_visible_while_test_active(self):
         self.set_test(max_attempts=0)
         for _ in range(3):
-            r = self.play()
-            self.assert_locked(r.data)
-        self.assert_locked(self.detail(r).data)
-        client_for(self.t1).post(f'/api/tests/{self.test.id}/complete/')
-        self.assert_open(self.detail(r).data)
-        self.assertFalse(self.my_first()['answers_locked'])
-
-    def test_limit_n_opens_early_when_test_completed(self):
-        self.set_test(max_attempts=5)
-        r = self.play()
-        self.assert_locked(r.data)
-        client_for(self.t1).post(f'/api/tests/{self.test.id}/complete/')
-        self.assert_open(self.detail(r).data)
-
-    def test_other_students_progress_does_not_unlock(self):
-        self.set_test(max_attempts=2)
-        s2 = make_user('s2')
-        self.play(client_for(s2))
-        self.play(client_for(s2))
-        self.assert_locked(self.play().data)
-
-    def test_incomplete_attempts_do_not_count_toward_limit(self):
-        self.set_test(max_attempts=2)
-        first = self.play()
-        self.c1.post(f'/api/tests/{self.test.id}/start/')  # ikkinchi urinish boshlandi, tugallanmadi
-        self.assert_locked(self.detail(first).data)
+            self.assert_open(self.play().data)
+        self.assertEqual(self.test.__class__.objects.get(pk=self.test.pk).status, 'active')
 
     def test_teacher_and_admin_always_full(self):
         self.set_test(max_attempts=0)
@@ -131,33 +93,49 @@ class RevealDetailedTests(RevealBase):
             self.assertIn('choices', data['questions'][0])
             self.assertIn('student', data)
 
+    def test_other_student_cannot_see_attempt(self):
+        r = self.play()
+        s2 = make_user('s2')
+        self.assertEqual(self.detail(r, client_for(s2)).status_code, 404)
+
 
 class RevealCorrectAnswersTests(RevealBase):
     LEVEL = 'correct_answers'
 
-    def test_correct_answers_level_follows_same_rule(self):
+    def test_unlimited_correct_answers_visible_immediately(self):
+        self.set_test(max_attempts=0)
+        r = self.play()
+        self.assert_open(r.data)
+        self.assertIn('correct_choices', r.data['questions'][0])
+        self.assertNotIn('choices', r.data['questions'][0])
+        self.assert_open(self.detail(r).data)
+
+    def test_limit_2_visible_after_first_attempt(self):
         self.set_test(max_attempts=2)
         first = self.play()
-        self.assert_locked(first.data)
-        second = self.play()
-        self.assertFalse(second.data['answers_locked'])
-        self.assertEqual(second.data['show_results'], 'correct_answers')
-        self.assertIn('correct_choices', second.data['questions'][0])
-        self.assertNotIn('choices', second.data['questions'][0])
+        self.assert_open(first.data)
+        self.assertIn('correct_choices', first.data['questions'][0])
 
 
 class RevealScoreOnlyTests(RevealBase):
     LEVEL = 'score_only'
 
-    def test_score_only_is_never_marked_locked(self):
-        self.set_test(max_attempts=0)
-        r = self.play()
-        self.assertFalse(r.data['answers_locked'])
-        self.assertEqual(r.data['show_results'], 'score_only')
-        self.assertNotIn('questions', r.data)
-        self.assertNotIn('correct_answers', r.data)
-        self.assertFalse(self.my_first()['answers_locked'])
-        self.assertNotIn('correct_answers', self.my_first())
+    def test_score_only_hides_answers(self):
+        for attempts in (0, 3):
+            self.set_test(max_attempts=attempts)
+            r = self.play()
+            self.assertFalse(r.data['answers_locked'])
+            self.assertEqual(r.data['show_results'], 'score_only')
+            self.assertNotIn('questions', r.data)
+            self.assertNotIn('correct_answers', r.data)
+            for key in ('score', 'percentage', 'total_questions', 'max_score'):
+                self.assertIn(key, r.data)
+            detail = self.detail(r).data
+            self.assertNotIn('questions', detail)
+            self.assertNotIn('correct_answers', detail)
+        my = self.my_first()
+        self.assertFalse(my['answers_locked'])
+        self.assertNotIn('correct_answers', my)
 
 
 class LeaderboardMaskingTests(TestCase):

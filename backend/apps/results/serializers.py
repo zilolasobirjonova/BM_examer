@@ -33,16 +33,11 @@ class StudentAttemptListSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         data = super().to_representation(instance)
         level = instance.test.show_results
-        # `done_count` — queryset annotatsiyasi (MyResultsView): student shu testda tugatgan urinishlar soni
-        done = getattr(instance, 'done_count', None) or 0
-        locked = level != 'score_only' and not services.answers_revealed(instance.test, done)
-        # score_only yoki hali yopiq: to'g'ri javoblar soni ham yashiriladi
-        if level == 'score_only' or locked:
+        # teacher tanlagan rejim darhol qo'llanadi: score_only da to'g'ri javoblar soni yashirin
+        if level == 'score_only':
             data.pop('correct_answers', None)
-        data['answers_locked'] = locked
+        data['answers_locked'] = False  # eski shartnoma; endi bloklanish yo'q
         data['certificate_available'] = services.certificate_available(instance)
-        if locked:
-            data['reveal_condition'] = services.REVEAL_CONDITION
         return data
 
 

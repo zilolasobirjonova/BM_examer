@@ -11,7 +11,6 @@ from django.db.models import (
     Min,
     OuterRef,
     Q,
-    Subquery,
     Sum,
 )
 from django.http import HttpResponse
@@ -116,11 +115,6 @@ class MyResultsView(generics.ListAPIView):
             .select_related('test', 'test__subject')
             .annotate(
                 max_score=Sum('test__questions__points'),
-                # student shu testda nechta urinish tugatgan (to'g'ri javoblar ochilishi uchun)
-                done_count=Subquery(
-                    TestAttempt.objects.filter(test=OuterRef('test'), student=OuterRef('student'), is_completed=True)
-                    .order_by().values('test').annotate(n=Count('pk')).values('n')
-                ),
             )
         )
 
