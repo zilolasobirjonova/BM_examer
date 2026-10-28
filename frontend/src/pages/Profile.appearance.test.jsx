@@ -46,12 +46,12 @@ describe("Profil: 'Ko'rinish' kartasi — rang sxemasi tanlagichi", () => {
     const user = userEvent.setup();
     const card = await openCard();
     const modeGroup = within(card).getByRole('radiogroup', { name: 'Rejim' });
-    expect(within(modeGroup).getByRole('radio', { name: 'Avto' })).toBeChecked();
+    expect(within(modeGroup).getByRole('radio', { name: "Qorong'i" })).toBeChecked();
     await user.click(within(card).getByRole('radio', { name: 'Pushti gul' }));
     expect(document.documentElement).toHaveAttribute('data-scheme', 'rose');
     expect(localStorage.getItem('bm_scheme')).toBe('rose');
     expect(localStorage.getItem('bm_theme')).toBeNull();
-    expect(within(modeGroup).getByRole('radio', { name: 'Avto' })).toBeChecked();
+    expect(within(modeGroup).getByRole('radio', { name: "Qorong'i" })).toBeChecked();
   });
 
   it("klaviatura: Tab bilan guruhga kirib, strelka bilan sxema almashadi", async () => {

@@ -588,7 +588,14 @@ BM_Exam_project/
 - [x] Kontrast (WCAG AA) hamma sxemada, ikkala temada; axe 0
 
 ### 📌 Bosqich 16: Xalqaro tayyorlik — ko'p tillilik va huquqiy sahifalar
-- [ ] i18n infratuzilmasi (yengil, tashqi kutubxonasiz): tillar uz (lotin, standart), ru, en; til tanlagich; tanlov saqlanadi; `<html lang>`; sana/son formatlari tilga mos
+- [x] i18n infratuzilmasi (yengil, tashqi kutubxonasiz): tillar uz (lotin, standart), ru, en; til tanlagich; tanlov saqlanadi; `<html lang>`; sana/son formatlari tilga mos
 - [x] Matnlarni til fayllariga ko'chirish: umumiy/kirish/o'quvchi (16a), o'qituvchi/admin (16b); backend xato kodlari uchun tarjima (CODE_HINTS)
 - [ ] Maxfiylik siyosati va Foydalanish shartlari sahifalari (NAMUNAVIY matn; yurist ko'rib chiqishi shart), cookie/saqlash haqida qisqa izoh
 - [ ] Vaqt zonasi: sanalar foydalanuvchi mahalliy vaqtida ko'rsatiladi (tekshiruv)
+
+### 📌 Bosqich 17: Texnik topshiriq (9G05CH.docx) bilan moslash
+Topshiriq bandlari tekshirildi: rollar, autentifikatsiya, fanlar, testlar (holat oqimi, kod, max_attempts, natija rejimlari, aralashtirish), savollar (3 tur, rasm, KaTeX, Excel import, Excel/Word eksport), savol banki, test yechish (timer, auto-save, tab_switches, fullscreen ixtiyoriy), natijalar (PDF/Excel eksport, reyting), admin paneli, responsive - HAMMASI MAVJUD (Bosqich 1-14).
+- [x] Sinf jamlama jadvali va 1-o'rin sertifikati (qo'shimcha, topshiriqdan tashqari)
+- [x] NFR-2: default tema QORONG'I (Avto/Yorug' tanlanishi saqlanadi)
+- [x] NFR-3: interfeys tili default har doim O'ZBEK (ru/en faqat qo'lda tanlansa)
+- Eslatma: topshiriqda React Router v6; loyihada v7 (v6 bilan mos API, shu talab bajarilgan)

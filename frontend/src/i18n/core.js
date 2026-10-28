@@ -91,19 +91,10 @@ export function matchLanguageTag(tag) {
   return isSupported(base) ? base : null;
 }
 
-/** Tartib: saqlangan tanlov (localStorage 'bm_lang') -> brauzer tillari (navigator.languages) -> 'uz'. */
+/** Tartib: saqlangan tanlov (localStorage 'bm_lang') -> 'uz' (NFR-3). Brauzer tili ATAYIN hisobga olinmaydi; ru/en faqat qo'lda tanlanganda. */
 export function detectLanguage() {
   const stored = readStored();
   if (isSupported(stored)) return stored;
-  try {
-    const list = typeof navigator !== 'undefined' ? [...(navigator.languages || []), navigator.language] : [];
-    for (const tag of list) {
-      const m = matchLanguageTag(tag);
-      if (m) return m;
-    }
-  } catch {
-    /* navigator bo'lmasa — standart til */
-  }
   return DEFAULT_LANG;
 }
 

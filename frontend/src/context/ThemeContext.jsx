@@ -16,7 +16,7 @@ import {
 } from '../utils/theme';
 
 /**
- * Tema: uch holat (`mode`: auto | light | dark), default 'auto' (tizim prefers-color-scheme, o'zgarishi jonli kuzatiladi).
+ * Tema: uch holat (`mode`: auto | light | dark), default 'dark' (saqlangan tanlov yo'q bo'lsa); 'auto' — foydalanuvchi tanlasa tizim prefers-color-scheme (o'zgarishi jonli kuzatiladi).
  * `theme` — haqiqiy ko'rinish ('light' | 'dark'), `isDark` — toast va boshqa JS-hisoblangan ranglar uchun.
  * `scheme` (Bosqich 15): rang sxemasi 'blue' | 'emerald' | 'rose' (default 'blue'), rejimdan MUSTAQIL; <html data-scheme> ga yoziladi.
  * Rang tokenlari CSS'da `data-scheme` x `data-theme` bo'yicha (styles/index.css), grafiklar CSS o'zgaruvchilar orqali — JS'da qayta hisoblash shart emas.

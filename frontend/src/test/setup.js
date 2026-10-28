@@ -5,15 +5,9 @@ import axios from 'axios';
 import client from '../api/client';
 import { loadLanguage, resetI18nForTests } from '../i18n/core';
 
-// Bosqich 16a: mavjud testlar o'zbekcha matnlarni tekshiradi. jsdom'ning standart tili 'en-US' => til detektori 'en' tanlab
-// butun to'plamni yiqitardi. Shuning uchun brauzer tili 'uz-UZ' deb belgilanadi va uz lug'ati OLDINDAN yuklanadi (sinxron t()).
+// Bosqich 16a: mavjud testlar o'zbekcha matnlarni tekshiradi. Standart til har doim 'uz' (NFR-3; brauzer tili hisobga olinmaydi),
+// shuning uchun uz lug'ati OLDINDAN yuklanadi (sinxron t()).
 // Boshqa tilni sinovdan o'tkazuvchi testlar: `await setLanguage('ru')` (afterEach 'uz' ga qaytaradi).
-for (const [prop, value] of [
-  ['language', 'uz-UZ'],
-  ['languages', ['uz-UZ', 'uz']],
-]) {
-  Object.defineProperty(window.navigator, prop, { value, configurable: true });
-}
 await loadLanguage('uz');
 
 // findBy*/waitFor standart 1 s: 2 yadroli, yuklangan mashinada (boshqa jarayonlar parallel yuradi) yetmaydi va

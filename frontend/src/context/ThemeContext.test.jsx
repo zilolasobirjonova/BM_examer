@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ThemeToggle from '../components/layout/ThemeToggle';
 import ThemeRadioGroup from '../components/layout/ThemeRadioGroup';
@@ -66,14 +66,14 @@ afterEach(() => {
 });
 
 describe('ThemeProvider: uch holat', () => {
-  it("default = auto: tizim qorong'i -> dark, yorug' -> light; hech narsa saqlanmaydi", () => {
+  it("default = dark (NFR-2): tizim yorug' bo'lsa ham dark; hech narsa saqlanmaydi", () => {
     mockSystem(true);
     const { unmount } = render(
       <ThemeProvider>
         <Probe />
       </ThemeProvider>,
     );
-    expect(probe()).toBe('auto/dark/true');
+    expect(probe()).toBe('dark/dark/true');
     expect(html).toHaveAttribute('data-theme', 'dark');
     expect(localStorage.getItem('bm_theme')).toBeNull();
     unmount();
@@ -83,11 +83,34 @@ describe('ThemeProvider: uch holat', () => {
         <Probe />
       </ThemeProvider>,
     );
+    expect(probe()).toBe('dark/dark/true');
+    expect(html).toHaveAttribute('data-theme', 'dark');
+    expect(localStorage.getItem('bm_theme')).toBeNull();
+  });
+
+  it("saqlangan 'auto' o'zgarmaydi: tizim qorong'i -> dark, yorug' -> light", () => {
+    localStorage.setItem('bm_theme', 'auto');
+    mockSystem(true);
+    const { unmount } = render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    );
+    expect(probe()).toBe('auto/dark/true');
+    unmount();
+    mockSystem(false);
+    render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    );
     expect(probe()).toBe('auto/light/false');
     expect(html).toHaveAttribute('data-theme', 'light');
+    expect(localStorage.getItem('bm_theme')).toBe('auto');
   });
 
   it("auto: tizim o'zgarishi jonli kuzatiladi; aniq tanlovda e'tiborsiz; unmount da tinglovchi olib tashlanadi", async () => {
+    localStorage.setItem('bm_theme', 'auto');
     const sys = mockSystem(true);
     const user = userEvent.setup();
     function Setter() {
@@ -133,7 +156,7 @@ describe('ThemeProvider: uch holat', () => {
     expect(probe()).toBe('dark/dark/true');
   });
 
-  it("noto'g'ri qiymat -> auto", () => {
+  it("noto'g'ri qiymat -> dark (default), tizim yorug' bo'lsa ham", () => {
     mockSystem(false);
     localStorage.setItem('bm_theme', 'rainbow');
     render(
@@ -141,10 +164,10 @@ describe('ThemeProvider: uch holat', () => {
         <Probe />
       </ThemeProvider>,
     );
-    expect(probe()).toBe('auto/light/false');
+    expect(probe()).toBe('dark/dark/true');
   });
 
-  it("meta: auto da color-scheme 'dark light' va theme-color har biri o'z rangida; aniq tanlovda moslashadi", async () => {
+  it("meta: default dark da color-scheme 'dark' va theme-color ikkalasi dark; Avto da 'dark light' va har biri o'z rangida; Yorug'da moslashadi", async () => {
     mockSystem(true);
     const user = userEvent.setup();
     render(
@@ -154,9 +177,9 @@ describe('ThemeProvider: uch holat', () => {
     );
     const scheme = () => document.querySelector('meta[name="color-scheme"]').content;
     const colors = () => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content);
-    expect(scheme()).toBe('dark light');
-    expect(colors()).toEqual([THEME_COLORS.blue.dark, THEME_COLORS.blue.light]);
-    await user.click(screen.getByRole('button', { name: "Mavzu: Avto, Ko'k-oltin" }));
+    expect(scheme()).toBe('dark');
+    expect(colors()).toEqual([THEME_COLORS.blue.dark, THEME_COLORS.blue.dark]);
+    await user.click(screen.getByRole('button', { name: "Mavzu: Qorong'i, Ko'k-oltin" }));
     await user.click(screen.getByRole('radio', { name: /yorug'/i }));
     expect(scheme()).toBe('light');
     expect(colors()).toEqual([THEME_COLORS.blue.light, THEME_COLORS.blue.light]);
@@ -180,13 +203,21 @@ describe('ThemeProvider: uch holat', () => {
         <ThemeRadioGroup />
       </ThemeProvider>,
     );
-    expect(probe()).toBe('auto/light/false');
-    await user.click(screen.getByRole('radio', { name: /qorong'i/i }));
-    expect(html).toHaveAttribute('data-theme', 'dark');
+    expect(probe()).toBe('dark/dark/true');
+    await user.click(screen.getByRole('radio', { name: /yorug'/i }));
+    expect(html).toHaveAttribute('data-theme', 'light');
   });
 
-  it("matchMedia yo'q bo'lsa auto = dark (avvalgi default)", () => {
+  it("matchMedia yo'q bo'lsa: default dark; saqlangan auto ham dark", () => {
     window.matchMedia = undefined;
+    render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    );
+    expect(probe()).toBe('dark/dark/true');
+    cleanup();
+    localStorage.setItem('bm_theme', 'auto');
     render(
       <ThemeProvider>
         <Probe />
@@ -219,7 +250,7 @@ describe('ThemeToggle / ThemeRadioGroup: a11y', () => {
         <ThemeToggle />
       </ThemeProvider>,
     );
-    const btn = screen.getByRole('button', { name: "Mavzu: Avto, Ko'k-oltin" });
+    const btn = screen.getByRole('button', { name: "Mavzu: Qorong'i, Ko'k-oltin" });
     expect(btn).toHaveAttribute('aria-expanded', 'false');
     await user.click(btn);
     expect(btn).toHaveAttribute('aria-expanded', 'true');
@@ -227,16 +258,20 @@ describe('ThemeToggle / ThemeRadioGroup: a11y', () => {
     const radios = within(group).getAllByRole('radio');
     expect(radios.map((r) => r.value)).toEqual(['auto', 'light', 'dark']);
     expect(screen.getByRole('radiogroup', { name: 'Rang sxemasi' })).toBeInTheDocument();
-    expect(radios[0]).toBeChecked();
+    expect(radios[2]).toBeChecked(); // default = Qorong'i; Avto va Yorug' tanlash uchun mavjud
     expect(within(group).getByText("Qorong'i")).toBeInTheDocument(); // matnli yorliq: rangga tayanmaydi
-    await user.click(radios[2]);
-    expect(localStorage.getItem('bm_theme')).toBe('dark');
-    expect(screen.getByRole('button', { name: "Mavzu: Qorong'i, Ko'k-oltin" })).toBeInTheDocument();
+    await user.click(radios[1]);
+    expect(localStorage.getItem('bm_theme')).toBe('light');
+    expect(screen.getByRole('button', { name: "Mavzu: Yorug', Ko'k-oltin" })).toBeInTheDocument();
+    await user.click(radios[0]);
+    expect(localStorage.getItem('bm_theme')).toBe('auto');
+    expect(screen.getByRole('button', { name: "Mavzu: Avto, Ko'k-oltin" })).toBeInTheDocument();
     const violations = await axeViolations(container);
     expect(violations, formatViolations(violations)).toEqual([]);
   });
 
   it('klaviatura: strelka bilan guruhda almashadi; Esc yopadi va fokus tugmaga qaytadi', async () => {
+    localStorage.setItem('bm_theme', 'auto');
     mockSystem(false);
     const user = userEvent.setup();
     render(
@@ -302,7 +337,7 @@ describe('ThemeProvider: rang sxemasi (Bosqich 15)', () => {
     expect(scheme()).toBe('emerald');
     expect(localStorage.getItem('bm_scheme')).toBe('emerald');
     expect(html).toHaveAttribute('data-scheme', 'emerald');
-    expect([...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content)).toEqual([THEME_COLORS.emerald.dark, THEME_COLORS.emerald.light]);
+    expect([...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content)).toEqual([THEME_COLORS.emerald.dark, THEME_COLORS.emerald.dark]);
     await user.click(screen.getByText('nomalum'));
     expect(scheme()).toBe('blue');
     expect(localStorage.getItem('bm_scheme')).toBe('blue');
@@ -327,9 +362,9 @@ describe('ThemeProvider: rang sxemasi (Bosqich 15)', () => {
         <Both />
       </ThemeProvider>,
     );
-    expect(probe()).toBe('auto/dark/true');
+    expect(probe()).toBe('dark/dark/true');
     await user.click(screen.getByText('pushti'));
-    expect(probe()).toBe('auto/dark/true');
+    expect(probe()).toBe('dark/dark/true');
     expect(localStorage.getItem('bm_theme')).toBeNull();
     await user.click(screen.getByText('yorug'));
     expect(scheme()).toBe('rose');
@@ -367,7 +402,7 @@ describe('ThemeProvider: rang sxemasi (Bosqich 15)', () => {
     });
     expect(scheme()).toBe('emerald');
     expect(html).toHaveAttribute('data-scheme', 'emerald');
-    expect(probe()).toBe('auto/dark/true'); // rejim tegilmagan
+    expect(probe()).toBe('dark/dark/true'); // rejim tegilmagan
     act(() => {
       localStorage.clear();
       window.dispatchEvent(new StorageEvent('storage', { key: null }));
@@ -412,12 +447,13 @@ describe('SchemeRadioGroup / ThemeToggle: sxema tanlagich a11y', () => {
     expect(html).toHaveAttribute('data-scheme', 'emerald');
     await user.keyboard('{ArrowDown}');
     expect(screen.getByRole('radio', { name: /pushti gul/i })).toBeChecked();
-    expect(probe()).toBe('auto/dark/true');
+    expect(probe()).toBe('dark/dark/true');
   });
 
   it("Navbar tugmasi sxemani ham aytadi; panelda ikki bo'lim (Rejim + Rang sxemasi) va tanlov tugma nomini yangilaydi", async () => {
     mockSystem(false);
     localStorage.setItem('bm_scheme', 'emerald');
+    localStorage.setItem('bm_theme', 'auto');
     const user = userEvent.setup();
     const { container } = render(
       <ThemeProvider>

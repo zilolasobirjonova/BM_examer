@@ -2,9 +2,9 @@
 //
 // Ikki MUSTAQIL o'q:
 //  1) Rejim:
-//     mode  (foydalanuvchi tanlovi, localStorage `bm_theme`): 'auto' | 'light' | 'dark'. Default — 'auto'.
+//     mode  (foydalanuvchi tanlovi, localStorage `bm_theme`): 'auto' | 'light' | 'dark'. Default — 'dark' (NFR-2: dark default; 'auto' foydalanuvchi qo'lda tanlaydi).
 //     theme (haqiqiy ko'rinish, <html data-theme>):           'light' | 'dark'. 'auto' da tizim (prefers-color-scheme) belgilaydi.
-//     Migratsiya: eski versiyada `bm_theme` faqat 'light' | 'dark' edi — ular O'ZGARMAY saqlanadi. Bo'sh/noma'lum -> 'auto'.
+//     Migratsiya: eski versiyada `bm_theme` faqat 'light' | 'dark' edi — ular O'ZGARMAY saqlanadi. Bo'sh/noma'lum -> 'dark'; saqlangan 'auto' o'zgarmaydi.
 //  2) Rang sxemasi (Bosqich 15; localStorage `bm_scheme`, <html data-scheme>): 'blue' | 'emerald' | 'rose'.
 //     Default va noma'lum/bo'sh qiymat -> 'blue' (xalqaro neytral standart). Mavjud foydalanuvchining eski pushti ko'rinishi
 //     ATAYIN saqlanmaydi: sxema kaliti yo'q = 'blue'; pushtini Profil/Navbar'dan tanlash mumkin.
@@ -13,6 +13,7 @@ import { lazyLabels } from '../i18n/core';
 export const THEME_KEY = 'bm_theme';
 export const SCHEME_KEY = 'bm_scheme';
 export const THEME_MODES = Object.freeze(['auto', 'light', 'dark']);
+export const DEFAULT_MODE = 'dark';
 export const SCHEMES = Object.freeze(['blue', 'emerald', 'rose']);
 export const DEFAULT_SCHEME = 'blue';
 export const DARK_QUERY = '(prefers-color-scheme: dark)';
@@ -28,7 +29,7 @@ export const MODE_LABELS = lazyLabels('layout.theme.mode', ['auto', 'light', 'da
 export const SCHEME_LABELS = lazyLabels('layout.theme.scheme', ['blue', 'emerald', 'rose']);
 
 export function normalizeMode(value) {
-  return value === 'light' || value === 'dark' || value === 'auto' ? value : 'auto';
+  return value === 'light' || value === 'dark' || value === 'auto' ? value : DEFAULT_MODE;
 }
 
 export function normalizeScheme(value) {
@@ -39,7 +40,7 @@ export function readStoredMode() {
   try {
     return normalizeMode(localStorage.getItem(THEME_KEY));
   } catch {
-    return 'auto';
+    return DEFAULT_MODE;
   }
 }
 
@@ -85,7 +86,7 @@ export function resolveTheme(mode, systemDark = systemPrefersDark()) {
 
 /**
  * <html data-theme> + <html data-scheme> va brauzer meta'larini yangilaydi.
- *  - color-scheme meta: 'auto' da "dark light" (index.html dagidek); aniq tanlovda faqat o'sha.
+ *  - color-scheme meta: 'auto' da "dark light"; aniq tanlovda (default 'dark' ham) faqat o'sha.
  *  - theme-color meta'lar (media bilan): 'auto' da har biri o'z rangida; aniq tanlovda ikkalasi tanlangan rangda
  *    (aks holda tizim boshqa temada bo'lsa manzil paneli noto'g'ri rangda qolardi). Rang sxemaga ham bog'liq (THEME_COLORS).
  */

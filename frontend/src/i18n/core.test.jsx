@@ -89,40 +89,34 @@ describe("t(): yo'q kalit", () => {
 });
 
 describe('til aniqlash', () => {
-  it('saqlangan tanlov brauzer tilidan ustun', () => {
+  it('saqlangan tanlov (qo‘lda tanlangan til) ishlaydi', () => {
     setNavigator(['en-US', 'en']);
     localStorage.setItem(STORAGE_KEY, 'ru');
     expect(detectLanguage()).toBe('ru');
+    localStorage.setItem(STORAGE_KEY, 'en');
+    expect(detectLanguage()).toBe('en');
   });
 
-  it('saqlangan yo‘q: navigator.languages (uz*, ru*, en*)', () => {
-    setNavigator(['ru-RU', 'ru']);
-    expect(detectLanguage()).toBe('ru');
-    setNavigator(['en-GB', 'en']);
-    expect(detectLanguage()).toBe('en');
-    setNavigator(['uz-Cyrl-UZ']);
+  it("saqlangan yo'q: brauzer tili (ru/en/uz/boshqa) ATAYIN hisobga olinmaydi — har doim 'uz' (NFR-3)", () => {
+    expect(DEFAULT_LANG).toBe('uz');
+    for (const langs of [['ru-RU', 'ru'], ['en-GB', 'en'], ['en-US'], ['uz-Cyrl-UZ'], ['de-DE', 'ru'], ['de-DE', 'fr'], []]) {
+      setNavigator(langs);
+      expect(detectLanguage()).toBe('uz');
+    }
+  });
+
+  it("noma'lum saqlangan qiymat e'tiborsiz -> 'uz' (brauzer tili ahamiyatsiz)", () => {
+    localStorage.setItem(STORAGE_KEY, 'xx');
+    setNavigator(['en-US']);
     expect(detectLanguage()).toBe('uz');
   });
 
-  it("qo'llab-quvvatlanmaydigan til ro'yxatda birinchi bo'lsa keyingisi olinadi; hech biri mos bo'lmasa 'uz'", () => {
-    setNavigator(['de-DE', 'ru']);
-    expect(detectLanguage()).toBe('ru');
-    setNavigator(['de-DE', 'fr']);
-    expect(detectLanguage()).toBe(DEFAULT_LANG);
-  });
-
-  it("noma'lum saqlangan qiymat e'tiborsiz (brauzer tiliga tushadi)", () => {
-    localStorage.setItem(STORAGE_KEY, 'xx');
-    setNavigator(['en-US']);
-    expect(detectLanguage()).toBe('en');
-  });
-
-  it('localStorage xato bersa yiqilmaydi', () => {
+  it("localStorage xato bersa yiqilmaydi -> 'uz'", () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked');
     });
     setNavigator(['ru']);
-    expect(detectLanguage()).toBe('ru');
+    expect(detectLanguage()).toBe('uz');
   });
 
   it("setLanguage: xato storage tanlovni to'xtatmaydi; noma'lum til e'tiborsiz", async () => {
@@ -142,8 +136,12 @@ describe('til aniqlash', () => {
     expect(matchLanguageTag(undefined)).toBeNull();
   });
 
-  it('initI18n: aniqlangan tilni yuklaydi, <html lang> ni o‘rnatadi', async () => {
+  it('initI18n: saqlangan tilni yuklaydi, <html lang> ni o‘rnatadi; saqlanmagan bo‘lsa brauzer tili ruscha bo‘lsa ham uz', async () => {
     setNavigator(['ru-RU']);
+    await initI18n();
+    expect(getLanguage()).toBe('uz');
+    expect(document.documentElement.lang).toBe('uz');
+    localStorage.setItem(STORAGE_KEY, 'ru');
     await initI18n();
     expect(getLanguage()).toBe('ru');
     expect(document.documentElement.lang).toBe('ru');

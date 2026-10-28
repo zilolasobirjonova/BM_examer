@@ -1,21 +1,21 @@
 // Birinchi paint'dan oldin saqlangan mavzu va rang sxemasini qo'llash (yonib ketishning oldini oladi). Sinxron, tashqi fayl (CSP: inline yo'q).
 // Qoidalar src/utils/theme.js bilan BIR XIL (o'zgartirsangiz ikkalasini yangilang; test: src/utils/theme.test.js):
-//   bm_theme  = 'light' | 'dark' -> aniq tanlov (eski versiyadan saqlangan qiymatlar shu); boshqa/bo'sh -> 'auto' (tizim sozlamasi).
+//   bm_theme  = 'light' | 'dark' -> aniq tanlov; 'auto' -> tizim sozlamasi (faqat foydalanuvchi tanlagan bo'lsa); boshqa/bo'sh -> 'dark' (default).
 //   bm_scheme = 'blue' | 'emerald' | 'rose'; boshqa/bo'sh -> 'blue' (standart). <html data-scheme> va theme-color meta shunga mos.
 (function () {
-  var mode = 'auto';
+  var mode = 'dark';
   var scheme = 'blue';
   try {
     var saved = localStorage.getItem('bm_theme');
-    if (saved === 'light' || saved === 'dark') mode = saved;
+    if (saved === 'light' || saved === 'dark' || saved === 'auto') mode = saved;
     var savedScheme = localStorage.getItem('bm_scheme');
     if (savedScheme === 'emerald' || savedScheme === 'rose') scheme = savedScheme;
   } catch {
-    /* storage yo'q: auto + blue */
+    /* storage yo'q: dark + blue */
   }
   var theme = mode;
   if (mode === 'auto') {
-    // matchMedia yo'q/xato bo'lsa — qorong'i (avvalgi default)
+    // matchMedia yo'q/xato bo'lsa — qorong'i
     theme = 'dark';
     try {
       theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
