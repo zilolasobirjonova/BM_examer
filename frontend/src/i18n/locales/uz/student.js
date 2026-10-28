@@ -54,6 +54,12 @@ export default {
       byLevel: "Til darajasi bo'yicha",
       byOlympiad: "Olimpiada bo'yicha",
       byType: "Test turi bo'yicha",
+      panelLabel: "Filtrlar",
+      more: "Qo'shimcha filtrlar",
+      clear: "Filtrlarni tozalash",
+      resultCount: "{count} ta test",
+      activeCount: "{count} ta faol filtr",
+      levelNeedsLanguage: "Avval tilni tanlang",
     },
   },
   card: {

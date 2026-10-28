@@ -115,6 +115,11 @@ describe('StudentTests: til darajasi filtri va banner yo‘qligi', () => {
     const user = userEvent.setup();
     renderList();
     await screen.findByRole('link', { name: 'Test 2' });
+    // Qo'shimcha filtrlar yig'ilgan; til darajasi til tanlanmaguncha o'chiq (bog'liq filtr).
+    await user.click(screen.getByRole('button', { name: /Qo'shimcha filtrlar/ }));
+    expect(screen.getByLabelText("Til darajasi bo'yicha")).toBeDisabled();
+    await user.selectOptions(screen.getByLabelText("Til bo'yicha"), 'en');
+    expect(screen.getByLabelText("Til darajasi bo'yicha")).toBeEnabled();
     expect(within(screen.getByLabelText("Til darajasi bo'yicha")).getAllByRole('option')).toHaveLength(10);
     await user.selectOptions(screen.getByLabelText("Til darajasi bo'yicha"), 'B1+');
     await waitFor(() => expect(screen.getByTestId('loc')).toHaveTextContent('language_level=B1%2B'));

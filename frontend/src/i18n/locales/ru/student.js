@@ -53,6 +53,12 @@ export default {
       byLevel: 'По уровню языка',
       byOlympiad: 'По олимпиаде',
       byType: 'По типу теста',
+      panelLabel: "Фильтры",
+      more: "Дополнительные фильтры",
+      clear: "Сбросить фильтры",
+      resultCount: "Тестов: {count}",
+      activeCount: "Активных фильтров: {count}",
+      levelNeedsLanguage: "Сначала выберите язык",
     },
   },
   card: {

@@ -53,6 +53,12 @@ export default {
       byLevel: 'By language level',
       byOlympiad: 'By olympiad',
       byType: 'By test type',
+      panelLabel: "Filters",
+      more: "More filters",
+      clear: "Clear filters",
+      resultCount: "{count} tests",
+      activeCount: "{count} active filters",
+      levelNeedsLanguage: "Choose a language first",
     },
   },
   card: {
