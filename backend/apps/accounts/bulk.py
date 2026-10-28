@@ -289,6 +289,7 @@ def _create(items, hashes, school_class, default_grade=None):
         by_name = {u.username.lower(): u.pk for u in User.objects.filter(username__in=[i['username'] for i in items])}
         for u in users:
             u.pk = by_name[u.username.lower()]
+    services.sync_students_grade_classes([u for u in users if u.grade_level is not None])  # avto "{N}-sinf" guruhi
     added = 0
     if school_class is not None:
         added = services.add_students(school_class, student_ids=[u.pk for u in users])['added']

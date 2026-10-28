@@ -4,7 +4,7 @@ Hamma bildirishnomalar `safe_notify_many` orqali (asosiy amalni yiqitmaydi) va B
 o'quvchilar soniga bog'liq emas.
 """
 from django.contrib.auth import get_user_model
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.db.models.functions import Lower
 
@@ -181,3 +181,69 @@ def is_sole_class_of_open_test(school_class):
 
 def classes_of(user):
     return SchoolClass.objects.filter(memberships__student=user)
+
+
+# --------------------------------------------------------------------- avto sinf guruhlari (grade_level -> "{N}-sinf")
+
+def auto_class_name(grade):
+    return f'{grade}-sinf'
+
+
+def _auto_owner():
+    """Avto-guruh egasi: eng birinchi (eng kichik id) FAOL o'qituvchi; yo'q bo'lsa birinchi faol admin;
+    ikkalasi ham yo'q bo'lsa None (guruh yaratilmaydi). Faqat guruh YARATILISHIDA ishlatiladi."""
+    for role in (User.Role.TEACHER, User.Role.ADMIN):
+        owner = User.objects.filter(role=role, is_active=True).order_by('pk').first()
+        if owner is not None:
+            return owner
+    return None
+
+
+def get_auto_class(grade):
+    """`grade` darajasining avto-guruhini qaytaradi (kerak bo'lsa yaratadi; race-safe). Egasi topilmasa None."""
+    existing = SchoolClass.objects.filter(auto_grade=grade).first()
+    if existing is not None:
+        return existing
+    owner = _auto_owner()
+    if owner is None:
+        return None
+    name = auto_class_name(grade)
+    if SchoolClass.objects.annotate(ln=Lower('name')).filter(owner=owner, ln=name.lower()).exists():
+        name = f'{name} (avto)'  # egasida qo'lda yaratilgan "{N}-sinf" bor: uni buzmaymiz
+    try:
+        with transaction.atomic():
+            obj, _ = SchoolClass.objects.get_or_create(
+                auto_grade=grade,
+                defaults={'name': name, 'owner': owner, 'description': f"{grade}-sinf o'quvchilari (avtomatik)"},
+            )
+    except IntegrityError:  # parallel so'rov yaratib qo'ydi (yoki nom to'qnashuvi)
+        obj = SchoolClass.objects.filter(auto_grade=grade).first()
+    return obj
+
+
+def sync_student_grade_class(student):
+    """O'quvchini o'z daraja guruhiga o'tkazadi: avto-a'zoliklar (auto_grade != null) ichida faqat joriy darajaniki
+    qoladi, qo'lda qo'shilgan sinflarga TEGILMAYDI. grade_level None / rol o'quvchi emas -> hech narsa qilmaydi.
+    Idempotent. Bildirishnoma YUBORILMAYDI (ro'yxatdan o'tishda shovqin bo'lmasin). Qaytaradi: SchoolClass | None."""
+    grade = student.grade_level
+    if grade is None or student.role != User.Role.STUDENT or student.is_superuser:
+        return None
+    target = get_auto_class(grade)
+    if target is None:
+        return None
+    with transaction.atomic():
+        ClassMembership.objects.filter(student=student, school_class__auto_grade__isnull=False).exclude(
+            school_class=target
+        ).delete()
+        ClassMembership.objects.get_or_create(school_class=target, student=student)
+    return target
+
+
+def sync_students_grade_classes(students):
+    """Ommaviy variant (bulk_create dan keyin / backfill). Qaytaradi: yaratilgan a'zoliklar soni."""
+    created = 0
+    for s in students:
+        before = ClassMembership.objects.filter(student=s, school_class__auto_grade=s.grade_level).exists()
+        if sync_student_grade_class(s) is not None and not before:
+            created += 1
+    return created

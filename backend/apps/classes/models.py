@@ -14,6 +14,9 @@ class SchoolClass(models.Model):
     students = models.ManyToManyField(
         settings.AUTH_USER_MODEL, through='ClassMembership', related_name='school_classes', blank=True
     )
+    # Avtomatik sinf guruhi belgisi: 1..11 bo'lsa bu guruh shu daraja o'quvchilari uchun tizim yaratgan
+    # ("{N}-sinf"); None -> qo'lda yaratilgan sinf (masalan "9-A"), avto-sinxronlash unga TEGMAYDI.
+    auto_grade = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -22,6 +25,11 @@ class SchoolClass(models.Model):
         constraints = [
             # Bir o'qituvchida nomlar katta-kichik harfsiz takrorlanmaydi
             models.UniqueConstraint(Lower('name'), 'owner', name='class_owner_name_ci_unique'),
+            # Har bir daraja uchun BITTA avto-guruh (parallel yaratishda ham dublikat bo'lmaydi)
+            models.UniqueConstraint(
+                fields=['auto_grade'], condition=models.Q(auto_grade__isnull=False),
+                name='class_auto_grade_unique',
+            ),
         ]
 
     def __str__(self):

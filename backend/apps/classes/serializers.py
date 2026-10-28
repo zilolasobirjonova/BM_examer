@@ -20,8 +20,11 @@ class SchoolClassSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SchoolClass
-        fields = ['id', 'name', 'description', 'owner', 'owner_name', 'students_count', 'tests_count', 'created_at']
-        read_only_fields = ['id', 'owner', 'created_at']
+        fields = [
+            'id', 'name', 'description', 'owner', 'owner_name', 'students_count', 'tests_count', 'auto_grade',
+            'created_at',
+        ]
+        read_only_fields = ['id', 'owner', 'auto_grade', 'created_at']
 
     def get_owner_name(self, obj):
         return owner_label(obj.owner)
