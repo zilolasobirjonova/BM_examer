@@ -124,6 +124,38 @@ export default {
       t5: "Sertifikatni {verify} mumkin — tizimga kirish shart emas.",
     },
   },
+  legal: {
+    link: { privacy: "Maxfiylik siyosati", terms: "Foydalanish shartlari" },
+    registerAgree: "Ro'yxatdan o'tish orqali siz {terms} va {privacy} bilan tanishganingizni tasdiqlaysiz.",
+    privacy: {
+      docTitle: "Maxfiylik siyosati",
+      description: "{app} qanday ma'lumot yig'adi, nima uchun ishlatadi va kimga ko'rsatadi.",
+      title: "Maxfiylik siyosati",
+      lead: "{app} platformasi qanday ma'lumotlarni yig'ishi, ulardan nima uchun foydalanishi va ularni kim ko'rishi haqida qisqacha.",
+      sections: {
+        s1: { title: "Qanday ma'lumotlar yig'iladi", text: "Hisob uchun: login, ism va familiya, parol (faqat shifrlangan ko'rinishda saqlanadi). Ixtiyoriy: email, telefon, sinf darajasi, ingliz va rus tili darajasi, profil rasmi." },
+        s2: { title: "Test faoliyati", text: "Testlarda berilgan javoblar, ball, urinish vaqti, shuningdek oynadan yoki to'liq ekrandan chiqish va tab almashtirish hodisalari saqlanadi. Bu halol o'tkazish va natijani to'g'ri baholash uchun kerak." },
+        s3: { title: "Ma'lumotlardan foydalanish", text: "Ma'lumotlar testlarni o'tkazish, natijani hisoblash, reyting va sertifikat berish, o'qituvchiga sinf va test natijalarini ko'rsatish hamda platformani xavfsiz saqlash uchun ishlatiladi." },
+        s4: { title: "Kimga ko'rinadi", text: "Natijalaringiz va test faoliyatingizni testni o'tkazgan o'qituvchi va administratorlar ko'radi. Reytingda ismingiz boshqa ishtirokchilarga ko'rinishi mumkin. Sertifikat kod bilan ommaviy tekshirilganda o'quvchi ismi, test nomi va ball ko'rsatiladi." },
+        s5: { title: "Saqlash va xavfsizlik", text: "Parollar shifrlangan holda saqlanadi. Brauzeringizda faqat ishlash uchun zarur ma'lumotlar (sessiya, til, mavzu, qurilma belgisi) saqlanadi. Ma'lumotlaringiz reklama uchun ishlatilmaydi va uchinchi shaxslarga sotilmaydi." },
+        s6: { title: "Sizning huquqlaringiz", text: "Profil ma'lumotlarini Profil sahifasida o'zgartirishingiz mumkin. Hisobingiz va ma'lumotlaringizni o'chirish yoki tuzatish uchun o'qituvchingiz yoki administratorga murojaat qiling." },
+      },
+    },
+    terms: {
+      docTitle: "Foydalanish shartlari",
+      description: "{app} dan foydalanish qoidalari: hisob, testlar, natija va sertifikatlar.",
+      title: "Foydalanish shartlari",
+      lead: "{app} dan foydalanishdan oldin quyidagi qisqa qoidalar bilan tanishing.",
+      sections: {
+        s1: { title: "Shartlarni qabul qilish", text: "Platformadan foydalanib yoki ro'yxatdan o'tib, siz ushbu shartlarga rozilik bildirasiz. Rozi bo'lmasangiz, platformadan foydalanmang." },
+        s2: { title: "Hisob", text: "Ro'yxatdan o'tishda to'g'ri ma'lumot kiriting va parolingizni sir saqlang. Hisobingiz orqali bajarilgan harakatlar uchun o'zingiz javobgarsiz. O'qituvchi bo'lish so'rovini administrator tasdiqlaydi." },
+        s3: { title: "Testlarda halollik", text: "Testni mustaqil yeching. To'liq ekran majburiy, oynadan chiqish va tab almashtirish qayd etiladi va o'qituvchiga ko'rinadi; ruxsat etilgan sondan oshsa urinish tugatilishi mumkin. Savollarni tarqatish, boshqaning nomidan yechish yoki boshqalardan yordam olish taqiqlanadi." },
+        s4: { title: "Natija va sertifikat", text: "Natijalar avtomatik hisoblanadi, o'qituvchi sozlamasiga ko'ra ko'rsatiladi. Sertifikat kod orqali ommaviy tekshiriladi; uni soxtalashtirish yoki o'zgartirish taqiqlanadi." },
+        s5: { title: "Taqiqlangan harakatlar", text: "Platformaning ishiga xalaqit berish, boshqa hisoblarga ruxsatsiz kirish, zararli kod yuborish va boshqa foydalanuvchilarga zarar yetkazish taqiqlanadi." },
+        s6: { title: "Hisobni cheklash va o'zgarishlar", text: "Qoidalar buzilsa, administrator hisobni cheklashi yoki natijani bekor qilishi mumkin. Shartlar yangilanishi mumkin; platformadan foydalanishni davom ettirish yangi shartlarni qabul qilishni bildiradi." },
+      },
+    },
+  },
   verify: {
     docTitle: 'Sertifikatni tekshirish',
     description: "Sertifikat kodini kiriting va uning haqiqiyligini tekshiring: o'quvchi ismi, test va ball ko'rsatiladi.",

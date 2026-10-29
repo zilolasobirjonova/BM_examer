@@ -10,11 +10,12 @@ import { useI18n } from '../../i18n';
 import { BULK_MAX_MB, BULK_MAX_ROWS, BULK_TEMPLATE_URL, accountsToCsv, accountsToTsv, validateBulkFile } from '../../utils/bulkStudents';
 import { extractApiError, parseApiError } from '../../utils/extractApiError';
 import { gradeOptions, parseGrade } from '../../utils/grades';
+import { localIsoDate } from '../../utils/formatDate';
 import './Users.css';
 
 const pad = (n) => String(n).padStart(2, '0');
 const formatElapsed = (ms) => `${pad(Math.floor(ms / 60000))}:${pad(Math.floor(ms / 1000) % 60)}`;
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localIsoDate();
 
 /**
  * "O'quvchilarni fayldan yaratish" (admin va o'qituvchi). `classId` berilsa (sinf tafsilotidan) sinf oldindan tanlangan;
@@ -57,7 +58,7 @@ export default function BulkStudentsModal({ classId = null, className = '', show
   );
   const classOptions = [
     { value: '', label: t('users.bulk.classNone') },
-    ...(classes.data?.results ?? []).map((c) => ({ value: String(c.id), label: showOwner && c.owner_name ? `${c.name} (${c.owner_name})` : c.name })),
+    ...(classes.data?.results ?? []).filter((c) => c.can_edit !== false).map((c) => ({ value: String(c.id), label: showOwner && c.owner_name ? `${c.name} (${c.owner_name})` : c.name })),
   ];
   const effectiveClass = classId || pickedClass;
 

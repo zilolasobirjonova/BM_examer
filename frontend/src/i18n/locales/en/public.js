@@ -123,6 +123,38 @@ export default {
       t5: 'A certificate can be {verify} — you do not need to sign in.',
     },
   },
+  legal: {
+    link: { privacy: "Privacy policy", terms: "Terms of use" },
+    registerAgree: "By signing up you confirm that you have read the {terms} and the {privacy}.",
+    privacy: {
+      docTitle: "Privacy policy",
+      description: "What data {app} collects, why it is used and who can see it.",
+      title: "Privacy policy",
+      lead: "A short summary of what data {app} collects, why it is used and who can see it.",
+      sections: {
+        s1: { title: "What data is collected", text: "For your account: login, first and last name, password (stored only in encrypted form). Optional: email, phone, grade level, English and Russian levels, profile picture." },
+        s2: { title: "Test activity", text: "Your answers, score, attempt time, and events such as leaving the window or fullscreen and switching tabs are saved. This is needed to run tests fairly and grade them correctly." },
+        s3: { title: "How data is used", text: "Data is used to run tests, calculate results, build rankings and issue certificates, show teachers their class and test results, and keep the platform secure." },
+        s4: { title: "Who can see it", text: "Your results and test activity are visible to the teacher who ran the test and to administrators. Your name may be visible to other participants in rankings. When a certificate is verified publicly by its code, the student name, test name and score are shown." },
+        s5: { title: "Storage and security", text: "Passwords are stored encrypted. Your browser keeps only what is needed to work (session, language, theme, device marker). Your data is not used for advertising and is not sold to third parties." },
+        s6: { title: "Your rights", text: "You can change your profile data on the Profile page. To delete or correct your account and data, contact your teacher or an administrator." },
+      },
+    },
+    terms: {
+      docTitle: "Terms of use",
+      description: "Rules for using {app}: account, tests, results and certificates.",
+      title: "Terms of use",
+      lead: "Please read these short rules before using {app}.",
+      sections: {
+        s1: { title: "Accepting the terms", text: "By using the platform or signing up, you agree to these terms. If you do not agree, do not use the platform." },
+        s2: { title: "Account", text: "Provide accurate information when signing up and keep your password secret. You are responsible for actions made through your account. A teacher role request is approved by an administrator." },
+        s3: { title: "Honesty in tests", text: "Take tests on your own. Fullscreen is required; leaving the window and switching tabs are recorded and visible to the teacher, and the attempt may be ended if the allowed number is exceeded. Sharing questions, taking a test for someone else or getting help is not allowed." },
+        s4: { title: "Results and certificates", text: "Results are calculated automatically and shown according to the teacher's settings. A certificate can be verified publicly by its code; forging or altering it is prohibited." },
+        s5: { title: "Prohibited actions", text: "Interfering with the platform, gaining unauthorized access to other accounts, sending malicious code and harming other users are prohibited." },
+        s6: { title: "Restrictions and changes", text: "If the rules are broken, an administrator may restrict the account or cancel a result. The terms may be updated; continuing to use the platform means you accept the new terms." },
+      },
+    },
+  },
   verify: {
     docTitle: 'Verify certificate',
     description: "Enter a certificate code and check that it is genuine: the student's name, the test and the score are shown.",

@@ -1,5 +1,7 @@
 # BM Examer — Frontend (Bosqich 11b + "Pushti gul" dizayni)
 
+> **Yangilanish (eskirgan bandlar):** quyidagi "To'liq ekran" bo'limidagi o'qituvchi formasi "switch", "ixtiyoriy" va "To'liq ekransiz davom etish" bandlari ESKIRGAN. Hozir to'liq ekran HAR DOIM majburiy (o'qituvchi formasida tanlov yo'q; mavjud testlar ham majburiy qilingan). Brauzer API'ni qo'llab-quvvatlamasa (masalan iPhone Safari) talab o'tkazib yuboriladi va o'quvchi bloklanmaydi. Avto-sinf guruhlari ("{N}-sinf", `auto_grade`) ro'yxatda "Avtomatik" belgisi bilan chiqadi, hamma o'qituvchi o'qiy oladi (`can_edit=false` bo'lsa tahrirlash yo'q). Ommaviy `/privacy` va `/terms` sahifalari footer va ro'yxatdan o'tish formasidan havolalanadi. Sana/vaqt foydalanuvchi mahalliy vaqtida (`utils/formatDate.js`), backend `TIME_ZONE=Asia/Tashkent`.
+
 Loyihaning umumiy hujjati: [../README.md](../README.md). React 18 + Vite (JavaScript). Dev server: http://localhost:5173 (port band bo'lsa ishga tushmaydi — `strictPort`).
 
 ## Ishga tushirish

@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { FiEdit2, FiExternalLink, FiPlus, FiTrash2, FiUpload, FiUsers } from 'react-icons/fi';
 import { deleteClass, listClasses } from '../../api/classes';
 import { listUsers } from '../../api/users';
-import { Button, ConfirmModal, DataTable, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select } from '../common';
+import { Badge, Button, ConfirmModal, DataTable, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select } from '../common';
 import useAsync from '../../hooks/useAsync';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import useUrlFilters from '../../hooks/useUrlFilters';
@@ -95,6 +95,7 @@ export default function ClassesList({ mode }) {
           <Link to={`${base}/${c.id}`} className="cell-title cell-wrap">
             {c.name}
           </Link>
+          {c.auto_grade && <Badge variant="info">{t('classes.autoBadge')}</Badge>}
           {c.description && <span className="cell-sub cell-wrap">{c.description}</span>}
         </>
       ),
@@ -113,12 +114,16 @@ export default function ClassesList({ mode }) {
             <FiExternalLink aria-hidden="true" />
             <span className="btn__label">{t('classes.list.open')}</span>
           </Link>
+          {c.can_edit !== false && (
           <Button variant="secondary" size="sm" icon={<FiEdit2 aria-hidden="true" />} onClick={() => setFormFor(c)} aria-label={t('classes.list.editAria', { name: c.name })}>
             {t('classes.list.edit')}
           </Button>
+          )}
+          {c.can_edit !== false && (
           <Button variant="danger" size="sm" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setDeleting(c)} aria-label={t('classes.list.deleteAria', { name: c.name })}>
             {t('classes.list.delete')}
           </Button>
+          )}
         </div>
       ),
     },

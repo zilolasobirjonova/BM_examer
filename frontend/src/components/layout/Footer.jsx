@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useT } from '../../i18n';
 import { APP_NAME } from '../../utils/brand';
-import { PUBLIC_LINKS } from '../../utils/publicLinks';
+import { LEGAL_LINKS, PUBLIC_LINKS } from '../../utils/publicLinks';
 import './Footer.css';
 import '../common/Floral.css';
 
@@ -12,7 +12,7 @@ export default function Footer() {
       <div className="floral-line footer__floral" aria-hidden="true" />
       <span>© {new Date().getFullYear()} {APP_NAME}</span>
       <ul className="footer__links" aria-label={t('layout.footer.links')}>
-        {PUBLIC_LINKS.map((l) => (
+        {[...PUBLIC_LINKS, ...LEGAL_LINKS].map((l) => (
           <li key={l.to}>
             <Link to={l.to}>{t(l.labelKey)}</Link>
           </li>

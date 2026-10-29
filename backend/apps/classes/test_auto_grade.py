@@ -151,4 +151,70 @@ class AutoGradeClassTests(TestCase):
         self.assertEqual(len(r.json()['rows']), 2)
         listing = client_for(self.t1).get('/api/classes/').data['results']
         self.assertEqual({c['auto_grade'] for c in listing if c['auto_grade']}, {9})
-        self.assertEqual(client_for(self.t2).get(f'/api/classes/{cls.pk}/').status_code, 404)  # egasi emas
+        # Boshqa o'qituvchi avto-guruhni O'QIY oladi (jadval ham), lekin egasi emas
+        self.assertEqual(client_for(self.t2).get(f'/api/classes/{cls.pk}/').status_code, 200)
+        self.assertEqual(client_for(self.t2).get(f'/api/classes/{cls.pk}/summary/').status_code, 200)
+
+
+class AutoGradeClassAccessTests(TestCase):
+    """Avto-guruhlar: hamma o'qituvchi O'QIYDI (ro'yxat, tafsilot, a'zolar, jadval); yozish faqat egasi/admin."""
+
+    def setUp(self):
+        self.t1 = make_user('t1', 'teacher')  # birinchi teacher -> avto-guruhlar egasi
+        self.t2 = make_user('t2', 'teacher')
+        self.admin = make_user('adm', 'admin')
+        self.student = make_user('s1', 'student', grade_level=7)
+        self.cls = auto(7)
+        self.manual_t1 = SchoolClass.objects.create(name='Yopiq', owner=self.t1)
+
+    def test_owner_is_t1(self):
+        self.assertEqual(self.cls.owner_id, self.t1.pk)
+
+    def test_other_teacher_sees_auto_group_in_list_and_detail(self):
+        c = client_for(self.t2)
+        ids = {row['id'] for row in c.get('/api/classes/').json()['results']}
+        self.assertIn(self.cls.pk, ids)
+        self.assertNotIn(self.manual_t1.pk, ids)  # boshqaning qo'lda sinfi ko'rinmaydi
+        r = c.get(f'/api/classes/{self.cls.pk}/')
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(r.json()['can_edit'])
+        self.assertEqual(r.json()['auto_grade'], 7)
+        self.assertEqual(c.get(f'/api/classes/{self.manual_t1.pk}/').status_code, 404)
+
+    def test_can_edit_flag_for_owner_and_admin(self):
+        self.assertTrue(client_for(self.t1).get(f'/api/classes/{self.cls.pk}/').json()['can_edit'])
+        self.assertTrue(client_for(self.admin).get(f'/api/classes/{self.cls.pk}/').json()['can_edit'])
+
+    def test_other_teacher_reads_members(self):
+        r = client_for(self.t2).get(f'/api/classes/{self.cls.pk}/students/')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(len(r.json()['results']), 1)
+
+    def test_other_teacher_cannot_write_auto_group(self):
+        c = client_for(self.t2)
+        url = f'/api/classes/{self.cls.pk}/'
+        self.assertEqual(c.patch(url, {'name': 'Hack'}, format='json').status_code, 403)
+        self.assertEqual(c.put(url, {'name': 'Hack'}, format='json').status_code, 403)
+        self.assertEqual(c.delete(url).status_code, 403)
+        other = make_user('s2', 'student')
+        r = c.post(f'{url}students/', {'student_ids': [other.pk]}, format='json')
+        self.assertEqual(r.status_code, 404)
+        self.assertEqual(c.delete(f'{url}students/{self.student.pk}/').status_code, 404)
+        r = c.post(f'{url}students/remove/', {'student_ids': [self.student.pk]}, format='json')
+        self.assertEqual(r.status_code, 404)
+        self.cls.refresh_from_db()
+        self.assertNotEqual(self.cls.name, 'Hack')
+        self.assertIn(self.student.pk, member_ids(self.cls))
+
+    def test_owner_and_admin_can_edit(self):
+        r = client_for(self.t1).patch(f'/api/classes/{self.cls.pk}/', {'description': 'Yangi'}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        r = client_for(self.admin).patch(f'/api/classes/{self.cls.pk}/', {'description': 'Admin'}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+
+    def test_other_teacher_opens_summary_and_student_cannot(self):
+        r = client_for(self.t2).get(f'/api/classes/{self.cls.pk}/summary/')
+        self.assertNotEqual(r.status_code, 404, r.content)  # jamlama ruxsati bor (400 — hali test yo'q)
+        self.assertNotEqual(r.status_code, 403, r.content)
+        self.assertEqual(client_for(self.t2).get(f'/api/classes/{self.manual_t1.pk}/summary/').status_code, 404)
+        self.assertEqual(client_for(self.student).get(f'/api/classes/{self.cls.pk}/summary/').status_code, 403)

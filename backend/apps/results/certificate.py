@@ -513,7 +513,9 @@ def build_certificate_pdf(attempt):
     name_lines, name_size = fit_lines(name, serif_bold, 40, 22, text_w, 2)
     t_lines, t_size = fit_lines(test_title, serif_bold, 19, 12, text_w, 2)
     body = f"{subject} fani bo'yicha ishtirok etgani va {result} natija ko'rsatgani uchun"
-    b_lines, b_size = fit_lines(_safe(body, sans), sans, 14, 10, text_w, 2)
+    # natija ("20 / 50 ball (40%)") qatorga bo'linib ketmasin: ichidagi bo'shliqlar qattiq bo'shliq (NBSP)
+    b_safe = _safe(body, sans).replace(result, result.replace(' ', ' '))
+    b_lines, b_size = fit_lines(b_safe, sans, 14, 10, text_w, 2)
     tail = 'quyidagi daraja bilan taqdirlanadi:'
     name_h = len(name_lines) * (name_size + 4)
     t_h = len(t_lines) * (t_size + 4)

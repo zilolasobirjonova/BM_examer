@@ -98,7 +98,7 @@ describe('QuestionEditorModal: turlar va variantlar', () => {
     const user = userEvent.setup();
     open();
     await user.type(screen.getByLabelText('A varianti'), 'Mening varianti');
-    await user.click(screen.getByRole('radio', { name: "To'g'ri / Noto'g'ri" }));
+    await user.click(screen.getByRole('radio', { name: "Rost / Yolg'on" }));
     expect(screen.getByLabelText('A varianti')).toHaveValue('Rost');
     expect(screen.getByLabelText('A varianti')).toHaveAttribute('readonly');
     expect(screen.getByLabelText('B varianti')).toHaveValue("Yolg'on");
@@ -158,7 +158,7 @@ describe('QuestionEditorModal: validatsiya', () => {
     await save(user);
     expect(await screen.findByText(/kamida 1 ta to'g'ri variantni belgilang/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('radio', { name: "To'g'ri / Noto'g'ri" }));
+    await user.click(screen.getByRole('radio', { name: "Rost / Yolg'on" }));
     await save(user);
     expect(await screen.findByText(/aynan 1 ta to'g'ri javobni belgilang/)).toBeInTheDocument();
     expect(api.createQuestion).not.toHaveBeenCalled();
@@ -484,7 +484,7 @@ describe('QuestionEditorModal: tahrirlash', () => {
     const user = userEvent.setup();
     api.updateQuestion.mockResolvedValue(EXISTING);
     open(EXISTING);
-    await user.click(screen.getByRole('radio', { name: "To'g'ri / Noto'g'ri" }));
+    await user.click(screen.getByRole('radio', { name: "Rost / Yolg'on" }));
     await user.click(screen.getAllByRole('radio', { name: /varianti to'g'ri/ })[1]);
     await save(user);
     await waitFor(() => expect(api.updateQuestion).toHaveBeenCalled());

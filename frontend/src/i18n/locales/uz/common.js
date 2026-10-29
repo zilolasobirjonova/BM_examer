@@ -63,7 +63,7 @@ export default {
   labels: {
     status: { draft: 'Qoralama', active: 'Faol', completed: 'Yakunlangan' },
     difficulty: { easy: 'Oson', medium: "O'rtacha", hard: 'Qiyin' },
-    questionType: { single: 'Bitta javob', multiple: "Ko'p javobli", true_false: "To'g'ri / Noto'g'ri" },
+    questionType: { single: 'Bitta javob', multiple: "Ko'p javobli", true_false: "Rost / Yolg'on" },
     showResults: { score_only: 'Faqat ball', correct_answers: "To'g'ri javoblar", detailed: 'Batafsil' },
     showResultsDesc: {
       score_only: "O'quvchi faqat ball va foizini ko'radi.",

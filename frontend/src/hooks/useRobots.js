@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
 /** Faqat ochiq (hisobsiz ko'rinadigan) sahifalar indekslanadi; qolgani — shaxsiy/ilova ichidagi. */
-export const INDEXABLE_PATHS = Object.freeze(['/', '/login', '/register', '/about', '/guide', '/verify']);
+export const INDEXABLE_PATHS = Object.freeze(['/', '/login', '/register', '/about', '/guide', '/verify', '/privacy', '/terms']);
 export const ROBOTS_INDEX = 'index,follow';
 export const ROBOTS_NOINDEX = 'noindex,nofollow';
 

@@ -30,6 +30,17 @@ def staff_classes(user):
     return SchoolClass.objects.none()
 
 
+def readable_classes(user):
+    """O'qish uchun: staff_classes + (teacher uchun) HAMMA avto-guruhlar ('{N}-sinf', auto_grade != null).
+    Avto-guruh egasi texnik (birinchi teacher/admin), shuning uchun hamma o'qituvchi ko'ra olishi kerak.
+    Yozish (tahrirlash, o'chirish, a'zo qo'shish/chiqarish) uchun staff_classes ishlatiladi."""
+    if is_admin(user):
+        return SchoolClass.objects.all()
+    if is_teacher(user):
+        return SchoolClass.objects.filter(Q(owner=user) | Q(auto_grade__isnull=False))
+    return SchoolClass.objects.none()
+
+
 def _name_taken():
     return ApiError('Sizda bu nomli sinf allaqachon mavjud.', 'already_taken', status=400)
 
@@ -56,7 +67,7 @@ class SchoolClassViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         if self._is_staff():
-            return staff_classes(user).select_related('owner').annotate(
+            return readable_classes(user).select_related('owner').annotate(
                 students_count=Count('memberships', distinct=True), tests_count=Count('tests', distinct=True),
             )
         # student: faqat a'zo bo'lgan sinflari (a'zolar ro'yxati hech qachon ochilmaydi)
@@ -77,7 +88,14 @@ class SchoolClassViewSet(viewsets.ModelViewSet):
         except IntegrityError:  # parallel so'rov: nom unikalligi (katta-kichik harfsiz)
             raise _name_taken()
 
+    def _require_owner_or_admin(self, school_class):
+        # Boshqa o'qituvchining avto-guruhi o'qish uchun ochiq, lekin o'zgartirib bo'lmaydi (aks holda 403).
+        user = self.request.user
+        if not (is_admin(user) or school_class.owner_id == user.pk):
+            raise ApiError("Bu sinfni faqat egasi yoki admin o'zgartira oladi.", 'forbidden', status=403)
+
     def perform_update(self, serializer):
+        self._require_owner_or_admin(serializer.instance)
         try:
             with transaction.atomic():
                 serializer.save()
@@ -86,6 +104,7 @@ class SchoolClassViewSet(viewsets.ModelViewSet):
 
     def destroy(self, request, *args, **kwargs):
         school_class = self.get_object()
+        self._require_owner_or_admin(school_class)
         if services.is_sole_class_of_open_test(school_class):
             raise ApiError(
                 "Bu sinf tugallanmagan testning yagona sinfi. Avval testni boshqa sinfga yoki kod bilan "
@@ -95,8 +114,10 @@ class SchoolClassViewSet(viewsets.ModelViewSet):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-def get_staff_class(request, pk):
-    return get_object_or_404(staff_classes(request.user), pk=pk)
+def get_staff_class(request, pk, write=False):
+    """Teacher: o'qish — o'z sinflari + hamma avto-guruh; yozish (write=True) — faqat o'z sinflari. Admin — hammasi.
+    Ruxsatsiz sinf: 404 (mavjudligi oshkor bo'lmasin)."""
+    return get_object_or_404((staff_classes if write else readable_classes)(request.user), pk=pk)
 
 
 class ClassStudentsView(APIView):
@@ -125,7 +146,7 @@ class ClassStudentsView(APIView):
         return paginator.get_paginated_response(MemberSerializer(page, many=True).data)
 
     def post(self, request, pk):
-        school_class = get_staff_class(request, pk)
+        school_class = get_staff_class(request, pk, write=True)
         ser = AddStudentsSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         return Response(services.add_students(school_class, **ser.validated_data))
@@ -135,7 +156,7 @@ class ClassStudentDetailView(APIView):
     permission_classes = [IsAdminOrTeacher]
 
     def delete(self, request, pk, student_id):
-        school_class = get_staff_class(request, pk)
+        school_class = get_staff_class(request, pk, write=True)
         membership = get_object_or_404(ClassMembership, school_class=school_class, student_id=student_id)
         membership.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -145,7 +166,7 @@ class ClassStudentsRemoveView(APIView):
     permission_classes = [IsAdminOrTeacher]
 
     def post(self, request, pk):
-        school_class = get_staff_class(request, pk)
+        school_class = get_staff_class(request, pk, write=True)
         ser = RemoveStudentsSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         return Response({'removed': services.remove_students(school_class, ser.validated_data['student_ids'])})

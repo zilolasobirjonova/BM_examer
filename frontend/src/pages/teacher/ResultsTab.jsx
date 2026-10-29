@@ -80,7 +80,7 @@ export default function ResultsTab({ test }) {
 
   const classesState = useAsync((signal) => listClasses({ page_size: 200, ordering: 'name' }, { signal }), 'results-class-options');
   const classOptions = useMemo(() => {
-    const list = (classesState.data?.results ?? []).map((c) => ({ value: String(c.id), label: c.name }));
+    const list = (classesState.data?.results ?? []).filter((c) => c.can_edit !== false).map((c) => ({ value: String(c.id), label: c.name }));
     if (filters.class && !list.some((o) => o.value === filters.class)) list.push({ value: filters.class, label: t('teacher.results.classFallback', { id: filters.class }) });
     return [{ value: '', label: t('teacher.results.allClasses') }, ...list];
   }, [classesState.data, filters.class, t]);
@@ -211,6 +211,8 @@ export default function ResultsTab({ test }) {
                 description={
                   test.status === 'draft'
                     ? t('teacher.results.nobodyDraft')
+                    : test.status === 'completed'
+                    ? t('teacher.results.nobodyCompleted')
                     : t('teacher.results.nobodyShare')
                 }
                 action={

@@ -33,6 +33,8 @@ const VARIANT_BY_PAGE = {
   Landing: 'detail',
   About: 'detail',
   Guide: 'detail',
+  Privacy: 'detail',
+  Terms: 'detail',
   VerifyCertificate: 'detail',
 };
 

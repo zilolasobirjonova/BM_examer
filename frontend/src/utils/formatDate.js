@@ -4,7 +4,9 @@ const PLACEHOLDER = '—';
 
 function toDate(value) {
   if (value == null || value === '') return null;
-  const d = value instanceof Date ? value : new Date(value);
+  // Faqat sana ("2026-10-29") UTC emas, mahalliy kun sifatida o'qiladi (manfiy zonalarda kun siljimasligi uchun).
+  const dateOnly = typeof value === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value) : null;
+  const d = dateOnly ? new Date(+dateOnly[1], +dateOnly[2] - 1, +dateOnly[3]) : value instanceof Date ? value : new Date(value);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
@@ -43,6 +45,11 @@ export function formatDate(value, { withTime = false, lang = getLanguage() } = {
   const sep = DATE_SEPARATOR[lang] || '.';
   const date = [p.day, p.month, p.year].join(sep);
   return withTime ? `${date} ${p.hour}:${p.minute}` : date;
+}
+
+/** Mahalliy kun "YYYY-MM-DD" ko'rinishida (fayl nomlari uchun; toISOString UTC kunini beradi — Toshkentda 00:00–05:00 oralig'ida kecha chiqardi). */
+export function localIsoDate(now = new Date()) {
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 export function formatDateTime(value, options) {

@@ -15,6 +15,7 @@ class SchoolClassSerializer(serializers.ModelSerializer):
     owner_name = serializers.SerializerMethodField()
     students_count = serializers.SerializerMethodField()
     tests_count = serializers.SerializerMethodField()
+    can_edit = serializers.SerializerMethodField()
     name = serializers.CharField(max_length=100)
     description = serializers.CharField(max_length=300, required=False, allow_blank=True)
 
@@ -22,12 +23,20 @@ class SchoolClassSerializer(serializers.ModelSerializer):
         model = SchoolClass
         fields = [
             'id', 'name', 'description', 'owner', 'owner_name', 'students_count', 'tests_count', 'auto_grade',
-            'created_at',
+            'can_edit', 'created_at',
         ]
         read_only_fields = ['id', 'owner', 'auto_grade', 'created_at']
 
     def get_owner_name(self, obj):
         return owner_label(obj.owner)
+
+    def get_can_edit(self, obj):
+        """Tahrirlash/o'chirish/a'zolarni boshqarish: admin yoki egasi (boshqa o'qituvchining avto-guruhi: o'qish)."""
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        if user is None or not user.is_authenticated:
+            return False
+        return user.role == 'admin' or obj.owner_id == user.pk
 
     def get_students_count(self, obj):
         value = getattr(obj, 'students_count', None)

@@ -22,8 +22,11 @@ export function rememberDismiss(userId) {
  *  1) sinf yaratilgan  2) sinflarda kamida bitta o'quvchi  3) kamida bitta test  4) kamida bitta faol/yakunlangan test.
  */
 export function onboardingSteps({ classes, tests }) {
-  const classCount = classes?.count ?? 0;
-  const students = (classes?.results ?? []).reduce((n, c) => n + (Number(c.students_count) || 0), 0);
+  // Boshqa o'qituvchining avto-guruhlari (can_edit=false) "mening sinfim" hisoblanmaydi.
+  const all = classes?.results ?? [];
+  const own = all.filter((c) => c.can_edit !== false);
+  const classCount = Math.max(0, (classes?.count ?? 0) - (all.length - own.length));
+  const students = own.reduce((n, c) => n + (Number(c.students_count) || 0), 0);
   const total = tests?.total ?? 0;
   const live = (tests?.active ?? 0) + (tests?.completed ?? 0);
   const step = (id, done, to) => ({

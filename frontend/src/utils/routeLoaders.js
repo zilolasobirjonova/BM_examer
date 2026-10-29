@@ -33,6 +33,8 @@ export const loaders = {
   Landing: () => import('../pages/public/Landing'),
   About: () => import('../pages/public/About'),
   Guide: () => import('../pages/public/Guide'),
+  Privacy: () => import('../pages/public/Privacy'),
+  Terms: () => import('../pages/public/Terms'),
   VerifyCertificate: () => import('../pages/public/VerifyCertificate'),
 };
 
@@ -68,5 +70,7 @@ export const ROUTE_PATTERNS = [
   [/^\/$/, 'Landing'],
   [/^\/about$/, 'About'],
   [/^\/guide$/, 'Guide'],
+  [/^\/privacy$/, 'Privacy'],
+  [/^\/terms$/, 'Terms'],
   [/^\/verify(\/[^/]+)?$/, 'VerifyCertificate'],
 ];

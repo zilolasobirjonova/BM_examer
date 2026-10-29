@@ -56,7 +56,7 @@ function TestSummary({ test }) {
   );
 }
 
-function CodeCard({ code, classesOnly }) {
+function CodeCard({ code, classesOnly, completed }) {
   const { t } = useI18n();
   return (
     <section className="card card--accent code-card" aria-labelledby="code-card-title">
@@ -70,7 +70,7 @@ function CodeCard({ code, classesOnly }) {
         <CopyButton text={code} label={t('common.copy')} successMessage={t('teacher.detail.codeCopied')} ariaLabel={t('teacher.common.copyCodeAria', { code })} />
       </div>
       <p className="code-card__hint">
-        {classesOnly ? t('teacher.detail.codeHintClasses') : t('teacher.detail.codeHint')}
+        {completed ? t('teacher.detail.codeHintCompleted') : classesOnly ? t('teacher.detail.codeHintClasses') : t('teacher.detail.codeHint')}
       </p>
     </section>
   );
@@ -194,7 +194,7 @@ export default function TeacherTestDetail() {
         </p>
       )}
       <TestSummary test={test} />
-      <CodeCard code={test.test_code} classesOnly={test.access === 'classes'} />
+      <CodeCard code={test.test_code} classesOnly={test.access === 'classes'} completed={test.status === 'completed'} />
 
       <Tabs
         label={t('teacher.detail.tabsAria')}

@@ -187,3 +187,20 @@ describe('Sinflar ro‘yxati (admin)', () => {
     expect(v, formatViolations(v)).toEqual([]);
   });
 });
+
+describe('Avto-guruhlar', () => {
+  it('"Avtomatik" belgisi; boshqa o‘qituvchining avto-guruhida Tahrirlash/O‘chirish yo‘q, o‘z sinfida bor', async () => {
+    classesApi.listClasses.mockImplementation(() =>
+      Promise.resolve(page([C(1, '9-A', { can_edit: true }), C(2, '7-sinf', { auto_grade: 7, can_edit: false, owner_name: 'Boshqa' })])),
+    );
+    renderList();
+    const auto = await screen.findByRole('row', { name: /7-sinf/ });
+    expect(within(auto).getByText('Avtomatik')).toBeInTheDocument();
+    expect(within(auto).queryByRole('button', { name: /tahrirlash/i })).toBeNull();
+    expect(within(auto).queryByRole('button', { name: /o'chirish|o‘chirish/i })).toBeNull();
+    expect(within(auto).getByRole('link', { name: '7-sinf' })).toBeInTheDocument();
+    const own = screen.getByRole('row', { name: /9-A/ });
+    expect(within(own).queryByText('Avtomatik')).toBeNull();
+    expect(within(own).getAllByRole('button').length).toBeGreaterThanOrEqual(2);
+  });
+});

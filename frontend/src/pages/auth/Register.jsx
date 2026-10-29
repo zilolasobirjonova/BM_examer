@@ -216,6 +216,12 @@ export default function Register() {
           onChange={onChange}
           error={fieldErrors.password2}
         />
+        <p className="auth-legal">
+          {tx('public.legal.registerAgree', {
+            terms: <Link to="/terms" target="_blank" rel="noopener">{t('public.legal.link.terms')}</Link>,
+            privacy: <Link to="/privacy" target="_blank" rel="noopener">{t('public.legal.link.privacy')}</Link>,
+          })}
+        </p>
         <Button type="submit" size="lg" fullWidth loading={submitting}>
           {t('auth.register.submit')}
         </Button>

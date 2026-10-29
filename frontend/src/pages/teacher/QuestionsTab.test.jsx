@@ -121,7 +121,7 @@ describe('QuestionsTab: ro‘yxat', () => {
     expect(testsApi.listTestQuestions.mock.calls[0][1]).toEqual({ page: 1, page_size: 20, search: '', question_type: '', difficulty: '' });
     await user.type(screen.getByRole('searchbox', { name: 'Savollarni qidirish' }), 'tenglama');
     await waitFor(() => expect(lastParams().search).toBe('tenglama'));
-    await user.selectOptions(screen.getByLabelText("Tur bo'yicha"), "To'g'ri / Noto'g'ri");
+    await user.selectOptions(screen.getByLabelText("Tur bo'yicha"), "Rost / Yolg'on");
     await waitFor(() => expect(lastParams().question_type).toBe('true_false'));
     await user.selectOptions(screen.getByLabelText("Qiyinlik bo'yicha"), 'Oson');
     await waitFor(() => expect(lastParams().difficulty).toBe('easy'));

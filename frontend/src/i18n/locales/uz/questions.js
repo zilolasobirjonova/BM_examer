@@ -77,7 +77,7 @@ export default {
       maxChoices: "Ko'pi bilan {max} ta variant mumkin.",
       singleCorrect: "Bitta javobli savolda aynan 1 ta to'g'ri variantni belgilang.",
       multipleCorrect: "Ko'p javobli savolda kamida 1 ta to'g'ri variantni belgilang.",
-      trueFalseCorrect: "To'g'ri/Noto'g'ri savolda aynan 1 ta to'g'ri javobni belgilang.",
+      trueFalseCorrect: "Rost/Yolg'on savolda aynan 1 ta to'g'ri javobni belgilang.",
     },
   },
   analysis: {

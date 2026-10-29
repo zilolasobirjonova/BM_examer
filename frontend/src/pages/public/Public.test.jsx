@@ -5,6 +5,8 @@ import Landing from './Landing';
 import { translate } from '../../i18n/core';
 import About from './About';
 import Guide from './Guide';
+import Privacy from './Privacy';
+import Terms from './Terms';
 import PublicLayout from '../../components/public/PublicLayout';
 import ContactBlock from '../../components/public/ContactBlock';
 import Footer from '../../components/layout/Footer';
@@ -142,7 +144,7 @@ describe('Footer', () => {
   it('ommaviy havolalar (Biz haqimizda, Yo\'riqnoma, Sertifikatni tekshirish)', () => {
     renderPage(<Footer />);
     const nav = screen.getByRole('list', { name: 'Foydali havolalar' });
-    expect(within(nav).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/about', '/guide', '/verify']);
+    expect(within(nav).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/about', '/guide', '/verify', '/privacy', '/terms']);
   });
 });
 
@@ -179,6 +181,26 @@ describe('Guide', () => {
   });
   it('a11y (axe)', async () => {
     const { container } = renderPublic(<Guide />, { route: '/guide' });
+    const v = await axeViolations(container, { region: true });
+    expect(v, formatViolations(v)).toEqual([]);
+  });
+});
+
+describe('Maxfiylik siyosati va Foydalanish shartlari', () => {
+  it.each([
+    ['Maxfiylik siyosati', Privacy, '/privacy'],
+    ['Foydalanish shartlari', Terms, '/terms'],
+  ])('%s: h1, 6 ta bolim, sarlavha', (title, Page, route) => {
+    renderPublic(<Page />, { route });
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(6);
+    expect(document.title).toMatch(new RegExp('^' + title));
+  });
+  it.each([
+    ['Privacy', Privacy],
+    ['Terms', Terms],
+  ])('%s: a11y (axe)', async (_n, Page) => {
+    const { container } = renderPublic(<Page />);
     const v = await axeViolations(container, { region: true });
     expect(v, formatViolations(v)).toEqual([]);
   });

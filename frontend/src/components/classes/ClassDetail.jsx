@@ -106,6 +106,8 @@ export default function ClassDetail({ mode }) {
 
   const cls = useAsync((signal) => (validId ? getClass(id, { signal }) : Promise.reject({ isAxiosError: true, response: { status: 404, data: {} } })), `class:${id}`);
   const school = cls.data && String(cls.data.id) === String(id) ? cls.data : null;
+  // Boshqa o'qituvchining avto-guruhi ("{N}-sinf") faqat o'qish uchun: tahrirlash/a'zolarni boshqarish yo'q.
+  const canEdit = school?.can_edit !== false;
   useDocumentTitle(school ? t('classes.detail.docTitle', { name: school.name }) : t('classes.detail.docTitleDefault'));
 
   const params = { page: filters.page, page_size: filters.pageSize, search: filters.search, ordering: filters.ordering };
@@ -221,7 +223,7 @@ export default function ClassDetail({ mode }) {
     );
   }
 
-  const columns = [
+  const allColumns = [
     {
       key: 'select',
       header: (
@@ -279,6 +281,7 @@ export default function ClassDetail({ mode }) {
       ),
     },
   ];
+  const columns = canEdit ? allColumns : allColumns.filter((c) => c.key !== 'select' && c.key !== 'actions');
 
   const hasSearch = Boolean(filters.search);
 
@@ -289,6 +292,7 @@ export default function ClassDetail({ mode }) {
         back={backLink}
         description={school.description || undefined}
         actions={
+          canEdit && (
           <div className="status-actions">
             <Button variant="secondary" icon={<FiEdit2 aria-hidden="true" />} onClick={() => setEditing(true)}>
               {t('classes.detail.edit')}
@@ -297,8 +301,15 @@ export default function ClassDetail({ mode }) {
               {t('classes.detail.delete')}
             </Button>
           </div>
+          )
         }
       />
+
+      {school.auto_grade && (
+        <p className="class-auto-note" role="note">
+          <Badge variant="info">{t('classes.autoBadge')}</Badge> {canEdit ? t('classes.autoNoteOwner') : t('classes.autoNoteReadonly', { owner: school.owner_name })}
+        </p>
+      )}
 
       <ul className="class-head" aria-label={t('classes.detail.summaryAria')}>
         <li>
@@ -320,6 +331,7 @@ export default function ClassDetail({ mode }) {
       <section className="class-section" aria-labelledby="class-students-title" aria-busy={students.loading}>
         <div className="class-section__head">
           <h2 id="class-students-title">{t('classes.detail.studentsTitle')}</h2>
+          {canEdit && (
           <div className="class-section__actions">
             <Button variant="secondary" icon={<FiUpload aria-hidden="true" />} onClick={() => setImporting(true)}>
               {t('classes.detail.importBtn')}
@@ -328,6 +340,7 @@ export default function ClassDetail({ mode }) {
               {t('classes.detail.addBtn')}
             </Button>
           </div>
+          )}
         </div>
 
         <div className="toolbar">
@@ -370,7 +383,7 @@ export default function ClassDetail({ mode }) {
                   title={hasSearch ? t('classes.detail.emptySearchTitle') : t('classes.detail.emptyTitle')}
                   description={hasSearch ? t('classes.detail.emptySearchDesc') : t('classes.detail.emptyDesc')}
                   action={
-                    !hasSearch ? (
+                    !hasSearch && canEdit ? (
                       <Button icon={<FiUserPlus aria-hidden="true" />} onClick={() => setAdding(true)}>
                         {t('classes.detail.addBtn')}
                       </Button>

@@ -139,7 +139,7 @@ export default {
       colPercent: 'Foiz',
       colCorrect: "To'g'ri",
       colTime: 'Vaqt',
-      colTabs: 'Tab almashish',
+      colTabs: 'Tab almashtirish',
       colDevices: 'Qurilma almashtirish',
       colFinished: 'Tugagan',
     },

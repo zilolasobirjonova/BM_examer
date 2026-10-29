@@ -2,6 +2,9 @@
 // Class names, descriptions, usernames and test titles are data and are not translated.
 export default {
   accessBadge: { withNames: 'Classes: {names}' },
+  autoBadge: 'Automatic',
+  autoNoteOwner: "This group is built automatically from students' grade level: members join and move on their own.",
+  autoNoteReadonly: 'Automatic group (owner: {owner}). All teachers can view it; only the owner or an admin can edit it or manage members.',
   summary: {
     copyAria_one: '{title}: copy {count} name',
     copyAria_other: '{title}: copy {count} names',

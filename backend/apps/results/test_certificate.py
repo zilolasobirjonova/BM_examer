@@ -173,6 +173,15 @@ class PdfTests(Base):
         self.assertEqual(r.status_code, 200)
         self.assertIn(b'DejaVuSerif', r.content)  # sarlavha/ism serif; matn DejaVu Sans
 
+    def test_result_text_not_split_across_lines(self):
+        """Natija ("X / Y ball (P%)") bo'shliqlari qattiq (NBSP) - qator o'ralganda "20 /" va "50 ball" ajralmaydi."""
+        certificate.ensure_certificate_code(self.attempt)
+        with mock.patch.object(certificate, 'fit_lines', wraps=certificate.fit_lines) as spy:
+            certificate.build_certificate_pdf(self.attempt)
+        bodies = [c.args[0] for c in spy.call_args_list if 'fani bo' in c.args[0]]
+        self.assertEqual(len(bodies), 1)
+        self.assertRegex(bodies[0], r'\S+ / \S+ ball \(\S+%\)')
+
     def test_diploma_vs_participant_title(self):
         st = make_user('low', 'student')
         att = make_attempt(st, self.test, 59.99, '5.99')

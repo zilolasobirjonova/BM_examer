@@ -43,7 +43,7 @@ export default function AccessPicker({
 
   const classes = useMemo(() => {
     const byId = new Map();
-    (state.data?.results ?? []).forEach((c) => byId.set(String(c.id), c));
+    (state.data?.results ?? []).filter((c) => c.can_edit !== false).forEach((c) => byId.set(String(c.id), c));
     created.forEach((c) => byId.set(String(c.id), c));
     knownClasses.forEach((c) => {
       if (!byId.has(String(c.id))) byId.set(String(c.id), { id: c.id, name: c.name });

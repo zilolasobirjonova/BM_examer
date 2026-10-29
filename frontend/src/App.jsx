@@ -51,6 +51,8 @@ const Profile = lazy(loaders.Profile);
 const Notifications = lazy(loaders.Notifications);
 const About = lazy(loaders.About);
 const Guide = lazy(loaders.Guide);
+const Privacy = lazy(loaders.Privacy);
+const Terms = lazy(loaders.Terms);
 const VerifyCertificate = lazy(loaders.VerifyCertificate);
 
 export default function App() {
@@ -66,6 +68,8 @@ export default function App() {
         <Route element={<PublicLayout />}>
           <Route path="about" element={<About />} />
           <Route path="guide" element={<Guide />} />
+          <Route path="privacy" element={<Privacy />} />
+          <Route path="terms" element={<Terms />} />
           <Route path="verify" element={<VerifyCertificate />} />
           <Route path="verify/:code" element={<VerifyCertificate />} />
         </Route>

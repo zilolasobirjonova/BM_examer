@@ -1,6 +1,6 @@
 # BM_examer — loyiha holati (sessiya yozuvi)
 
-Oxirgi yangilanish: 2026-10-26.
+Oxirgi yangilanish: 2026-10-29.
 
 ## Bajarilgan (commit qilingan)
 - Bosqich 1–7: asosiy platforma (rollar, testlar, imtihon, natijalar, admin, SEO/PWA-lite).
@@ -18,7 +18,9 @@ Oxirgi yangilanish: 2026-10-26.
 
 ## Bosqich 14 (qisman, commit qilingan)
 - Sertifikat PDF (QR, daraja diplomi, kirill shrift DejaVu), /api/certificates/verify/<kod>/, /verify sahifasi, yuklab olish tugmasi.
-- Telefonda imtihon sahifasi tuzatildi; to'liq ekran qo'llab-quvvatlanmasa/rad etilsa o'quvchi bloklanmaydi.
+- To'liq ekran HAR DOIM majburiy (o'qituvchi formasida tanlov yo'q); API qo'llab-quvvatlanmasa (iPhone Safari) o'tkaziladi, o'quvchi bloklanmaydi. Telefonda imtihon sahifasi tuzatildi.
+- Avto-sinf guruhlari: o'quvchi grade_level bo'yicha "{N}-sinf" ga avtomatik qo'shiladi (`auto_grade`, signal, `sync_grade_classes`); hamma o'qituvchi o'qiydi (jadval/sertifikat ham), tahrirlash/o'chirish/a'zolar faqat egasi/admin (`can_edit`); ro'yxatda "Avtomatik" belgisi.
+- 16c bajarildi: /privacy va /terms (uz/ru/en, footer + register havolasi), vaqt zonasi tekshirildi (Asia/Tashkent, mahalliy sana), kosmetik: Rost/Yolg'on yagona atama, Tab almashtirish, kichik ikonka tugmalar mobilda 44px.
 - Ommaviy bosh sahifa /, /about, /guide (aloqa: VITE_CONTACT_* env).
 - Windows avtomatik zaxira skriptlari: deploy/windows/*.ps1 (o'rnatish: install_backup_task.ps1, hali o'rnatilmagan).
 - Backend 680 test, frontend ~1904 test.

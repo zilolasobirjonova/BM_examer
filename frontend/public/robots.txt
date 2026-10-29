@@ -7,6 +7,8 @@ Allow: /login
 Allow: /register
 Allow: /about
 Allow: /guide
+Allow: /privacy
+Allow: /terms
 Allow: /verify
 Disallow: /verify/
 Disallow: /admin

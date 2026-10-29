@@ -103,7 +103,7 @@ Teacher har bir test uchun tanlaydi:
 
 ### Anti-cheating
 - Tab almashtirish (tab switch) aniqlash va hisoblash
-- Fullscreen mode (ixtiyoriy)
+- Fullscreen mode (MAJBURIY: har doim talab qilinadi; API qo'llab-quvvatlanmasa, masalan iPhone Safari, o'tkaziladi)
 
 ---
 
@@ -590,8 +590,9 @@ BM_Exam_project/
 ### 📌 Bosqich 16: Xalqaro tayyorlik — ko'p tillilik va huquqiy sahifalar
 - [x] i18n infratuzilmasi (yengil, tashqi kutubxonasiz): tillar uz (lotin, standart), ru, en; til tanlagich; tanlov saqlanadi; `<html lang>`; sana/son formatlari tilga mos
 - [x] Matnlarni til fayllariga ko'chirish: umumiy/kirish/o'quvchi (16a), o'qituvchi/admin (16b); backend xato kodlari uchun tarjima (CODE_HINTS)
-- [ ] Maxfiylik siyosati va Foydalanish shartlari sahifalari (NAMUNAVIY matn; yurist ko'rib chiqishi shart), cookie/saqlash haqida qisqa izoh
-- [ ] Vaqt zonasi: sanalar foydalanuvchi mahalliy vaqtida ko'rsatiladi (tekshiruv)
+- [x] Maxfiylik siyosati va Foydalanish shartlari sahifalari (/privacy, /terms; footer + ro'yxatdan o'tish havolasi; uz/ru/en) (NAMUNAVIY matn; yurist ko'rib chiqishi shart), cookie/saqlash haqida qisqa izoh
+- [x] Vaqt zonasi: sanalar foydalanuvchi mahalliy vaqtida ko'rsatiladi (tekshirildi: frontend Intl mahalliy zona, backend USE_TZ + Asia/Tashkent; fayl nomlaridagi sana mahalliy kunga tuzatildi)
+- [x] Avto-sinf guruhlari: o'quvchi sinf darajasi bo'yicha "{N}-sinf" guruhiga avtomatik qo'shiladi (`SchoolClass.auto_grade`); hamma o'qituvchi o'qiydi, tahrirlash/o'chirish/a'zolar faqat egasi yoki admin (`can_edit`)
 
 ### 📌 Bosqich 17: Texnik topshiriq (9G05CH.docx) bilan moslash
 Topshiriq bandlari tekshirildi: rollar, autentifikatsiya, fanlar, testlar (holat oqimi, kod, max_attempts, natija rejimlari, aralashtirish), savollar (3 tur, rasm, KaTeX, Excel import, Excel/Word eksport), savol banki, test yechish (timer, auto-save, tab_switches, fullscreen ixtiyoriy), natijalar (PDF/Excel eksport, reyting), admin paneli, responsive - HAMMASI MAVJUD (Bosqich 1-14).

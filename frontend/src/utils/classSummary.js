@@ -1,6 +1,7 @@
 import { translate } from '../i18n/core';
 import { parseApiError, errorWithHint } from './extractApiError';
 import { formatPoints } from './formatScore';
+import { localIsoDate } from './formatDate';
 
 // Sinf jamlama jadvali (o'qituvchi/admin) uchun toza yordamchilar: foiz tonlari, xato matnlari, CSV.
 
@@ -139,6 +140,6 @@ export function summaryCsvFileName(summary, now = new Date()) {
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40);
-  const d = now.toISOString().slice(0, 10);
+  const d = localIsoDate(now);
   return `jamlama-${base || 'sinf'}-${d}.csv`;
 }

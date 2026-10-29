@@ -2,6 +2,9 @@
 // Sinf nomlari, tavsif, login va test nomlari — ma'lumot, tarjima qilinmaydi.
 export default {
   accessBadge: { withNames: 'Sinflar: {names}' },
+  autoBadge: 'Avtomatik',
+  autoNoteOwner: "Bu guruh o'quvchilarning sinf darajasi bo'yicha avtomatik shakllanadi: a'zolar o'zi qo'shiladi va ko'chadi.",
+  autoNoteReadonly: "Avtomatik guruh ({owner} nomida). Barcha o'qituvchilar ko'ra oladi; tahrirlash va a'zolarni boshqarish faqat egasi yoki admin uchun.",
   summary: {
     copyAria_one: '{title}: {count} ta nomni nusxalash',
     copyAria_other: '{title}: {count} ta nomni nusxalash',

@@ -51,6 +51,15 @@
   flex-direction: column;
   gap: 16px;
 }
+.auth-legal {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.auth-legal a {
+  text-decoration: underline;
+}
 .auth-form__row {
   display: grid;
   grid-template-columns: 1fr 1fr;
