@@ -17,7 +17,6 @@ MIN_CHOICES = 2
 # Active testda o'zgartirib bo'lmaydigan maydonlar (o'quvchilar test yechayotgan bo'lishi mumkin).
 LOCKED_WHEN_NOT_DRAFT = (
     'subject', 'duration_minutes', 'difficulty', 'shuffle_questions', 'shuffle_choices', 'max_attempts',
-    'require_fullscreen',
 )
 
 
@@ -77,7 +76,8 @@ class TestSerializer(serializers.ModelSerializer):
             'grade_levels', 'language', 'language_level', 'created_at', 'updated_at',
         ]
         # status faqat activate/complete orqali o'zgaradi
-        read_only_fields = ['id', 'test_code', 'status', 'created_by', 'created_at', 'updated_at']
+        # require_fullscreen: to'liq ekran har doim majburiy — mijoz yuborgan qiymat e'tiborga olinmaydi.
+        read_only_fields = ['id', 'test_code', 'status', 'created_by', 'created_at', 'updated_at', 'require_fullscreen']
 
     def get_questions_count(self, obj):
         value = getattr(obj, 'questions_count', None)

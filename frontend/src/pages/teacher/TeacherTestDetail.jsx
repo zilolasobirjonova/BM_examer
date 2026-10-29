@@ -52,11 +52,6 @@ function TestSummary({ test }) {
       <li>{t('teacher.detail.minutes', { count: test.duration_minutes })}</li>
       <li>{t('teacher.detail.questionsCount', { count: test.questions_count ?? 0 })}</li>
       <li>{test.max_attempts === 0 ? t('teacher.detail.unlimitedAttempts') : t('teacher.detail.attemptsCount', { count: test.max_attempts })}</li>
-      {test.require_fullscreen && (
-        <li>
-          <Badge variant="info">{t('teacher.common.fullscreen')}</Badge>
-        </li>
-      )}
     </ul>
   );
 }

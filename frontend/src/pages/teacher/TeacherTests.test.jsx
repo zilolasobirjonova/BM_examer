@@ -58,14 +58,6 @@ const renderList = (route = '/teacher/tests') =>
   );
 
 describe('TeacherTests: holatlar', () => {
-  it('require_fullscreen testda "To‘liq ekran" nishoni bor, boshqasida yo‘q', async () => {
-    testsApi.listTests.mockResolvedValue(page([T(1, 'Algebra', { require_fullscreen: true }), T(2, 'Geometriya', { require_fullscreen: false })]));
-    renderList();
-    const a = await screen.findByRole('row', { name: /Algebra/ });
-    expect(within(a).getByText("To'liq ekran")).toBeInTheDocument();
-    expect(within(screen.getByRole('row', { name: /Geometriya/ })).queryByText("To'liq ekran")).toBeNull();
-  });
-
   it('yuklanish -> ro‘yxat: nom, kod, fan, status, qiyinlik, davomiylik, savollar, urinishlar (0 = Cheksiz)', async () => {
     const d = deferred();
     testsApi.listTests.mockReturnValueOnce(d.promise);

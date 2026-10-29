@@ -25,7 +25,7 @@ const QUESTIONS = [
   { id: 2, question_type: 'single', text: 'Ikkinchi savol', image: null, has_formula: false, points: 2, order: 2, choices: [{ id: 21, text: 'Bir', order: 0 }, { id: 22, text: 'Ikki', order: 1 }] },
 ];
 
-function startData({ requireFullscreen = false, leaveLimit = 2, tabSwitches = 0 } = {}) {
+function startData({ requireFullscreen = true, leaveLimit = 2, tabSwitches = 0 } = {}) {
   const now = Date.now();
   return {
     attempt: {

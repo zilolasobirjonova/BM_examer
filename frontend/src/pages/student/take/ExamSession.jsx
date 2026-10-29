@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiAlertTriangle, FiArrowLeft, FiArrowRight, FiCheckCircle, FiChevronUp, FiEye, FiInfo, FiMaximize, FiMinimize, FiMonitor, FiRefreshCw, FiX } from 'react-icons/fi';
+import { FiAlertTriangle, FiArrowLeft, FiArrowRight, FiCheckCircle, FiChevronUp, FiEye, FiInfo, FiMonitor, FiRefreshCw, FiX } from 'react-icons/fi';
 import { registerTabSwitch, saveAnswer, submitTest } from '../../../api/studentTests';
 import { Button, ConfirmModal, Spinner, Switch } from '../../../components/common';
 import ConnectionBanner from '../../../components/exam/ConnectionBanner';
@@ -84,7 +84,6 @@ export default function ExamSession({ testId, session, onReclaim }) {
   const [fatalMessage, setFatalMessage] = useState('');
   const [fsLeft, setFsLeft] = useState(false);
   const [fsDenied, setFsDenied] = useState(false);
-  const [fsWaived, setFsWaived] = useState(false); // brauzer to'liq ekranni rad etdi va o'quvchi undan voz kechdi
   const [soundOn, setSoundOn] = useState(loadSoundPref);
   const [takenOver, setTakenOver] = useState(null); // { message } — urinish boshqa qurilmaga ko'chirilgan
   const [leaveLimit, setLeaveLimit] = useState(() => Number(attempt.leave_limit) || null); // ruxsat etilgan chiqishlar soni (server)
@@ -223,8 +222,8 @@ export default function ExamSession({ testId, session, onReclaim }) {
   // ---- to'liq ekran (faqat test.require_fullscreen va brauzer qo'llab-quvvatlasa; aks holda xatti-harakat o'zgarmaydi)
   const fs = useFullscreen();
   useExitFullscreenOnUnmount();
-  const requireFs = Boolean(test.require_fullscreen);
-  const fsEnforced = requireFs && fs.supported && !fsWaived;
+  // To'liq ekran HAR DOIM majburiy; faqat brauzer API'ni qo'llamasa (iPhone Safari) o'tkazib yuboriladi (banner chiqadi).
+  const fsEnforced = fs.supported;
   useEffect(() => {
     if (!fsEnforced) return undefined;
     const onChange = () => {
@@ -243,11 +242,6 @@ export default function ExamSession({ testId, session, onReclaim }) {
       if (!aliveRef.current) return;
       setFsDenied(!ok && !document.fullscreenElement);
     });
-  };
-  const skipFullscreen = () => {
-    setFsWaived(true);
-    setFsDenied(false);
-    setFsLeft(false);
   };
 
   // ---- ovozli vaqt ogohlantirishi (ixtiyoriy; default o'chiq). AudioContext toggle bosilishi (foydalanuvchi harakati) ichida tayyorlanadi.
@@ -520,17 +514,6 @@ export default function ExamSession({ testId, session, onReclaim }) {
         </div>
         <ExamTimer expiresAt={attempt.expires_at} serverOffsetMs={serverOffsetMs} onExpire={startExpiry} onThreshold={onTimerThreshold} />
         {leaveLimit && <LeaveChip count={tabSwitches} limit={leaveLimit} />}
-        {fs.supported && !requireFs && (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={fs.active ? <FiMinimize aria-hidden="true" /> : <FiMaximize aria-hidden="true" />}
-            aria-pressed={fs.active}
-            onClick={() => (fs.active ? fs.exit() : fs.request())}
-          >
-            {t('exam.session.fullscreen')}
-          </Button>
-        )}
         <Button variant="primary" size="sm" icon={<FiCheckCircle aria-hidden="true" />} onClick={() => setConfirmOpen(true)} disabled={locked}>
           {t('exam.session.finish')}
         </Button>
@@ -566,19 +549,12 @@ export default function ExamSession({ testId, session, onReclaim }) {
             </div>
           )}
 
-          {requireFs && !fs.supported && (
+          {!fs.supported && (
             <div className="exam-banner exam-banner--info" role="status">
               <FiInfo className="exam-banner__icon" aria-hidden="true" />
               <div className="exam-banner__text">
                 {t('exam.session.fsUnsupported')}
               </div>
-            </div>
-          )}
-
-          {requireFs && fs.supported && fsWaived && (
-            <div className="exam-banner exam-banner--info" role="status">
-              <FiInfo className="exam-banner__icon" aria-hidden="true" />
-              <div className="exam-banner__text">{t('exam.session.fsWaived')}</div>
             </div>
           )}
 
@@ -696,7 +672,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
         <AutoSubmittedOverlay result={autoEnded.result} count={tabSwitches} limit={leaveLimit} onView={() => finish(autoEnded.result)} />
       )}
 
-      {fsMissing && <FullscreenOverlay left={fsLeft} switches={tabSwitches} denied={fsDenied} onEnter={enterFullscreen} onSkip={skipFullscreen} />}
+      {fsMissing && <FullscreenOverlay left={fsLeft} switches={tabSwitches} denied={fsDenied} onEnter={enterFullscreen} />}
 
       {takenOver && !finished && (
         <TakenOverOverlay

@@ -101,11 +101,6 @@ export default function TeacherTests() {
               <OlympiadBadge test={row} /> <TestLanguageBadge language={row.language} level={row.language_level} />
             </span>
           )}
-          {row.require_fullscreen && (
-            <span className="cell-sub">
-              <Badge variant="info">{t('teacher.common.fullscreen')}</Badge>
-            </span>
-          )}
         </>
       ),
     },

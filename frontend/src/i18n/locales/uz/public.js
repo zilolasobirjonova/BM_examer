@@ -42,7 +42,7 @@ export default {
     },
     rulesTitle: 'Imtihon qoidalari',
     rules: {
-      fullscreen: "Test to'liq ekranda yechilishi talab qilinishi mumkin. Qo'llab-quvvatlamaydigan qurilmalarda (masalan, iPhone) bu talab qo'llanmaydi.",
+      fullscreen: "Testlar to'liq ekranda yechiladi. Qo'llab-quvvatlamaydigan qurilmalarda (masalan, iPhone) bu talab qo'llanmaydi.",
       leave: "Boshqa oyna yoki ilovaga o'tish qayd etiladi. Oynadan ikkinchi marta chiqilsa, test avtomatik yakunlanadi.",
       time: "Vaqt server soati bo'yicha hisoblanadi va tugagach javoblaringiz avtomatik topshiriladi. Javoblar yechish davomida saqlanib boriladi.",
       attempts: "Odatda test bitta urinish bilan yechiladi; urinishlar soni har bir testda ko'rsatiladi.",

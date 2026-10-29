@@ -81,7 +81,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('ExamSession: to‘liq ekran talab qilinadi (require_fullscreen=true)', () => {
+describe('ExamSession: to‘liq ekran talab qilinadi', () => {
   it('to‘liq ekranda: overlay yo‘q, ogohlantirish matni to‘liq ekranni ham eslatadi', () => {
     fsm = mockFullscreen({ startActive: true });
     renderExam();
@@ -211,36 +211,16 @@ describe('ExamSession: brauzer to‘liq ekranni qo‘llab-quvvatlamaydi (iOS)', 
   });
 });
 
-describe('ExamSession: to‘liq ekran talab qilinmaydi (require_fullscreen=false) — hozirgi xatti-harakat', () => {
-  it('overlay ham, ma’lumot qatori ham yo‘q; to‘liq ekrandan chiqish sanalmaydi; ixtiyoriy almashgich bor', async () => {
-    fsm = mockFullscreen({ startActive: true });
-    const user = userEvent.setup();
+describe('ExamSession: to‘liq ekran HAR DOIM majburiy (flag qiymatidan qat’i nazar)', () => {
+  it('require_fullscreen=false (eski server/kesh) bo‘lsa ham qo‘llab-quvvatlovchi brauzerda overlay chiqadi; ixtiyoriy almashgich yo‘q', () => {
+    fsm = mockFullscreen();
     renderExam(startData({ requireFullscreen: false }));
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(screen.queryByText(/qo'llab-quvvatlamaydi/)).toBeNull();
-    expect(screen.getByText(/boshqa oynaga yoki ilovaga o'tish qayd etiladi/i)).not.toHaveTextContent('to\'liq ekran');
-    act(() => fsm.leave());
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(api.registerTabSwitch).not.toHaveBeenCalled();
-    // ixtiyoriy almashgich
-    const toggle = screen.getByRole('button', { name: "To'liq ekran" });
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await user.click(toggle);
-    expect(fsm.request).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(screen.getByRole('button', { name: "To'liq ekran" })).toHaveAttribute('aria-pressed', 'true'));
-    await user.click(screen.getByRole('button', { name: "To'liq ekran" }));
-    expect(fsm.exit).toHaveBeenCalled();
-    expect(api.registerTabSwitch).not.toHaveBeenCalled();
-  });
-
-  it('brauzer qo‘llab-quvvatlamasa almashgich ham chiqmaydi', () => {
-    fsm = mockFullscreen({ enabled: false });
-    renderExam(startData({ requireFullscreen: false }));
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleName("Davom etish uchun to'liq ekranga o'ting");
     expect(screen.queryByRole('button', { name: "To'liq ekran" })).toBeNull();
   });
 });
 
-describe('ExamSession: to‘liq ekran qo‘llab-quvvatlanmaydi / rad etiladi — o‘quvchi TO‘SILMAYDI (Bosqich 14b)', () => {
+describe('ExamSession: to‘liq ekran qo‘llab-quvvatlanmaydi — o‘tkazib yuboriladi; rad etilsa — majburiy (o‘tkazib yuborish yo‘q)', () => {
   it.each([
     ['document.fullscreenEnabled=false (iPhone Safari)', { enabled: false }],
     ['requestFullscreen funksiyasi yo‘q', { withoutRequest: true }],
@@ -257,38 +237,35 @@ describe('ExamSession: to‘liq ekran qo‘llab-quvvatlanmaydi / rad etiladi —
     await waitFor(() => expect(api.registerTabSwitch).toHaveBeenCalledTimes(1));
   });
 
-  it('brauzer RAD ETSA: xato + "To‘liq ekransiz davom etish"; bosilsa dialog ketadi, test davom etadi, chiqishlar hisoblanadi', async () => {
+  it('brauzer RAD ETSA: xato chiqadi, overlay qoladi, "To‘liq ekransiz davom etish" YO‘Q; qayta urinish mumkin', async () => {
     fsm = mockFullscreen({ rejectRequest: true });
     const user = userEvent.setup();
     renderExam();
-    // birinchi rad etishgacha "davom etish" tugmasi ko'rinmaydi (to'liq ekran talabi saqlanadi)
-    expect(screen.queryByRole('button', { name: /to‘liq ekransiz|to'liq ekransiz/i })).toBeNull();
     await user.click(screen.getByRole('button', { name: "To'liq ekranga o'tish" }));
     expect(await screen.findByText(/ruxsat bermadi/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: "To'liq ekransiz davom etish" }));
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(document.querySelector('.take__bar')).not.toHaveAttribute('inert');
-    expect(screen.getByText(/To'liq ekransiz davom etmoqdasiz/)).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'A javob' })).toBeEnabled();
-    blurAway();
-    await waitFor(() => expect(api.registerTabSwitch).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /ekransiz davom/i })).toBeNull();
+    expect(document.querySelector('.take__bar')).toHaveAttribute('inert');
+    await user.click(screen.getByRole('button', { name: "To'liq ekranga o'tish" }));
+    expect(fsm.request).toHaveBeenCalledTimes(2);
   });
 
-  it('brauzer so‘rovga JAVOB BERMASA (promise osilib qoladi): ~2.5 s dan keyin "rad etildi" va davom etish taklif qilinadi', async () => {
+  it('brauzer so‘rovga JAVOB BERMASA (promise osilib qoladi): ~2.5 s dan keyin "rad etildi", qayta urinish tugmasi qoladi', async () => {
     fsm = mockFullscreen({ hangRequest: true });
     const user = userEvent.setup();
     renderExam();
     await user.click(screen.getByRole('button', { name: "To'liq ekranga o'tish" }));
     expect(screen.queryByText(/ruxsat bermadi/)).toBeNull();
     expect(await screen.findByText(/ruxsat bermadi/, {}, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: "To'liq ekransiz davom etish" })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: "To'liq ekranga o'tish" })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /ekransiz davom/i })).toBeNull();
   });
 
-  it('a11y (axe): rad etilgandan keyingi dialog (davom etish tugmasi bilan)', async () => {
+  it('a11y (axe): rad etilgandan keyingi dialog', async () => {
     fsm = mockFullscreen({ rejectRequest: true });
     renderExam();
     await userEvent.click(screen.getByRole('button', { name: "To'liq ekranga o'tish" }));
-    await screen.findByRole('button', { name: "To'liq ekransiz davom etish" });
+    await screen.findByText(/ruxsat bermadi/);
     const v = await axeViolations();
     expect(v, formatViolations(v)).toEqual([]);
   });

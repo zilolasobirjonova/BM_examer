@@ -54,7 +54,6 @@ function Settings({ test }) {
     [t('admin.testDetail.settings.maxAttempts'), test.max_attempts === 0 ? t('admin.testDetail.settings.unlimited') : test.max_attempts],
     [t('admin.testDetail.settings.shuffleQuestions'), yesNo(test.shuffle_questions)],
     [t('admin.testDetail.settings.shuffleChoices'), yesNo(test.shuffle_choices)],
-    [t('admin.testDetail.settings.fullscreen'), yesNo(test.require_fullscreen)],
     [t('admin.testDetail.settings.showResults'), label(SHOW_RESULTS_LABELS, test.show_results)],
     [t('admin.testDetail.settings.created'), formatDate(test.created_at, { withTime: true })],
   ];

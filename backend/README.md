@@ -344,9 +344,10 @@ Requirements: `requirements.txt` — aniq pin qilingan runtime paketlar; `requir
 
 ## Test sozlamalari: to'liq ekran
 
-`Test.require_fullscreen` (bool, default `false`): o'qituvchi yaratish/tahrirlashda belgilaydi; test `active`/`completed`
-bo'lgach o'zgartirib bo'lmaydi (boshqa qulflangan maydonlar bilan bir xil `400`). Student `start` javobida
-`test.require_fullscreen` bor; test ro'yxati/detailida ham ko'rinadi. To'liq ekrandan chiqishni frontend mavjud
+`Test.require_fullscreen` (bool, default `true`): to'liq ekran HAR DOIM majburiy; API'da faqat o'qiladi (yozishda e'tiborga
+olinmaydi, qulf xatosi ham yo'q). Migratsiya `0008` barcha mavjud testlarni `true` qiladi. Student `start` javobida
+`test.require_fullscreen` bor. Majburlash FAQAT frontendda (brauzer to'liq ekranni qo'llab-quvvatlamasa — iPhone Safari —
+talab o'tkazib yuboriladi); backend to'liq ekransiz holat uchun to'siq qo'ymaydi. To'liq ekrandan chiqishni frontend mavjud
 `POST /api/tests/{id}/tab-switch/` orqali yuboradi (alohida endpoint yo'q; hisob `tab_switches` ga qo'shiladi).
 
 ## Qurilma nazorati (bitta urinish — bitta qurilma)
@@ -506,7 +507,7 @@ mos qolishi kerak; rasm ustuni formatni murakkablashtiradi va import bilan aylan
 ### Oynadan chiqishda avto-yakunlash
 
 `POST /api/tests/{id}/tab-switch/` (frontend har blur/visibilitychange/to'liq ekrandan chiqishda yuboradi;
-`require_fullscreen=false` testlarda ham hisoblanadi). Har chaqiruv `tab_switches += 1`.
+to'liq ekransiz qurilmalarda ham hisoblanadi). Har chaqiruv `tab_switches += 1`.
 Limit: `EXAM_LEAVE_LIMIT` (env, 1..10, default 2; global — testga alohida sozlama yo'q).
 
 - Limitga yetmagan: `{"tab_switches": 1, "limit": 2, "remaining": 1, "auto_submitted": false}`.

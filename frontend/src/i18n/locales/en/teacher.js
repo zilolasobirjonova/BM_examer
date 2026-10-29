@@ -217,7 +217,7 @@ export default {
     shuffleChoices: 'Shuffle the order of choices',
     shuffleChoicesHint: 'In each question, the answer choices appear in a different order for each student (answers cannot be copied from each other).',
     fullscreenSection: 'Fullscreen mode',
-    fullscreenLabel: 'Require taking the test in fullscreen',
+    fullscreenLabel: 'Taking the test in fullscreen is always required',
     fullscreenHint: 'If a student leaves fullscreen during the test, it is recorded like a tab switch and the student must return to continue. On some devices (for example iPhone) the browser does not support fullscreen — the requirement is not applied there.',
     create: 'Create test',
     errors: {
@@ -417,7 +417,6 @@ export default {
     open: 'Open',
     copy: 'Duplicate',
     delete: 'Delete',
-    fullscreen: 'Fullscreen',
     unlimited: 'Unlimited',
     times_one: '{count} time',
     times_other: '{count} times',

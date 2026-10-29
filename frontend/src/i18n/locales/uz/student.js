@@ -65,7 +65,6 @@ export default {
   card: {
     classOnly: 'Faqat sinfingiz uchun.',
     fullscreenBadge: "To'liq ekran",
-    fullscreenText: "Test to'liq ekranda yechiladi.",
     duration: 'Davomiyligi',
     minutes: '{count} daq',
     questions: 'Savollar',

@@ -54,7 +54,8 @@ class Test(models.Model):
     show_results = models.CharField(
         max_length=20, choices=ShowResults.choices, default=ShowResults.SCORE_ONLY
     )
-    require_fullscreen = models.BooleanField(default=False)
+    # To'liq ekran HAR DOIM majburiy (UI da; serializerda read-only). Maydon API kontrakti uchun saqlangan.
+    require_fullscreen = models.BooleanField(default=True)
     # Til testi: language ('' | en | ru) va language_level ('' | A1..C1). language_level berilsa language shart.
     # Daraja bo'lsa test faqat shu tildagi darajasi TENG o'quvchiga ko'rinadi (views.student_visible_q).
     language = models.CharField(

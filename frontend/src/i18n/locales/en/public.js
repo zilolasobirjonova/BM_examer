@@ -41,7 +41,7 @@ export default {
     },
     rulesTitle: 'Exam rules',
     rules: {
-      fullscreen: 'A test may require full-screen mode. On devices that do not support it (for example, iPhone) this requirement does not apply.',
+      fullscreen: 'Tests are taken in full-screen mode. On devices that do not support it (for example, iPhone) this requirement does not apply.',
       leave: 'Switching to another window or app is recorded. If you leave the window a second time, the test finishes automatically.',
       time: 'Time is counted by the server clock, and your answers are submitted automatically when it runs out. Answers are saved as you go.',
       attempts: 'A test is usually taken in a single attempt; the number of attempts is shown on each test.',

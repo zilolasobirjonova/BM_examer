@@ -108,7 +108,6 @@ export default {
       unlimited: 'Без ограничений',
       shuffleQuestions: 'Вопросы перемешиваются',
       shuffleChoices: 'Варианты перемешиваются',
-      fullscreen: 'Требуется полноэкранный режим',
       showResults: 'Показ результата',
       created: 'Создан',
     },

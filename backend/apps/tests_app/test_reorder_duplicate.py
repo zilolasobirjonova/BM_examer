@@ -175,7 +175,7 @@ class DuplicateTestTests(Base):
         super().setUp()
         Test.objects.filter(pk=self.test.pk).update(
             description='tavsif', duration_minutes=45, difficulty='hard', shuffle_questions=True,
-            shuffle_choices=True, max_attempts=3, show_results='detailed', require_fullscreen=True,
+            shuffle_choices=True, max_attempts=3, show_results='detailed', require_fullscreen=False,
             status='completed',
         )
         self.test.refresh_from_db()
@@ -196,8 +196,9 @@ class DuplicateTestTests(Base):
         self.assertEqual(new.assigned_classes.count(), 0)
         self.assertEqual(new.created_by_id, self.t1.id)
         for f in ('description', 'subject_id', 'duration_minutes', 'difficulty', 'shuffle_questions',
-                  'shuffle_choices', 'max_attempts', 'show_results', 'require_fullscreen'):
+                  'shuffle_choices', 'max_attempts', 'show_results'):
             self.assertEqual(getattr(new, f), getattr(self.test, f), f)
+        self.assertIs(new.require_fullscreen, True)  # to'liq ekran har doim majburiy (nusxada ham)
         self.assertEqual(r.data['questions_count'], 4)
         self.assertEqual(r.data['assigned_classes'], [])
         # asl test o'zgarmagan

@@ -108,7 +108,6 @@ export default {
       unlimited: 'Cheksiz',
       shuffleQuestions: 'Savollar aralashtiriladi',
       shuffleChoices: 'Variantlar aralashtiriladi',
-      fullscreen: "To'liq ekran talab qilinadi",
       showResults: "Natijani ko'rsatish",
       created: 'Yaratilgan',
     },

@@ -85,7 +85,6 @@ def duplicate_test(source, owner, title=None):
         shuffle_choices=source.shuffle_choices,
         max_attempts=source.max_attempts,
         show_results=source.show_results,
-        require_fullscreen=source.require_fullscreen,
         access=Test.Access.CODE,
         language=source.language,
         language_level=source.language_level,

@@ -40,8 +40,7 @@ export default function StudentTestDetail() {
     setStartError('');
     // To'liq ekran so'rovi FOYDALANUVCHI AMALI ichida, `await` dan OLDIN (aks holda brauzer rad etadi). Natijasi kutilmaydi va
     // rad etilsa (yoki qo'llab-quvvatlanmasa) test baribir boshlanadi: imtihon sahifasi o'zi to'liq ekran holatini tekshiradi.
-    const wantsFullscreen = Boolean(test?.require_fullscreen);
-    if (wantsFullscreen) requestFullscreen();
+    requestFullscreen(); // to'liq ekran har doim majburiy; qo'llab-quvvatlanmasa no-op
     try {
       const data = await startTest(id);
       beginSession(Number(id), data);
@@ -50,7 +49,7 @@ export default function StudentTestDetail() {
       const parsed = parseApiError(err);
       // Ruxsatsiz (sinfda emas) yoki yopilgan test: backend ataylab farqlamaydi (404) — mijoz ham bitta xabar beradi.
       setStartError(parsed.status === 404 ? classTestNotFound() : errorWithHint(err));
-      if (wantsFullscreen) exitFullscreen(); // test boshlanmadi: to'liq ekranda qolmaymiz
+      exitFullscreen(); // test boshlanmadi: to'liq ekranda qolmaymiz
       // Limit tugagan / test yopilgan bo'lsa ma'lumotni yangilaymiz (urinishlar soni, holat).
       if (parsed.code === 'max_attempts_reached' || parsed.code === 'test_not_active') reload();
       startingRef.current = false;
@@ -118,12 +117,8 @@ export default function StudentTestDetail() {
                 <TestLanguageBadge language={test.language} level={test.language_level} />
               </>
             )}
-            {test.require_fullscreen && (
-              <>
-                {' '}
-                <Badge variant="info">{t('student.card.fullscreenBadge')}</Badge>
-              </>
-            )}
+            {' '}
+            <Badge variant="info">{t('student.card.fullscreenBadge')}</Badge>
           </p>
           {test.description ? <p>{test.description}</p> : <p>{t('student.detail.noDescription')}</p>}
           <dl className="test-detail__facts">
@@ -164,12 +159,10 @@ export default function StudentTestDetail() {
             <li>
               {tx('student.detail.ruleLeave', { rec: <strong>{t('student.detail.ruleLeaveRec')}</strong>, auto: <strong>{t('student.detail.ruleLeaveAuto')}</strong> })}
             </li>
-            {test.require_fullscreen && (
-              <li>
-                {tx('student.detail.ruleFullscreen', { fs: <strong>{t('student.detail.ruleFullscreenB')}</strong>, rec: <strong>{t('student.detail.ruleLeaveRec')}</strong> })}
-                {!isFullscreenSupported() && ` ${t('student.detail.ruleFullscreenUnsupported')}`}
-              </li>
-            )}
+            <li>
+              {tx('student.detail.ruleFullscreen', { fs: <strong>{t('student.detail.ruleFullscreenB')}</strong>, rec: <strong>{t('student.detail.ruleLeaveRec')}</strong> })}
+              {!isFullscreenSupported() && ` ${t('student.detail.ruleFullscreenUnsupported')}`}
+            </li>
             <li>{tx('student.detail.ruleResume', { b: <strong>{t('student.detail.ruleResumeB')}</strong> })}</li>
             <li>{tx('student.detail.ruleExpire', { b: <strong>{t('student.detail.ruleExpireB')}</strong> })}</li>
             <li>{showResultsRule(test)}</li>

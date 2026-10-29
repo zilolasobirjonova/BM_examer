@@ -217,7 +217,7 @@ export default {
     shuffleChoices: 'Variantlar tartibini aralashtirish',
     shuffleChoicesHint: "Har bir savolda javob variantlari har o'quvchiga turlicha tartibda chiqadi (bir-biridan ko'chirib bo'lmaydi).",
     fullscreenSection: "To'liq ekran rejimi",
-    fullscreenLabel: "To'liq ekranda yechish talab qilinadi",
+    fullscreenLabel: "To'liq ekranda yechish har doim majburiy",
     fullscreenHint: "O'quvchi test davomida to'liq ekrandan chiqsa, bu tab almashtirish kabi qayd etiladi va u davom etish uchun qaytishi kerak. Ba'zi qurilmalarda (masalan iPhone) brauzer to'liq ekranni qo'llab-quvvatlamaydi — u yerda talab qo'llanmaydi.",
     create: 'Testni yaratish',
     errors: {
@@ -417,7 +417,6 @@ export default {
     open: 'Ochish',
     copy: 'Nusxa',
     delete: "O'chirish",
-    fullscreen: "To'liq ekran",
     unlimited: 'Cheksiz',
     times_one: '{count} marta',
     times_other: '{count} marta',

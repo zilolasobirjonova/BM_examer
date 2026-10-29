@@ -84,18 +84,6 @@ describe('StudentTestDetail: to‘liq ekran talab qilinadigan test', () => {
     expect(rules).toHaveTextContent("Qurilmangiz to'liq ekranni qo'llab-quvvatlamaydi — talab qo'llanmaydi");
   });
 
-  it('talab yo‘q testda hech narsa ko‘rsatilmaydi va to‘liq ekran so‘ralmaydi', async () => {
-    fsm = mockFullscreen();
-    studentApi.getStudentTest.mockResolvedValue(T({ require_fullscreen: false }));
-    const user = userEvent.setup();
-    renderDetail();
-    const rules = (await screen.findByRole('heading', { name: 'Qoidalar' })).closest('section');
-    expect(rules).not.toHaveTextContent("to'liq ekranda yechiladi");
-    await user.click(screen.getByRole('button', { name: 'Testni boshlash' }));
-    expect(await screen.findByText('TAKE SAHIFASI')).toBeInTheDocument();
-    expect(fsm.request).not.toHaveBeenCalled();
-  });
-
   it('"Testni boshlash": requestFullscreen start so‘rovidan OLDIN (user gesture ichida, await’siz) chaqiriladi', async () => {
     fsm = mockFullscreen();
     const gate = deferred();
@@ -158,15 +146,10 @@ describe('TestCard: to‘liq ekran', () => {
       </MemoryRouter>,
     );
 
-  it('talab qilinsa nishon va izoh bor', async () => {
+  it('to‘liq ekran nishoni/izohi kartada yo‘q (har doim majburiy — shovqin)', async () => {
     renderCard(T({ require_fullscreen: true }));
-    expect(screen.getByText("To'liq ekran")).toBeInTheDocument();
-    expect(screen.getByText("Test to'liq ekranda yechiladi.")).toBeInTheDocument();
+    expect(screen.queryByText("To'liq ekran")).toBeNull();
     const v = await axeViolations();
     expect(v, formatViolations(v)).toEqual([]);
-  });
-  it('talab qilinmasa yo‘q', () => {
-    renderCard(T({ require_fullscreen: false }));
-    expect(screen.queryByText("To'liq ekran")).toBeNull();
   });
 });

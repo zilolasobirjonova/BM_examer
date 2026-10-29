@@ -8,10 +8,9 @@ import { useT } from '../../i18n';
  * To'liq ekran talab qilinadigan testda to'liq ekranda bo'lmaganda savollar USTIDAN chiqadigan bloklovchi oyna.
  * Taymer to'xtamaydi (server vaqti), vaqt tugasa ota komponent bu oynani olib tashlaydi va avto-topshirish davom etadi.
  * `left` — foydalanuvchi to'liq ekrandan chiqib ketgan (aniq ogohlantirish); aks holda (masalan sahifa yangilangan) oddiy taklif.
- * `denied` — brauzer to'liq ekranga o'tishni rad etdi (yoki javob bermadi): o'quvchi testni boshlay olmay qolmasligi uchun
- * `onSkip` bilan "To'liq ekransiz davom etish" taklif etiladi (oynadan chiqishlar baribir hisoblanadi va o'qituvchiga ko'rinadi).
+ * `denied` — brauzer to'liq ekranga o'tishni rad etdi (yoki javob bermadi): xabar chiqadi, to'liq ekran MAJBURIY — o'tkazib yuborish yo'q.
  */
-export default function FullscreenOverlay({ left = false, switches = 0, denied = false, onEnter, onSkip }) {
+export default function FullscreenOverlay({ left = false, switches = 0, denied = false, onEnter }) {
   const t = useT();
   const ref = useRef(null);
   const buttonRef = useRef(null);
@@ -49,20 +48,13 @@ export default function FullscreenOverlay({ left = false, switches = 0, denied =
         {denied && (
           <p className="take__lock-error" role="alert">
             {t('exam.fullscreen.denied')}
-            {onSkip ? ` ${t('exam.fullscreen.deniedSkip')}` : ''}
           </p>
         )}
         <div className="take__lock-actions">
           <Button ref={buttonRef} variant="primary" icon={<FiMaximize aria-hidden="true" />} onClick={onEnter}>
             {t('exam.fullscreen.enter')}
           </Button>
-          {denied && onSkip && (
-            <Button variant="secondary" onClick={onSkip}>
-              {t('exam.fullscreen.skip')}
-            </Button>
-          )}
         </div>
-        {denied && onSkip && <p className="take__lock-note">{t('exam.fullscreen.skipNote')}</p>}
       </div>
     </div>
   );

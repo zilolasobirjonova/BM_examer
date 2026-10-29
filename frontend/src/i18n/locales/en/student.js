@@ -64,7 +64,6 @@ export default {
   card: {
     classOnly: 'For your class only.',
     fullscreenBadge: 'Full screen',
-    fullscreenText: 'This test is taken in full-screen mode.',
     duration: 'Duration',
     minutes: '{count} min',
     questions: 'Questions',

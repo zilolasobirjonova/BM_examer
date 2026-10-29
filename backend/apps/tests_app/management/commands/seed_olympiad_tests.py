@@ -117,7 +117,7 @@ class Command(BaseCommand):
         subject, _ = Subject.objects.get_or_create(name__iexact=entry['subject'], defaults={'name': entry['subject']})
         test = Test.objects.create(
             title=entry['title'], description=entry['description'], subject=subject, created_by=teacher,
-            duration_minutes=DURATION_MINUTES, difficulty=Difficulty.HARD, max_attempts=1, require_fullscreen=True,
+            duration_minutes=DURATION_MINUTES, difficulty=Difficulty.HARD, max_attempts=1,
             status=Test.Status.DRAFT, access=Test.Access.CODE,
             language=entry['language'], language_level=entry['language_level'],
         )  # shuffle_questions / shuffle_choices = standart (True)

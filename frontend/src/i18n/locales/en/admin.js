@@ -108,7 +108,6 @@ export default {
       unlimited: 'Unlimited',
       shuffleQuestions: 'Questions are shuffled',
       shuffleChoices: 'Choices are shuffled',
-      fullscreen: 'Fullscreen required',
       showResults: 'Result display',
       created: 'Created',
     },

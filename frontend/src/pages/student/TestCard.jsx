@@ -42,11 +42,6 @@ export default function TestCard({ test, headingLevel = 2 }) {
           <ClassTestBadge /> <span>{t('student.card.classOnly')}</span>
         </p>
       )}
-      {test.require_fullscreen && (
-        <p className="test-card__flag">
-          <Badge variant="info">{t('student.card.fullscreenBadge')}</Badge> <span>{t('student.card.fullscreenText')}</span>
-        </p>
-      )}
       <dl className="test-card__facts">
         <div>
           <dt>{t('student.card.duration')}</dt>

@@ -379,19 +379,10 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
 
         <section className="card test-form__section" aria-labelledby="tf-fullscreen">
           <h2 id="tf-fullscreen">{t('teacher.form.fullscreenSection')}</h2>
-          <div className="test-form__switches">
-            <Switch
-              label={t('teacher.form.fullscreenLabel')}
-              hint={
-                lockedBy('requireFullscreen')
-                  ? lockHint
-                  : t('teacher.form.fullscreenHint')
-              }
-              checked={values.requireFullscreen}
-              onChange={set('requireFullscreen')}
-              disabled={lockedBy('requireFullscreen')}
-            />
-          </div>
+          <p>
+            <strong>{t('teacher.form.fullscreenLabel')}</strong>
+          </p>
+          <p className="field__hint">{t('teacher.form.fullscreenHint')}</p>
         </section>
 
         <div className="test-form__actions">

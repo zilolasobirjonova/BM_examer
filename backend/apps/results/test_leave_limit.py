@@ -111,7 +111,8 @@ class LeaveLimitTests(Base):
         self.assertEqual((r.data['attempt']['tab_switches'], r.data['attempt']['leave_limit']), (1, 2))
 
     def test_works_without_require_fullscreen(self):
-        self.assertFalse(self.test.require_fullscreen)
+        # Backend to'liq ekransiz holat uchun alohida to'siq qo'ymaydi (iPhone va h.k.): faqat chiqish hisobi.
+        type(self.test).objects.filter(pk=self.test.pk).update(require_fullscreen=False)
         self.post('start')
         self.assertEqual(self.post('tab-switch').data['tab_switches'], 1)
 

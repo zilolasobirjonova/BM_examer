@@ -64,7 +64,6 @@ export default {
   card: {
     classOnly: 'Только для вашего класса.',
     fullscreenBadge: 'Полный экран',
-    fullscreenText: 'Тест проходится в полноэкранном режиме.',
     duration: 'Длительность',
     minutes: '{count} мин',
     questions: 'Вопросы',
