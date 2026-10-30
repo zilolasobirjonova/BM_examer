@@ -210,11 +210,11 @@ class ResetPasswordTests(TestCase):
         self.assertFalse(self.admin.must_change_password)
         self.assertEqual(self.reset(self.admin, type('X', (), {'pk': 999999})).status_code, 404)
 
-    def test_teacher_only_own_class_students(self):
-        self.assertEqual(self.reset(self.teacher, self.student).status_code, 200)
-        for target in (self.stranger, self.other_student, self.other_teacher, self.admin, self.teacher):
+    def test_teacher_cannot_reset_anyone(self):
+        """Foydalanuvchi qarori: o'quvchi parolini tiklash FAQAT admin; o'qituvchi (o'z sinfi o'quvchisi ham) -> 403."""
+        for target in (self.student, self.stranger, self.other_student, self.other_teacher, self.admin, self.teacher):
             r = self.reset(self.teacher, target)
-            self.assertEqual(r.status_code, 404, target.username)
+            self.assertEqual(r.status_code, 403, target.username)
             target.refresh_from_db()
             self.assertFalse(target.must_change_password)
             self.assertIsNone(target.password_reset_at)
@@ -227,9 +227,8 @@ class ResetPasswordTests(TestCase):
     def test_inactive_user_rejected(self):
         self.student.is_active = False
         self.student.save()
-        for actor in (self.admin, self.teacher):
-            r = self.reset(actor, self.student)
-            self.assertEqual((r.status_code, r.data['code']), (400, 'user_inactive'))
+        r = self.reset(self.admin, self.student)
+        self.assertEqual((r.status_code, r.data['code']), (400, 'user_inactive'))
         self.student.refresh_from_db()
         self.assertFalse(self.student.must_change_password)
 

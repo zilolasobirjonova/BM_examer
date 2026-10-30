@@ -28,7 +28,7 @@ class AutoGradeClassTests(TestCase):
         s = make_user('s1', 'student', grade_level=9)
         cls = auto(9)
         self.assertEqual(cls.name, '9-sinf')
-        self.assertEqual(cls.owner, self.t1)  # birinchi faol o'qituvchi
+        self.assertEqual(cls.owner, self.t1)  # admin yo'q -> birinchi faol o'qituvchi
         self.assertEqual(member_ids(cls), {s.pk})
         self.assertFalse(Notification.objects.filter(user=s).exists())  # shovqin yo'q
 
@@ -86,18 +86,30 @@ class AutoGradeClassTests(TestCase):
         self.assertEqual(SchoolClass.objects.filter(auto_grade=8).count(), 1)
         self.assertEqual(member_ids(auto(8)), {s.pk for s in ss})
 
-    def test_owner_fallback_admin_and_none(self):
+    def test_owner_prefers_admin_then_teacher_then_none(self):
+        SchoolClass.objects.all().delete()
+        adm = make_user('adm', 'admin')
+        make_user('s1', 'student', grade_level=2)
+        self.assertEqual(auto(2).owner, adm)  # admin bor -> egasi admin (o'qituvchilar bor bo'lsa ham)
+        SchoolClass.objects.all().delete()
+        adm.is_active = False
+        adm.save()
+        make_user('s2', 'student', grade_level=3)
+        self.assertEqual(auto(3).owner, self.t1)  # faol admin yo'q -> birinchi faol o'qituvchi
         SchoolClass.objects.all().delete()
         self.t1.is_active = False
         self.t1.save()
         self.t2.is_active = False
         self.t2.save()
-        make_user('s0', 'student', grade_level=3)
-        self.assertIsNone(auto(3))  # egasi yo'q
-        adm = make_user('adm', 'admin')
-        s = make_user('s1', 'student', grade_level=3)
-        self.assertEqual(auto(3).owner, adm)
-        self.assertEqual(member_ids(auto(3)), {s.pk})
+        make_user('s0', 'student', grade_level=5)
+        self.assertIsNone(auto(5))  # egasi yo'q
+
+    def test_existing_auto_group_owner_unchanged_when_admin_appears(self):
+        make_user('s1', 'student', grade_level=6)
+        self.assertEqual(auto(6).owner, self.t1)
+        make_user('adm', 'admin')
+        make_user('s2', 'student', grade_level=6)
+        self.assertEqual(auto(6).owner, self.t1)  # mavjud guruh o'z holicha qoladi
 
     def test_name_clash_with_owner_manual_class(self):
         SchoolClass.objects.create(name='4-SINF', owner=self.t1)
@@ -157,64 +169,66 @@ class AutoGradeClassTests(TestCase):
 
 
 class AutoGradeClassAccessTests(TestCase):
-    """Avto-guruhlar: hamma o'qituvchi O'QIYDI (ro'yxat, tafsilot, a'zolar, jadval); yozish faqat egasi/admin."""
+    """Avto-guruhlar: admin va o'qituvchi O'QIYDI (ro'yxat, tafsilot, a'zolar, jadval); yozish FAQAT admin."""
 
     def setUp(self):
-        self.t1 = make_user('t1', 'teacher')  # birinchi teacher -> avto-guruhlar egasi
+        self.admin = make_user('adm', 'admin')  # birinchi admin -> avto-guruhlar egasi
+        self.t1 = make_user('t1', 'teacher')
         self.t2 = make_user('t2', 'teacher')
-        self.admin = make_user('adm', 'admin')
         self.student = make_user('s1', 'student', grade_level=7)
         self.cls = auto(7)
         self.manual_t1 = SchoolClass.objects.create(name='Yopiq', owner=self.t1)
 
-    def test_owner_is_t1(self):
-        self.assertEqual(self.cls.owner_id, self.t1.pk)
+    def test_owner_is_admin(self):
+        self.assertEqual(self.cls.owner_id, self.admin.pk)
 
-    def test_other_teacher_sees_auto_group_in_list_and_detail(self):
-        c = client_for(self.t2)
-        ids = {row['id'] for row in c.get('/api/classes/').json()['results']}
-        self.assertIn(self.cls.pk, ids)
-        self.assertNotIn(self.manual_t1.pk, ids)  # boshqaning qo'lda sinfi ko'rinmaydi
-        r = c.get(f'/api/classes/{self.cls.pk}/')
-        self.assertEqual(r.status_code, 200)
-        self.assertFalse(r.json()['can_edit'])
-        self.assertEqual(r.json()['auto_grade'], 7)
-        self.assertEqual(c.get(f'/api/classes/{self.manual_t1.pk}/').status_code, 404)
+    def test_any_teacher_sees_all_classes_in_list_and_detail(self):
+        for who in (self.t1, self.t2):
+            c = client_for(who)
+            ids = {row['id'] for row in c.get('/api/classes/').json()['results']}
+            self.assertEqual(ids, {self.cls.pk, self.manual_t1.pk})  # boshqaning qo'lda sinfi ham ko'rinadi
+            r = c.get(f'/api/classes/{self.cls.pk}/')
+            self.assertEqual(r.status_code, 200)
+            self.assertFalse(r.json()['can_edit'])
+            self.assertEqual(r.json()['auto_grade'], 7)
+            self.assertEqual(c.get(f'/api/classes/{self.manual_t1.pk}/').status_code, 200)
 
-    def test_can_edit_flag_for_owner_and_admin(self):
-        self.assertTrue(client_for(self.t1).get(f'/api/classes/{self.cls.pk}/').json()['can_edit'])
+    def test_can_edit_flag_admin_only(self):
+        self.assertFalse(client_for(self.t1).get(f'/api/classes/{self.manual_t1.pk}/').json()['can_edit'])
         self.assertTrue(client_for(self.admin).get(f'/api/classes/{self.cls.pk}/').json()['can_edit'])
 
-    def test_other_teacher_reads_members(self):
+    def test_teacher_reads_members(self):
         r = client_for(self.t2).get(f'/api/classes/{self.cls.pk}/students/')
         self.assertEqual(r.status_code, 200)
         self.assertEqual(len(r.json()['results']), 1)
 
-    def test_other_teacher_cannot_write_auto_group(self):
-        c = client_for(self.t2)
-        url = f'/api/classes/{self.cls.pk}/'
-        self.assertEqual(c.patch(url, {'name': 'Hack'}, format='json').status_code, 403)
-        self.assertEqual(c.put(url, {'name': 'Hack'}, format='json').status_code, 403)
-        self.assertEqual(c.delete(url).status_code, 403)
-        other = make_user('s2', 'student')
-        r = c.post(f'{url}students/', {'student_ids': [other.pk]}, format='json')
-        self.assertEqual(r.status_code, 404)
-        self.assertEqual(c.delete(f'{url}students/{self.student.pk}/').status_code, 404)
-        r = c.post(f'{url}students/remove/', {'student_ids': [self.student.pk]}, format='json')
-        self.assertEqual(r.status_code, 404)
-        self.cls.refresh_from_db()
-        self.assertNotEqual(self.cls.name, 'Hack')
+    def test_teacher_cannot_write_any_class(self):
+        for who, cls in ((self.t2, self.cls), (self.t1, self.manual_t1)):  # t1 o'z sinfida ham yozolmaydi
+            c = client_for(who)
+            url = f'/api/classes/{cls.pk}/'
+            self.assertEqual(c.patch(url, {'name': 'Hack'}, format='json').status_code, 403)
+            self.assertEqual(c.put(url, {'name': 'Hack'}, format='json').status_code, 403)
+            self.assertEqual(c.delete(url).status_code, 403)
+            other = make_user(f'x{who.pk}', 'student')
+            r = c.post(f'{url}students/', {'student_ids': [other.pk]}, format='json')
+            self.assertEqual(r.status_code, 403)
+            self.assertEqual(c.delete(f'{url}students/{self.student.pk}/').status_code, 403)
+            r = c.post(f'{url}students/remove/', {'student_ids': [self.student.pk]}, format='json')
+            self.assertEqual(r.status_code, 403)
+            cls.refresh_from_db()
+            self.assertNotEqual(cls.name, 'Hack')
         self.assertIn(self.student.pk, member_ids(self.cls))
 
-    def test_owner_and_admin_can_edit(self):
-        r = client_for(self.t1).patch(f'/api/classes/{self.cls.pk}/', {'description': 'Yangi'}, format='json')
-        self.assertEqual(r.status_code, 200, r.content)
+    def test_admin_can_edit_auto_and_manual_teacher_class(self):
         r = client_for(self.admin).patch(f'/api/classes/{self.cls.pk}/', {'description': 'Admin'}, format='json')
         self.assertEqual(r.status_code, 200, r.content)
+        r = client_for(self.admin).patch(f'/api/classes/{self.manual_t1.pk}/', {'description': 'A'}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)  # "9-A" kabi o'qituvchi egasi sinfini admin tahrirlaydi
 
-    def test_other_teacher_opens_summary_and_student_cannot(self):
-        r = client_for(self.t2).get(f'/api/classes/{self.cls.pk}/summary/')
-        self.assertNotEqual(r.status_code, 404, r.content)  # jamlama ruxsati bor (400 — hali test yo'q)
-        self.assertNotEqual(r.status_code, 403, r.content)
-        self.assertEqual(client_for(self.t2).get(f'/api/classes/{self.manual_t1.pk}/summary/').status_code, 404)
+    def test_teacher_opens_any_summary_and_student_cannot(self):
+        for who in (self.t1, self.t2):
+            for cls in (self.cls, self.manual_t1):
+                r = client_for(who).get(f'/api/classes/{cls.pk}/summary/')
+                self.assertNotEqual(r.status_code, 404, r.content)  # jamlama ruxsati bor (400 - hali test yo'q)
+                self.assertNotEqual(r.status_code, 403, r.content)
         self.assertEqual(client_for(self.student).get(f'/api/classes/{self.cls.pk}/summary/').status_code, 403)

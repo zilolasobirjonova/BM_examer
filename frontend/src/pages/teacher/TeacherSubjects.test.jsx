@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import TeacherSubjects from './TeacherSubjects';
 import * as subjectsApi from '../../api/subjects';
@@ -23,33 +23,30 @@ beforeEach(() => {
   subjectsApi.listSubjects.mockImplementation(() => Promise.resolve(page(ROWS)));
 });
 
-describe('TeacherSubjects (FR-SUBJ-2)', () => {
-  it('jadval render bo‘ladi; qo‘shish, tahrirlash, o‘chirish tugmalari teacher uchun bor', async () => {
+describe('TeacherSubjects (foydalanuvchi qarori: faqat o‘qish)', () => {
+  it('jadval render bo‘ladi; qo‘shish, tahrirlash, o‘chirish tugmalari teacher uchun YO‘Q; izoh BOR', async () => {
     renderPage(<TeacherSubjects />, { user: teacher });
     const row = await screen.findByRole('row', { name: /Matematika/ });
     expect(screen.getByRole('heading', { level: 1, name: 'Fanlar' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /fan qo'shish/i })).toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: /Tahrirlash/ })).toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: /O'chirish/ })).toBeInTheDocument();
+    expect(screen.getByText('Fizika')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /fan qo'shish/i })).toBeNull();
+    expect(within(row).queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: /amallar/i })).toBeNull();
+    expect(screen.getByRole('note')).toHaveTextContent('Sinflar va fanlarni faqat administrator boshqaradi.');
+    expect(subjectsApi.createSubject).not.toHaveBeenCalled();
   });
 
-  it('teacher fanni tahrirlaydi va o‘chiradi (API chaqiriladi)', async () => {
-    subjectsApi.updateSubject.mockResolvedValue(S(2, 'Fizika 2'));
-    subjectsApi.deleteSubject.mockResolvedValue(null);
+  it('qidiruv hamon ishlaydi (faqat o‘qish)', async () => {
     renderPage(<TeacherSubjects />, { user: teacher });
     await screen.findByText('Fizika');
-    await userEvent.click(screen.getByRole('button', { name: /Tahrirlash: Fizika/ }));
-    const dialog = await screen.findByRole('dialog');
-    const name = within(dialog).getByLabelText(/Nomi/);
-    await userEvent.clear(name);
-    await userEvent.type(name, 'Fizika 2');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Saqlash' }));
-    expect(subjectsApi.updateSubject).toHaveBeenCalledWith(2, expect.objectContaining({ name: 'Fizika 2' }));
+    await userEvent.type(screen.getByRole('searchbox'), 'fiz');
+    await waitFor(() => expect(subjectsApi.listSubjects.mock.calls.at(-1)[0]).toMatchObject({ search: 'fiz' }));
+  });
 
-    await userEvent.click(await screen.findByRole('button', { name: "O'chirish: Fizika" }));
-    const confirm = await screen.findByRole('dialog');
-    await userEvent.click(within(confirm).getByRole('button', { name: /O'chirish|Ha/ }));
-    expect(subjectsApi.deleteSubject).toHaveBeenCalledWith(2);
+  it('bo‘sh holatda "fanlarni administrator qo‘shadi"', async () => {
+    subjectsApi.listSubjects.mockImplementation(() => Promise.resolve(page([])));
+    renderPage(<TeacherSubjects />, { user: teacher });
+    expect(await screen.findByText("Fanlarni administrator qo'shadi.")).toBeInTheDocument();
   });
 
   it('a11y: axe violation yo‘q', async () => {

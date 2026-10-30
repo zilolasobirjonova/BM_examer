@@ -78,7 +78,7 @@ export default function QuestionsAnalysisTab({ test }) {
 
   const classesState = useAsync((signal) => listClasses({ page_size: 200, ordering: 'name' }, { signal }), 'analysis-class-options');
   const classOptions = useMemo(() => {
-    const list = (classesState.data?.results ?? []).filter((c) => c.can_edit !== false).map((c) => ({ value: String(c.id), label: c.name }));
+    const list = (classesState.data?.results ?? []).map((c) => ({ value: String(c.id), label: c.name }));
     if (classFilter && !list.some((o) => o.value === classFilter)) list.push({ value: classFilter, label: t('teacher.results.classFallback', { id: classFilter }) });
     return [{ value: '', label: t('teacher.results.allClasses') }, ...list];
   }, [classesState.data, classFilter, t]);

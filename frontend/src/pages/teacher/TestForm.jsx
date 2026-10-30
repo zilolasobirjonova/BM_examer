@@ -8,6 +8,7 @@ import AccessPicker from '../../components/classes/AccessPicker';
 import GradePicker from '../../components/grades/GradePicker';
 import { Button, Input, NumberInput, RadioGroup, Select, Switch, Textarea } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
+import useAuth from '../../hooks/useAuth';
 import { useI18n } from '../../i18n';
 import { languageLevelOptions, languageOptions, parseLanguage } from '../../utils/languageLevels';
 import { parseApiError } from '../../utils/extractApiError';
@@ -67,6 +68,7 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
   const [errors, setErrors] = useState({});
   const [banner, setBanner] = useState('');
   const [saving, setSaving] = useState(false);
+  const { user } = useAuth(); // fanni faqat admin qo'shadi
   const [subjectModal, setSubjectModal] = useState(false);
   const [createdSubjects, setCreatedSubjects] = useState([]);
   const [focusNonce, setFocusNonce] = useState(0);
@@ -202,7 +204,7 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
                 disabled={lockedBy('subject')}
                 hint={lockedBy('subject') ? lockHint : undefined}
               />
-              {!lockedBy('subject') && (
+              {!lockedBy('subject') && user?.role === 'admin' && (
                 <Button ref={addSubjectRef} variant="secondary" icon={<FiPlus aria-hidden="true" />} onClick={() => setSubjectModal(true)}>
                   {t('teacher.form.addSubject')}
                 </Button>

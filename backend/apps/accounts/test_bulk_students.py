@@ -133,8 +133,13 @@ class BulkStudentsTests(BulkBase):
         self.assertIs(lr.data['user']['must_change_password'], True)
         self.assertEqual(bearer(lr.data['access']).get('/api/tests/').status_code, 403)
 
-    def test_teacher_allowed_student_forbidden_anonymous_unauthorized(self):
-        self.assertEqual(self.upload(csv_file('full_name\nAbcd Efg\n'), self.teacher).status_code, 201)
+    def test_admin_only_teacher_student_forbidden_anonymous_unauthorized(self):
+        # Foydalanuvchi qarori: ommaviy import (sinf bilan bog'liq yozuv) FAQAT admin; o'qituvchi -> 403
+        self.assertEqual(self.upload(csv_file('full_name\nAbcd Efg\n'), self.teacher).status_code, 403)
+        self.assertEqual(self.upload(csv_file('full_name\nAbcd Efg\n'), self.teacher, class_id=self.cls.pk)
+                         .status_code, 403)
+        self.assertFalse(self.students().exists())
+        self.assertEqual(self.upload(csv_file('full_name\nAbcd Efg\n')).status_code, 201)
         stud = make_user('somestud')
         self.assertEqual(self.upload(csv_file('full_name\nBcde Fgh\n'), stud).status_code, 403)
         r = APIClient().post(URL, {'file': csv_file('full_name\nBcde Fgh\n')}, format='multipart')
@@ -273,8 +278,8 @@ class BulkStudentsTests(BulkBase):
 class BulkClassTests(BulkBase):
     CSV = 'full_name\nKarimov Aziz\nValiyeva Zilola\nSodiqov Umar\n'
 
-    def test_teacher_own_class_membership_and_notifications(self):
-        r = self.upload(csv_file(self.CSV), self.teacher, class_id=self.cls.pk)
+    def test_admin_class_membership_and_notifications(self):
+        r = self.upload(csv_file(self.CSV), self.admin, class_id=self.cls.pk)
         self.assertEqual(r.status_code, 201, r.data)
         self.assertEqual((r.data['created'], r.data['class_added']), (3, 3))
         ids = [User.objects.get(username=a['username']).pk for a in r.data['accounts']]
@@ -283,9 +288,9 @@ class BulkClassTests(BulkBase):
         notes = Notification.objects.filter(kind=Notification.Kind.CLASS_ADDED)
         self.assertEqual(set(notes.values_list('user_id', flat=True)), set(ids))
 
-    def test_teacher_foreign_or_bad_class_rejected_nothing_created(self):
-        for bad in (self.other_cls.pk, 999999, 'abc', '-1', '0', '1e3'):
-            r = self.upload(csv_file(self.CSV), self.teacher, class_id=bad)
+    def test_bad_class_rejected_nothing_created(self):
+        for bad in (999999, 'abc', '-1', '0', '1e3'):
+            r = self.upload(csv_file(self.CSV), self.admin, class_id=bad)
             self.assertEqual((r.status_code, r.data['code']), (400, 'invalid_class'), bad)
         self.assertFalse(self.students().exists())
 
@@ -298,7 +303,7 @@ class BulkClassTests(BulkBase):
         def count(n, prefix):
             rows = '\n'.join(f'{prefix}{i}a Ism{i}' for i in range(n))
             with CaptureQueriesContext(connection) as ctx:
-                r = self.upload(csv_file('full_name\n' + rows), self.teacher, class_id=self.cls.pk)
+                r = self.upload(csv_file('full_name\n' + rows), self.admin, class_id=self.cls.pk)
             self.assertEqual(r.status_code, 201, r.data)
             return len(ctx)
 
@@ -308,7 +313,7 @@ class BulkClassTests(BulkBase):
 
 class BulkXlsxResponseTests(BulkBase):
     def test_xlsx_response(self):
-        r = self.upload(csv_file('full_name\nKarimov Aziz\nOʻrinova Dilnoza\n'), self.teacher,
+        r = self.upload(csv_file('full_name\nKarimov Aziz\nOʻrinova Dilnoza\n'), self.admin,
                         class_id=self.cls.pk, response='xlsx')
         self.assertEqual(r.status_code, 201)
         self.assertIn('no-store', r['Cache-Control'])
@@ -352,16 +357,16 @@ class BulkXlsxResponseTests(BulkBase):
 
 class BulkTemplateTests(BulkBase):
     def test_template(self):
-        for actor in (self.admin, self.teacher):
-            r = client_for(actor).get(URL + 'template/')
-            self.assertEqual(r.status_code, 200)
-            self.assertIn('attachment', r['Content-Disposition'])
-            ws = load_workbook(io.BytesIO(r.content)).active
-            self.assertEqual(
-                [c.value for c in ws[1]], ['full_name', 'username', 'grade', 'english_level', 'russian_level']
-            )
-            self.assertEqual(ws.max_row, 3)
-        self.assertEqual(client_for(actor).get(URL + 'template/?format=json').status_code, 200)  # format e'tiborsiz
+        r = client_for(self.admin).get(URL + 'template/')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('attachment', r['Content-Disposition'])
+        ws = load_workbook(io.BytesIO(r.content)).active
+        self.assertEqual(
+            [c.value for c in ws[1]], ['full_name', 'username', 'grade', 'english_level', 'russian_level']
+        )
+        self.assertEqual(ws.max_row, 3)
+        self.assertEqual(client_for(self.teacher).get(URL + 'template/').status_code, 403)
+        self.assertEqual(client_for(self.admin).get(URL + 'template/?format=json').status_code, 200)
 
     def test_template_permissions_and_roundtrip(self):
         self.assertEqual(client_for(make_user('s')).get(URL + 'template/').status_code, 403)

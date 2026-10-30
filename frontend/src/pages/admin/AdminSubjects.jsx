@@ -104,7 +104,11 @@ function SubjectFormModal({ subject, onClose, onSaved }) {
 
 const DEFAULT_FILTERS = { search: '', ordering: 'name', page: 1, pageSize: 20 };
 
-export default function AdminSubjects() {
+/**
+ * Fanlar. Admin: qo'shish/tahrirlash/o'chirish. `readOnly` (o'qituvchi sahifasi): faqat ko'rish va qidirish,
+ * yozuv tugmalari yo'q ("sinflar va fanlarni faqat administrator boshqaradi" izohi).
+ */
+export default function AdminSubjects({ readOnly = false }) {
   const { t, tx } = useI18n();
   useDocumentTitle(t('admin.subjects.docTitle'));
   const [filters, update] = useUrlFilters(DEFAULT_FILTERS);
@@ -149,7 +153,7 @@ export default function AdminSubjects() {
     { key: 'description', header: t('admin.subjects.colDescription'), className: 'wrap', render: (s) => s.description || <span className="cell-muted">—</span> },
     { key: 'tests_count', header: t('admin.subjects.colTests'), className: 'is-num', render: (s) => s.tests_count ?? 0 },
     { key: 'created_at', header: t('admin.subjects.colCreated'), sortable: true, render: (s) => formatDate(s.created_at) },
-    {
+    ...(readOnly ? [] : [{
       key: 'actions',
       header: t('admin.subjects.colActions'),
       hideHeader: true,
@@ -163,7 +167,7 @@ export default function AdminSubjects() {
           </Button>
         </div>
       ),
-    },
+    }]),
   ];
 
   return (
@@ -172,11 +176,18 @@ export default function AdminSubjects() {
         title={t('admin.subjects.title')}
         description={t('admin.subjects.description')}
         actions={
-          <Button icon={<FiPlus aria-hidden="true" />} onClick={() => setFormFor(null)}>
-            {t('admin.subjects.add')}
-          </Button>
+          readOnly ? undefined : (
+            <Button icon={<FiPlus aria-hidden="true" />} onClick={() => setFormFor(null)}>
+              {t('admin.subjects.add')}
+            </Button>
+          )
         }
       />
+      {readOnly && (
+        <p className="class-auto-note" role="note">
+          {t('classes.readOnlyNote')}
+        </p>
+      )}
 
       <div className="toolbar">
         <SearchInput label={t('admin.subjects.searchLabel')} placeholder={t('admin.subjects.searchPlaceholder')} value={filters.search} onChange={(search) => update({ search })} />
@@ -197,7 +208,7 @@ export default function AdminSubjects() {
               <EmptyState
                 icon={<FiBookOpen />}
                 title={filters.search ? t('admin.nothingFound') : t('admin.subjects.emptyTitle')}
-                description={filters.search ? t('admin.retrySearch') : t('admin.subjects.emptyDesc')}
+                description={filters.search ? t('admin.retrySearch') : readOnly ? t('admin.subjects.emptyDescReadonly') : t('admin.subjects.emptyDesc')}
               />
             }
           />

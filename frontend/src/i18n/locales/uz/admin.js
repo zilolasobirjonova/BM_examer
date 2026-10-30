@@ -154,6 +154,7 @@ export default {
     caption: "Fanlar ro'yxati",
     emptyTitle: "Hozircha fanlar yo'q",
     emptyDesc: 'Birinchi fanni "Fan qo\'shish" tugmasi orqali yarating.',
+    emptyDescReadonly: 'Fanlarni administrator qo\'shadi.',
     colIcon: 'Belgi',
     colName: 'Nomi',
     colDescription: 'Tavsif',

@@ -61,16 +61,17 @@ class ClassFilterTests(Base):
 
     def test_invalid_class_400(self):
         c = client_for(self.t1)
-        for val in (self.foreign.id, 999999, 'abc', '-1', '9' * 30):
+        for val in (999999, 'abc', '-1', '9' * 30):
             r = c.get(self.url + f'?class={val}')
             self.assertEqual(r.status_code, 400, val)
             self.assertEqual(r.data['code'], 'invalid_class')
         self.assertEqual(c.get(self.url + '?class=').status_code, 200)
 
-    def test_admin_may_use_any_class(self):
-        r = client_for(self.admin).get(self.url + f'?class={self.foreign.id}')
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(self.usernames(r), ['s3'])
+    def test_admin_and_teacher_may_use_any_class(self):
+        for who in (self.admin, self.t1):
+            r = client_for(who).get(self.url + f'?class={self.foreign.id}')
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(self.usernames(r), ['s3'])
 
     def test_permissions(self):
         self.assertEqual(client_for().get(self.url + f'?class={self.a.id}').status_code, 401)
@@ -82,7 +83,7 @@ class ByClassTests(Base):
     def test_by_class_for_teacher(self):
         r = client_for(self.t1).get(self.url)
         rows = {x['name']: x for x in r.data['by_class']}
-        self.assertEqual(set(rows), {'9-A', '9-B'})  # urinishi yo'q 'Bo'sh' va begona sinf yo'q
+        self.assertEqual(set(rows), {'9-A', '9-B', 'Boshqa'})  # urinishi yo'q 'Bo'sh' sinf yo'q; hamma sinflar
         self.assertEqual(rows['9-A']['students'], 2)
         self.assertEqual(rows['9-A']['attempts'], 2)
         self.assertEqual(rows['9-A']['avg_percentage'], 75.0)
@@ -92,7 +93,7 @@ class ByClassTests(Base):
 
     def test_by_class_ignores_class_filter_and_admin_sees_all(self):
         r = client_for(self.t1).get(self.url + f'?class={self.a.id}')
-        self.assertEqual(len(r.data['by_class']), 2)
+        self.assertEqual(len(r.data['by_class']), 3)
         r = client_for(self.admin).get(self.url)
         self.assertEqual({x['name'] for x in r.data['by_class']}, {'9-A', '9-B', 'Boshqa'})
 
@@ -123,7 +124,7 @@ class StatsPerClassTests(Base):
     def test_per_class_teacher_and_admin(self):
         r = client_for(self.t1).get('/api/results/stats/')
         rows = {x['name']: x for x in r.data['per_class']}
-        self.assertEqual(set(rows), {'9-A', '9-B'})
+        self.assertEqual(set(rows), {'9-A', '9-B', 'Boshqa'})
         self.assertEqual(rows['9-A'], {'id': self.a.id, 'name': '9-A', 'students': 2, 'attempts': 2,
                                        'avg_percentage': 75.0})
         r = client_for(self.admin).get('/api/results/stats/')
@@ -156,7 +157,7 @@ class ExportTests(Base):
         by_user = {r['Username']: r['Sinf'] for r in rows}
         self.assertEqual(by_user['s0'], '9-A')
         self.assertEqual(by_user['s1'], '9-A, 9-B')
-        self.assertIn(by_user['s3'], ('', None))  # begona sinf ko'rsatilmaydi
+        self.assertEqual(by_user['s3'], 'Boshqa')  # hamma sinflar ko'rsatiladi
 
     def test_export_filter(self):
         _, rows = self.rows(self.t1, f'&class={self.b.id}')
@@ -165,7 +166,7 @@ class ExportTests(Base):
 
     def test_export_invalid_class_and_pdf(self):
         c = client_for(self.t1)
-        self.assertEqual(c.get(self.url + f'export/?class={self.foreign.id}').status_code, 400)
+        self.assertEqual(c.get(self.url + 'export/?class=999999').status_code, 400)
         r = c.get(self.url + f'export/?format=pdf&class={self.a.id}')
         self.assertEqual(r.status_code, 200)
         self.assertTrue(r.content.startswith(b'%PDF'))

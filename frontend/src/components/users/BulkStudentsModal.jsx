@@ -58,7 +58,7 @@ export default function BulkStudentsModal({ classId = null, className = '', show
   );
   const classOptions = [
     { value: '', label: t('users.bulk.classNone') },
-    ...(classes.data?.results ?? []).filter((c) => c.can_edit !== false).map((c) => ({ value: String(c.id), label: showOwner && c.owner_name ? `${c.name} (${c.owner_name})` : c.name })),
+    ...(classes.data?.results ?? []).map((c) => ({ value: String(c.id), label: showOwner && c.owner_name ? `${c.name} (${c.owner_name})` : c.name })),
   ];
   const effectiveClass = classId || pickedClass;
 

@@ -23,7 +23,7 @@ function Where() {
   const loc = useLocation();
   return <p data-testid="where">{loc.pathname + loc.search}</p>;
 }
-const renderList = (route = '/teacher/banks') =>
+const renderList = (route = '/teacher/banks', user = teacher) =>
   renderPage(
     <>
       <Routes>
@@ -32,7 +32,7 @@ const renderList = (route = '/teacher/banks') =>
       </Routes>
       <Toaster />
     </>,
-    { route, user: teacher },
+    { route, user },
   );
 
 beforeEach(() => {
@@ -137,10 +137,20 @@ describe('TeacherBanks: yaratish, tahrirlash, o‘chirish', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
-  it('Yangi fan qo‘shish (5a NewSubjectModal qayta ishlatiladi) va tanlanadi', async () => {
+  it('o‘qituvchi bank formasida "Yangi fan" tugmasini ko‘rmaydi (fanni faqat admin qo‘shadi)', async () => {
+    const user = userEvent.setup();
+    renderList();
+    await screen.findByText('Algebra bank');
+    await user.click(screen.getAllByRole('button', { name: 'Yangi bank' })[0]);
+    const dialog = await screen.findByRole('dialog', { name: 'Yangi savol banki' });
+    expect(within(dialog).queryByRole('button', { name: 'Yangi fan' })).toBeNull();
+    expect(within(dialog).getByLabelText(/Fan/)).toBeInTheDocument();
+  });
+
+  it('admin: Yangi fan qo‘shish (5a NewSubjectModal qayta ishlatiladi) va tanlanadi', async () => {
     const user = userEvent.setup();
     subjectsApi.createSubject.mockResolvedValue({ id: 5, name: 'Kimyo' });
-    renderList();
+    renderList('/teacher/banks', makeUser('admin', { id: 1 }));
     await screen.findByText('Algebra bank');
     await user.click(screen.getAllByRole('button', { name: 'Yangi bank' })[0]);
     const dialog = await screen.findByRole('dialog', { name: 'Yangi savol banki' });

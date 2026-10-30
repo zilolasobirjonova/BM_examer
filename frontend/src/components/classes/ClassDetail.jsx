@@ -90,8 +90,8 @@ function ClassTests({ classId, mode, tests }) {
 }
 
 /**
- * Sinf tafsiloti (teacher: /teacher/classes/:id, admin: /admin/classes/:id — backend admin uchun ham tahrirlash va a'zolarni
- * boshqarishga ruxsat beradi). Sarlavha, a'zolar jadvali (qidiruv, tartib, sahifalash, bitta/ommaviy olib tashlash,
+ * Sinf tafsiloti (admin: /admin/classes/:id — tahrirlash, o'chirish, a'zolarni boshqarish, parol tiklash; teacher:
+ * /teacher/classes/:id — FAQAT O'QISH). Sarlavha, a'zolar jadvali (qidiruv, tartib, sahifalash, bitta/ommaviy olib tashlash,
  * "O'quvchi qo'shish"), tayinlangan testlar.
  * @param {{ mode: 'teacher' | 'admin' }} props
  */
@@ -106,8 +106,8 @@ export default function ClassDetail({ mode }) {
 
   const cls = useAsync((signal) => (validId ? getClass(id, { signal }) : Promise.reject({ isAxiosError: true, response: { status: 404, data: {} } })), `class:${id}`);
   const school = cls.data && String(cls.data.id) === String(id) ? cls.data : null;
-  // Boshqa o'qituvchining avto-guruhi ("{N}-sinf") faqat o'qish uchun: tahrirlash/a'zolarni boshqarish yo'q.
-  const canEdit = school?.can_edit !== false;
+  // Sinflarni faqat admin boshqaradi: o'qituvchi uchun yozuv amallari (tahrirlash, a'zolar, parol) ko'rinmaydi.
+  const canEdit = isAdmin && school?.can_edit !== false;
   useDocumentTitle(school ? t('classes.detail.docTitle', { name: school.name }) : t('classes.detail.docTitleDefault'));
 
   const params = { page: filters.page, page_size: filters.pageSize, search: filters.search, ordering: filters.ordering };
@@ -310,6 +310,11 @@ export default function ClassDetail({ mode }) {
           <Badge variant="info">{t('classes.autoBadge')}</Badge> {canEdit ? t('classes.autoNoteOwner') : t('classes.autoNoteReadonly', { owner: school.owner_name })}
         </p>
       )}
+      {!isAdmin && (
+        <p className="class-auto-note" role="note">
+          {t('classes.readOnlyNote')}
+        </p>
+      )}
 
       <ul className="class-head" aria-label={t('classes.detail.summaryAria')}>
         <li>
@@ -381,7 +386,7 @@ export default function ClassDetail({ mode }) {
                 <EmptyState
                   icon={<FiUsers />}
                   title={hasSearch ? t('classes.detail.emptySearchTitle') : t('classes.detail.emptyTitle')}
-                  description={hasSearch ? t('classes.detail.emptySearchDesc') : t('classes.detail.emptyDesc')}
+                  description={hasSearch ? t('classes.detail.emptySearchDesc') : canEdit ? t('classes.detail.emptyDesc') : t('classes.detail.emptyDescReadonly')}
                   action={
                     !hasSearch && canEdit ? (
                       <Button icon={<FiUserPlus aria-hidden="true" />} onClick={() => setAdding(true)}>

@@ -184,9 +184,11 @@ class EdgeTests(Base):
         self.assertEqual((r.data['attempts'], r.data['students']), (1, 1))
         self.assertEqual(self.by_q(r)[self.q1.id]['error_rate'], 0.0)
         self.assertEqual(self.stats().data['attempts'], 2)
-        for bad in (foreign.id, 99999, 'abc'):
+        for bad in (99999, 'abc'):
             r = self.stats(qs=f'?class={bad}')
             self.assertEqual((r.status_code, r.data['code']), (400, 'invalid_class'))
+        # begona o'qituvchining sinfi ham filtr sifatida ruxsat (har qanday mavjud sinf)
+        self.assertEqual(self.stats(qs=f'?class={foreign.id}').status_code, 200)
 
     def test_expired_open_attempts_are_finalized_and_counted(self):
         from datetime import timedelta

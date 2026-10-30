@@ -154,6 +154,7 @@ export default {
     caption: 'Subject list',
     emptyTitle: 'No subjects yet',
     emptyDesc: 'Create the first subject with the "Add subject" button.',
+    emptyDescReadonly: 'Subjects are added by an administrator.',
     colIcon: 'Icon',
     colName: 'Name',
     colDescription: 'Description',

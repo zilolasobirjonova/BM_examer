@@ -62,8 +62,8 @@ export default {
     firstTest: 'Create your first test',
     openBank: 'Open the question bank',
     steps: {
-      class: { title: 'Create a class', text: 'To group students and open a test only to them.', cta: 'Classes' },
-      students: { title: 'Add students', text: 'On the class page, add them by login or from a file (in bulk).', cta: 'Add students' },
+      class: { title: 'Browse classes', text: 'An administrator creates classes; browse the list to assign your test.', cta: 'Classes' },
+      students: { title: 'Students in classes', text: 'An administrator adds students to classes; see the members on the class page.', cta: 'View classes' },
       test: { title: 'Create a test', text: 'Title, subject, duration and questions — the test code is assigned automatically.', cta: 'Create a test' },
       activate: { title: 'Activate / assign the test', text: 'Activate the test and assign it to classes, or share the code.', cta: 'My tests' },
     },

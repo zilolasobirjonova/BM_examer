@@ -75,16 +75,20 @@ class AssignValidationTests(Base):
         self.assertEqual(r.status_code, 400)
         self.assertIn('access', r.data)
 
-    def test_foreign_and_missing_class_same_error(self):
+    def test_any_existing_class_assignable_missing_rejected(self):
+        """Foydalanuvchi qarori: o'qituvchi testni har qanday MAVJUD sinfga tayinlay oladi (boshqaning sinfiga ham)."""
         c = client_for(self.t1)
-        r1 = c.post('/api/tests/', self.payload(access='classes', assigned_classes=[self.foreign.id]), format='json')
-        r2 = c.post('/api/tests/', self.payload(access='classes', assigned_classes=[999999]), format='json')
-        r3 = c.post('/api/tests/', self.payload(access='classes', assigned_classes=[self.a.id, self.foreign.id]),
-                    format='json')
-        for r in (r1, r2, r3):
-            self.assertEqual(r.status_code, 400)
-        self.assertEqual(str(r1.data['assigned_classes'][0]), str(r2.data['assigned_classes'][0]))
-        self.assertIn('sizga tegishli emas', str(r1.data['assigned_classes'][0]))
+        ok = c.post('/api/tests/', self.payload(access='classes', assigned_classes=[self.foreign.id]), format='json')
+        self.assertEqual(ok.status_code, 201, ok.data)
+        self.assertEqual(ok.data['assigned_classes'], [self.foreign.id])
+        mixed = c.post('/api/tests/', self.payload(access='classes', assigned_classes=[self.a.id, self.foreign.id]),
+                       format='json')
+        self.assertEqual(mixed.status_code, 201, mixed.data)
+        missing = c.post('/api/tests/', self.payload(access='classes', assigned_classes=[999999]), format='json')
+        self.assertEqual(missing.status_code, 400)
+        self.assertIn('assigned_classes', missing.data)
+        # sinf a'zolari o'zgarmaydi (faqat tayinlash)
+        self.assertEqual(self.foreign.memberships.count(), 0)
 
     def test_patch_switching(self):
         t = make_test(self.t1, self.subject, 'draft')
@@ -118,14 +122,14 @@ class AssignValidationTests(Base):
         self.assertEqual(r.status_code, 409)
         self.assertEqual(r.data['code'], 'test_completed')
 
-    def test_admin_edits_use_test_owner_classes(self):
+    def test_admin_can_assign_any_class(self):
         t = make_test(self.t1, self.subject, 'draft')
         adm = client_for(self.admin)
         r = adm.patch(f'/api/tests/{t.id}/', {'access': 'classes', 'assigned_classes': [self.a.id]}, format='json')
         self.assertEqual(r.status_code, 200, r.data)
         r = adm.patch(f'/api/tests/{t.id}/', {'access': 'classes', 'assigned_classes': [self.foreign.id]},
                       format='json')
-        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.status_code, 200, r.data)
 
     def test_student_does_not_see_class_details(self):
         t = self.class_test()
@@ -173,7 +177,7 @@ class AssignEndpointTests(Base):
         self.assertEqual(c.post(self.url(t), {}, format='json').status_code, 400)
         self.assertEqual(c.post(self.url(t), {'access': 'x'}, format='json').status_code, 400)
         self.assertEqual(c.post(self.url(t), {'access': 'classes'}, format='json').status_code, 400)
-        self.assertEqual(c.post(self.url(t), {'access': 'classes', 'class_ids': [self.foreign.id]},
+        self.assertEqual(c.post(self.url(t), {'access': 'classes', 'class_ids': [999999]},
                                 format='json').status_code, 400)
         self.assertEqual(c.post(self.url(t), {'access': 'code', 'class_ids': [self.a.id]},
                                 format='json').status_code, 400)

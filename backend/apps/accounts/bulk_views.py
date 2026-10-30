@@ -15,7 +15,7 @@ from apps.tests_app.views import IgnoreFormatNegotiation
 from . import bulk
 from .exceptions import ApiError
 from .models import GRADE_MAX, GRADE_MIN
-from .permissions import IsAdminOrTeacher
+from .permissions import IsAdmin
 
 XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 ONE_TIME_NOTE = 'Vaqtinchalik parollar faqat BIR MARTA beriladi: foydalanuvchilarga yetkazing va faylni o\'chiring.'
@@ -28,18 +28,18 @@ def _no_store(response):
 
 
 def _resolve_class(request):
-    """class_id -> SchoolClass (teacher: faqat o'zinikilari; admin: istalgan). Aks holda 400 invalid_class."""
-    from apps.classes.views import staff_classes
+    """class_id -> SchoolClass (faqat admin ishlata oladi: istalgan mavjud sinf). Aks holda 400 invalid_class."""
+    from apps.classes.models import SchoolClass
 
     raw = request.data.get('class_id')
     if raw in (None, ''):
         return None
-    invalid = ApiError("Sinf topilmadi yoki sizga tegishli emas.", 'invalid_class')
+    invalid = ApiError("Sinf topilmadi.", 'invalid_class')
     try:
         pk = int(str(raw).strip())
     except ValueError:
         raise invalid from None
-    school_class = staff_classes(request.user).filter(pk=pk).first() if 0 < pk < 2**62 else None
+    school_class = SchoolClass.objects.filter(pk=pk).first() if 0 < pk < 2**62 else None
     if school_class is None:
         raise invalid
     return school_class
@@ -79,7 +79,7 @@ class BulkStudentsView(APIView):
     Atomik: bitta qator xato bo'lsa hech narsa yaratilmaydi (400 import_errors). Ochiq parollar faqat javobda.
     """
 
-    permission_classes = [IsAdminOrTeacher]
+    permission_classes = [IsAdmin]
     parser_classes = [MultiPartParser]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'bulk_users'
@@ -104,7 +104,7 @@ class BulkStudentsView(APIView):
                 "Import bekor qilindi: xato qatorlar bor, hech kim yaratilmadi.", 'import_errors',
                 extra={'errors': errors},
             )
-        accounts, class_added = bulk.create_students(items, school_class, default_grade)
+        accounts, class_added = bulk.create_students(items, school_class, default_grade, request.user)
 
         if fmt == 'xlsx':
             resp = HttpResponse(
@@ -121,7 +121,7 @@ class BulkStudentsView(APIView):
 
 
 class BulkStudentsTemplateView(APIView):
-    permission_classes = [IsAdminOrTeacher]
+    permission_classes = [IsAdmin]
     content_negotiation_class = IgnoreFormatNegotiation
 
     def get(self, request):

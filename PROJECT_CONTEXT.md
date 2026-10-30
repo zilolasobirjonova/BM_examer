@@ -19,7 +19,8 @@ Oxirgi yangilanish: 2026-10-29.
 ## Bosqich 14 (qisman, commit qilingan)
 - Sertifikat PDF (QR, daraja diplomi, kirill shrift DejaVu), /api/certificates/verify/<kod>/, /verify sahifasi, yuklab olish tugmasi.
 - To'liq ekran HAR DOIM majburiy (o'qituvchi formasida tanlov yo'q); API qo'llab-quvvatlanmasa (iPhone Safari) o'tkaziladi, o'quvchi bloklanmaydi. Telefonda imtihon sahifasi tuzatildi.
-- Avto-sinf guruhlari: o'quvchi grade_level bo'yicha "{N}-sinf" ga avtomatik qo'shiladi (`auto_grade`, signal, `sync_grade_classes`); hamma o'qituvchi o'qiydi (jadval/sertifikat ham), tahrirlash/o'chirish/a'zolar faqat egasi/admin (`can_edit`); ro'yxatda "Avtomatik" belgisi.
+- Avto-sinf guruhlari: o'quvchi grade_level bo'yicha "{N}-sinf" ga avtomatik qo'shiladi (`auto_grade`, signal, `sync_grade_classes`); hamma o'qituvchi o'qiydi (jadval/sertifikat ham), tahrirlash/o'chirish/a'zolar FAQAT admin (`can_edit`); yangi avto-guruh egasi birinchi faol admin (yo'q bo'lsa o'qituvchi); ro'yxatda "Avtomatik" belgisi.
+- FOYDALANUVCHI QARORI (2026-10-30): fanlar va sinflarni (yaratish/tahrirlash/o'chirish, a'zolar, ommaviy import, parol tiklash) FAQAT admin boshqaradi; o'qituvchi HAMMA sinf va fanlarni faqat KO'RADI (403 yozsa), testni istalgan mavjud sinfga tayinlaydi, jamlama/sertifikatni ko'radi. Eski "teacher fan CRUD" (FR-SUBJ-2) bekor.
 - 16c bajarildi: /privacy va /terms (uz/ru/en, footer + register havolasi), vaqt zonasi tekshirildi (Asia/Tashkent, mahalliy sana), kosmetik: Rost/Yolg'on yagona atama, Tab almashtirish, kichik ikonka tugmalar mobilda 44px.
 - Ommaviy bosh sahifa /, /about, /guide (aloqa: VITE_CONTACT_* env).
 - Windows avtomatik zaxira skriptlari: deploy/windows/*.ps1 (o'rnatish: install_backup_task.ps1, hali o'rnatilmagan).

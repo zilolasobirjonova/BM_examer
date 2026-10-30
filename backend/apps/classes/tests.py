@@ -35,38 +35,56 @@ class ClassCrudTests(Base):
         self.assertEqual(st.delete(f'/api/classes/{self.c1.id}/').status_code, 403)
 
     def test_create_and_fields(self):
-        r = client_for(self.t1).post('/api/classes/', {'name': '  10  A ', 'description': 'd'}, format='json')
+        r = client_for(self.admin).post('/api/classes/', {'name': '  10  A ', 'description': 'd'}, format='json')
         self.assertEqual(r.status_code, 201, r.data)
         self.assertEqual(r.data['name'], '10 A')
-        self.assertEqual(r.data['owner'], self.t1.id)
+        self.assertEqual(r.data['owner'], self.admin.id)
         self.assertEqual(r.data['students_count'], 0)
         self.assertEqual(r.data['tests_count'], 0)
+        self.assertTrue(r.data['can_edit'])
         self.assertIn('owner_name', r.data)
-        self.assertEqual(client_for(self.admin).post('/api/classes/', {'name': 'Adm'}, format='json').status_code, 201)
+
+    def test_teacher_cannot_write_classes(self):
+        """Foydalanuvchi qarori: sinflarni faqat admin boshqaradi; o'qituvchi yozolmaydi (403)."""
+        t = client_for(self.t1)
+        self.assertEqual(t.post('/api/classes/', {'name': 'Yangi'}, format='json').status_code, 403)
+        # o'z "9-A" sinfini ham (egasi bo'lsa-da) o'zgartira/o'chira olmaydi
+        self.assertEqual(t.put(f'/api/classes/{self.c1.id}/', {'name': 'q'}, format='json').status_code, 403)
+        self.assertEqual(t.patch(f'/api/classes/{self.c1.id}/', {'name': 'q'}, format='json').status_code, 403)
+        self.assertEqual(t.delete(f'/api/classes/{self.c1.id}/').status_code, 403)
+        self.assertEqual(t.patch(f'/api/classes/{self.c2.id}/', {'name': 'q'}, format='json').status_code, 403)
+        self.assertEqual(SchoolClass.objects.count(), 2)
+        self.c1.refresh_from_db()
+        self.assertEqual(self.c1.name, '9-A')
 
     def test_name_unique_case_insensitive_per_owner(self):
-        c = client_for(self.t1)
-        r = c.post('/api/classes/', {'name': '9-a'}, format='json')
+        a = client_for(self.admin)
+        self.assertEqual(a.post('/api/classes/', {'name': '7-A'}, format='json').status_code, 201)
+        r = a.post('/api/classes/', {'name': '7-a'}, format='json')
         self.assertEqual(r.status_code, 400)
         self.assertIn('name', r.data)
         self.assertEqual(r.data['name'][0].code, 'already_taken')
-        # boshqa o'qituvchida bir xil nom mumkin
-        self.assertEqual(client_for(self.t2).post('/api/classes/', {'name': '9-A'}, format='json').status_code, 201)
+        # boshqa egada (o'qituvchi egasi bo'lgan "9-A") bir xil nom mumkin
+        self.assertEqual(a.post('/api/classes/', {'name': '9-A'}, format='json').status_code, 201)
         # o'zini o'zi bilan to'qnashtirmaydi
-        self.assertEqual(c.patch(f'/api/classes/{self.c1.id}/', {'name': '9-a'}, format='json').status_code, 200)
+        own = SchoolClass.objects.get(name='7-A')
+        self.assertEqual(a.patch(f'/api/classes/{own.id}/', {'name': '7-a'}, format='json').status_code, 200)
         with self.assertRaises(IntegrityError), transaction.atomic():
             SchoolClass.objects.create(name='9-a', owner=self.t1)
 
     def test_blank_name_rejected(self):
-        r = client_for(self.t1).post('/api/classes/', {'name': '   '}, format='json')
+        r = client_for(self.admin).post('/api/classes/', {'name': '   '}, format='json')
         self.assertEqual(r.status_code, 400)
         self.assertIn('name', r.data)
 
-    def test_list_scoping_and_admin_owner_filter(self):
-        t = client_for(self.t1).get('/api/classes/')
-        self.assertEqual([c['id'] for c in t.data['results']], [self.c1.id])
+    def test_list_teacher_sees_all_classes_read_only(self):
+        for who in (self.t1, self.t2):
+            t = client_for(who).get('/api/classes/')
+            self.assertEqual({c['id'] for c in t.data['results']}, {self.c1.id, self.c2.id})
+            self.assertTrue(all(c['can_edit'] is False for c in t.data['results']))
         a = client_for(self.admin).get('/api/classes/')
         self.assertEqual(a.data['count'], 2)
+        self.assertTrue(all(c['can_edit'] is True for c in a.data['results']))
         a = client_for(self.admin).get(f'/api/classes/?owner={self.t2.id}')
         self.assertEqual([c['id'] for c in a.data['results']], [self.c2.id])
 
@@ -80,10 +98,8 @@ class ClassCrudTests(Base):
         self.assertEqual(r.data['results'][0]['students_count'], 2)
         self.assertEqual(c.get('/api/classes/?ordering=-name').data['results'][0]['name'], 'Zeta')
 
-    def test_retrieve_other_teacher_404_admin_ok(self):
-        self.assertEqual(client_for(self.t1).get(f'/api/classes/{self.c2.id}/').status_code, 404)
-        self.assertEqual(client_for(self.t1).patch(f'/api/classes/{self.c2.id}/', {'name': 'q'}).status_code, 404)
-        self.assertEqual(client_for(self.t1).delete(f'/api/classes/{self.c2.id}/').status_code, 404)
+    def test_teacher_retrieves_any_class_admin_ok(self):
+        self.assertEqual(client_for(self.t1).get(f'/api/classes/{self.c2.id}/').status_code, 200)
         self.assertEqual(client_for(self.admin).get(f'/api/classes/{self.c2.id}/').status_code, 200)
         self.assertEqual(client_for(self.t1).get('/api/classes/99999999999999999999/').status_code, 404)
 
@@ -102,7 +118,7 @@ class ClassCrudTests(Base):
         self.assertEqual(client_for(self.s1).get(f'/api/classes/{self.c1.id}/students/').status_code, 403)
 
     def test_update_and_delete(self):
-        c = client_for(self.t1)
+        c = client_for(self.admin)
         r = c.patch(f'/api/classes/{self.c1.id}/', {'description': 'yangi'}, format='json')
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.data['description'], 'yangi')
@@ -111,7 +127,7 @@ class ClassCrudTests(Base):
         self.assertFalse(ClassMembership.objects.exists())
 
     def test_delete_protection(self):
-        c = client_for(self.t1)
+        c = client_for(self.admin)
         c1b = SchoolClass.objects.create(name='9-C', owner=self.t1)
         test = make_test(self.t1, access='classes')
         test.assigned_classes.set([self.c1])
@@ -133,10 +149,10 @@ class ClassCrudTests(Base):
     def test_delete_protection_applies_to_draft_but_not_code_tests(self):
         draft = make_test(self.t1, access='classes')
         draft.assigned_classes.set([self.c1])
-        self.assertEqual(client_for(self.t1).delete(f'/api/classes/{self.c1.id}/').status_code, 409)
+        self.assertEqual(client_for(self.admin).delete(f'/api/classes/{self.c1.id}/').status_code, 409)
         draft.access = 'code'
         draft.save()
-        self.assertEqual(client_for(self.t1).delete(f'/api/classes/{self.c1.id}/').status_code, 204)
+        self.assertEqual(client_for(self.admin).delete(f'/api/classes/{self.c1.id}/').status_code, 204)
 
 
 class DjangoAdminDeleteGuardTests(Base):
@@ -178,17 +194,21 @@ class MembersTests(Base):
         for method in ('get', 'post'):
             self.assertEqual(getattr(client_for(), method)(self.url()).status_code, 401)
             self.assertEqual(getattr(client_for(self.s1), method)(self.url()).status_code, 403)
-            self.assertEqual(getattr(client_for(self.t2), method)(self.url(), {'usernames': ['s1']}, format='json')
-                             .status_code, 404)
+        # o'qituvchi: a'zolar ro'yxatini HAMMA sinfda ko'radi, lekin yozolmaydi
+        for who in (self.t1, self.t2):
+            self.assertEqual(client_for(who).get(self.url()).status_code, 200)
+            self.assertEqual(client_for(who).post(self.url(), {'usernames': ['s1']}, format='json').status_code, 403)
+            self.assertEqual(client_for(who).delete(self.url(tail=f'{self.s1.id}/')).status_code, 403)
+            self.assertEqual(
+                client_for(who).post(self.url(tail='remove/'), {'student_ids': [1]}, format='json').status_code, 403
+            )
+        self.assertEqual(self.c1.memberships.count(), 0)
         self.assertEqual(client_for(self.s1).delete(self.url(tail=f'{self.s1.id}/')).status_code, 403)
         self.assertEqual(client_for(self.s1).post(self.url(tail='remove/'), {}, format='json').status_code, 403)
-        self.assertEqual(client_for(self.t2).delete(self.url(tail=f'{self.s1.id}/')).status_code, 404)
-        self.assertEqual(client_for(self.t2).post(self.url(tail='remove/'), {'student_ids': [1]}, format='json')
-                         .status_code, 404)
         self.assertEqual(client_for(self.admin).get(self.url()).status_code, 200)
 
     def test_add_by_usernames_and_ids(self):
-        c = client_for(self.t1)
+        c = client_for(self.admin)
         r = c.post(self.url(), {'usernames': [' S1 ', 's2', 's1', ''], 'student_ids': [self.s3.id]}, format='json')
         self.assertEqual(r.status_code, 200, r.data)
         self.assertEqual(r.data['added'], 3)
@@ -198,7 +218,7 @@ class MembersTests(Base):
 
     def test_duplicate_not_found_not_students_partial(self):
         self.member(self.c1, self.s1)
-        r = client_for(self.t1).post(
+        r = client_for(self.admin).post(
             self.url(), {'usernames': ['s1', 's2', 'nobody', 't2', 'adm'], 'student_ids': [999999]}, format='json'
         )
         self.assertEqual(r.status_code, 200)
@@ -210,7 +230,7 @@ class MembersTests(Base):
         self.assertEqual(self.c1.memberships.count(), 2)
 
     def test_validation_and_limit(self):
-        c = client_for(self.t1)
+        c = client_for(self.admin)
         self.assertEqual(c.post(self.url(), {}, format='json').status_code, 400)
         self.assertEqual(c.post(self.url(), {'usernames': ['', '  ']}, format='json').status_code, 400)
         self.assertEqual(c.post(self.url(), {'usernames': 'abc'}, format='json').status_code, 400)
@@ -237,7 +257,7 @@ class MembersTests(Base):
 
     def test_remove_single_and_bulk(self):
         self.member(self.c1, self.s1, self.s2, self.s3)
-        c = client_for(self.t1)
+        c = client_for(self.admin)
         self.assertEqual(c.delete(self.url(tail=f'{self.s1.id}/')).status_code, 204)
         self.assertEqual(c.delete(self.url(tail=f'{self.s1.id}/')).status_code, 404)
         r = c.post(self.url(tail='remove/'), {'student_ids': [self.s2.id, self.s3.id, 12345]}, format='json')
@@ -248,7 +268,7 @@ class MembersTests(Base):
     def _add_count(self, cls, n, prefix):
         users = [make_user(f'{prefix}{i}', 'student') for i in range(n)]
         with CaptureQueriesContext(connection) as ctx:
-            r = client_for(self.t1).post(
+            r = client_for(self.admin).post(
                 f'/api/classes/{cls.id}/students/', {'usernames': [u.username for u in users]}, format='json'
             )
         self.assertEqual(r.data['added'], n)
@@ -265,7 +285,7 @@ class MembersTests(Base):
 
 class ClassNotificationTests(Base):
     def test_class_added_only_for_new(self):
-        c = client_for(self.t1)
+        c = client_for(self.admin)
         c.post(f'/api/classes/{self.c1.id}/students/', {'usernames': ['s1']}, format='json')
         n = Notification.objects.get(user=self.s1)
         self.assertEqual(n.kind, 'class_added')
@@ -281,7 +301,7 @@ class ClassNotificationTests(Base):
             t.assigned_classes.set([self.c1])
         make_test(self.t1, status='draft', access='classes').assigned_classes.set([self.c1])
         make_test(self.t1, status='completed', access='classes').assigned_classes.set([self.c1])
-        c = client_for(self.t1)
+        c = client_for(self.admin)
         c.post(f'/api/classes/{self.c1.id}/students/', {'usernames': ['s1']}, format='json')
         qs = Notification.objects.filter(user=self.s1, kind='test_assigned')
         self.assertEqual(qs.count(), 10)
@@ -297,7 +317,7 @@ class ClassNotificationTests(Base):
     def _count(self, n, prefix):
         users = [make_user(f'{prefix}{i}', 'student') for i in range(n)]
         with CaptureQueriesContext(connection) as ctx:
-            client_for(self.t1).post(
+            client_for(self.admin).post(
                 f'/api/classes/{self.c1.id}/students/', {'usernames': [u.username for u in users]}, format='json'
             )
         return len(ctx)
@@ -307,7 +327,9 @@ class ClassNotificationTests(Base):
 
         patch = mock.patch('apps.notifications.services.notify_many', side_effect=RuntimeError('x'))
         with patch, self.assertLogs('apps.notifications.services', level='ERROR'):
-            r = client_for(self.t1).post(f'/api/classes/{self.c1.id}/students/', {'usernames': ['s1']}, format='json')
+            r = client_for(self.admin).post(
+                f'/api/classes/{self.c1.id}/students/', {'usernames': ['s1']}, format='json'
+            )
         self.assertEqual(r.status_code, 200)
         self.assertEqual(self.c1.memberships.count(), 1)
 

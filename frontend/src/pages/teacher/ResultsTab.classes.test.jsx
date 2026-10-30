@@ -62,6 +62,16 @@ beforeEach(() => {
 });
 
 describe('ResultsTab: sinf filtri', () => {
+  it('o‘qituvchiga HAMMA sinflar (boshqaning va avto-guruh, can_edit=false) filtrda ko‘rinadi', async () => {
+    classesApi.listClasses.mockResolvedValue(
+      page([{ id: 1, name: '9-A', can_edit: false }, { id: 8, name: '8-sinf', auto_grade: 8, can_edit: false }]),
+    );
+    renderTab();
+    await screen.findByText('Dilnoza');
+    const select = await screen.findByLabelText("Sinf bo'yicha");
+    await waitFor(() => expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Hamma sinflar', '9-A', '8-sinf']));
+  });
+
   it('Select "Hamma sinflar" + sinflar; tanlash URL ?class= va so‘rov parametrini o‘zgartiradi, 1-sahifaga qaytadi', async () => {
     const user = userEvent.setup();
     renderTab('/teacher/tests/5?tab=results&page=2');

@@ -84,18 +84,18 @@ describe('Sinf tafsiloti: sarlavha va a‘zolar', () => {
 
   it('a‘zo yo‘q: bo‘sh holat va "O‘quvchi qo‘shish"; qidiruvda — "Hech narsa topilmadi"', async () => {
     classesApi.listStudents.mockResolvedValue(page([]));
-    const { unmount } = renderDetail();
+    const { unmount } = renderDetail('admin', '/admin/classes/4');
     expect(await screen.findByText("Bu sinfda hali o'quvchilar yo'q")).toBeInTheDocument();
     unmount();
     renderDetail('teacher', '/teacher/classes/4?search=q');
     expect(await screen.findByText('Hech narsa topilmadi')).toBeInTheDocument();
   });
 
-  it('404: begona sinf — "Sinf topilmadi" (qayta urinishsiz); noto‘g‘ri id — so‘rovsiz', async () => {
+  it('404: mavjud bo‘lmagan sinf — "Sinf topilmadi" (qayta urinishsiz); noto‘g‘ri id — so‘rovsiz', async () => {
     classesApi.getClass.mockRejectedValue(apiError(404, { detail: 'Topilmadi.' }));
     const { unmount } = renderDetail();
     expect(await screen.findByText('Sinf topilmadi')).toBeInTheDocument();
-    expect(screen.getByText('Bunday sinf mavjud emas yoki u sizga tegishli emas.')).toBeInTheDocument();
+    expect(screen.getByText('Bunday sinf mavjud emas.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /qayta urinish/i })).not.toBeInTheDocument();
     unmount();
     vi.clearAllMocks();
@@ -119,7 +119,7 @@ describe('Sinf tafsiloti: olib tashlash', () => {
   it('bitta o‘quvchi: ConfirmModal (oqibat matni) -> DELETE -> toast, ro‘yxat yangilanadi', async () => {
     const user = userEvent.setup();
     classesApi.removeStudent.mockResolvedValue(undefined);
-    renderDetail();
+    renderDetail('admin', '/admin/classes/4');
     await user.click(await screen.findByRole('button', { name: 'Sinfdan olib tashlash: Ism ali' }));
     const dialog = screen.getByRole('dialog', { name: "O'quvchini sinfdan olib tashlash" });
     expect(dialog).toHaveTextContent('ochiq) urinishi davom etadi');
@@ -134,7 +134,7 @@ describe('Sinf tafsiloti: olib tashlash', () => {
   it('ommaviy: checkbox tanlash, sahifadagi hammasini tanlash, POST remove, tanlov tozalanadi', async () => {
     const user = userEvent.setup();
     classesApi.removeStudents.mockResolvedValue({ removed: 2 });
-    renderDetail();
+    renderDetail('admin', '/admin/classes/4');
     await screen.findByText('Ism ali');
     expect(screen.queryByRole('region', { name: "Tanlangan o'quvchilar" })).not.toBeInTheDocument();
     await user.click(screen.getByRole('checkbox', { name: 'Tanlash: Ism ali (@ali)' }));
@@ -151,7 +151,7 @@ describe('Sinf tafsiloti: olib tashlash', () => {
 
   it('"hammasini tanlash" va "tanlovni bekor qilish"', async () => {
     const user = userEvent.setup();
-    renderDetail();
+    renderDetail('admin', '/admin/classes/4');
     await screen.findByText('Ism ali');
     const all = screen.getByRole('checkbox', { name: "Sahifadagi barcha o'quvchilarni tanlash" });
     await user.click(all);
@@ -164,7 +164,7 @@ describe('Sinf tafsiloti: olib tashlash', () => {
   it('olib tashlash xatosi dialog ichida', async () => {
     const user = userEvent.setup();
     classesApi.removeStudent.mockRejectedValue(apiError(404, { detail: "O'quvchi bu sinfda yo'q." }));
-    renderDetail();
+    renderDetail('admin', '/admin/classes/4');
     await user.click(await screen.findByRole('button', { name: 'Sinfdan olib tashlash: Ism ali' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ha, olib tashlash' }));
     expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent("O'quvchi bu sinfda yo'q.");
@@ -175,7 +175,7 @@ describe('Sinf tafsiloti: qo‘shish, tahrirlash, o‘chirish', () => {
   it('"O‘quvchi qo‘shish" -> natija paneli; jadval va sonlar yangilanadi', async () => {
     const user = userEvent.setup();
     classesApi.addStudents.mockResolvedValue({ added: 1, already_members: 0, not_found: ['yoq'], not_found_ids: [], not_students: [] });
-    renderDetail();
+    renderDetail('admin', '/admin/classes/4');
     await screen.findByText('Ism ali');
     const before = classesApi.listStudents.mock.calls.length;
     await user.click(screen.getAllByRole('button', { name: "O'quvchi qo'shish" })[0]);
@@ -189,7 +189,7 @@ describe('Sinf tafsiloti: qo‘shish, tahrirlash, o‘chirish', () => {
   it('tahrirlash va o‘chirish: 409 class_in_use dialog ichida; muvaffaqiyatda ro‘yxatga qaytadi', async () => {
     const user = userEvent.setup();
     classesApi.updateClass.mockResolvedValue({ ...CLASS, name: '9-AA' });
-    renderDetail();
+    renderDetail('admin', '/admin/classes/4');
     await screen.findByText('Ism ali');
     await user.click(screen.getByRole('button', { name: 'Tahrirlash' }));
     const input = screen.getByLabelText(/Sinf nomi/);
@@ -240,6 +240,28 @@ describe('Sinf tafsiloti: tayinlangan testlar', () => {
   });
 });
 
+describe('Sinf tafsiloti (o‘qituvchi): faqat o‘qish', () => {
+  it('a‘zolar va testlar ko‘rinadi; tahrirlash/o‘chirish/qo‘shish/fayldan/parol/olib tashlash YO‘Q; izoh BOR', async () => {
+    renderDetail('teacher', '/teacher/classes/4');
+    expect(await screen.findByRole('heading', { level: 1, name: '9-A' })).toBeInTheDocument();
+    await screen.findByText('Ism ali');
+    for (const name of [/^tahrirlash$/i, /^o'chirish$/i, /o'quvchi qo'shish/i, /fayldan qo'shish/i, /parolni tiklash/i, /sinfdan olib tashlash/i]) {
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    }
+    expect(within(screen.getAllByRole('table')[0]).queryByRole('checkbox')).toBeNull(); // a'zolar jadvalida tanlash yo'q
+    expect(screen.getByRole('note')).toHaveTextContent('Sinflar va fanlarni faqat administrator boshqaradi.');
+    // jamlama jadvali va testlar bo'limi o'qituvchiga saqlanadi
+    expect(screen.getByRole('heading', { name: 'Tayinlangan testlar' })).toBeInTheDocument();
+  });
+
+  it('boshqa o‘qituvchining sinfi ham ochiladi (can_edit=false)', async () => {
+    classesApi.getClass.mockResolvedValue({ ...CLASS, can_edit: false, owner_name: 'Boshqa ustoz' });
+    renderDetail('teacher', '/teacher/classes/4');
+    expect(await screen.findByRole('heading', { level: 1, name: '9-A' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^tahrirlash$/i })).toBeNull();
+  });
+});
+
 describe('Sinf tafsiloti (admin)', () => {
   it('egasi ko‘rinadi, havolalar /admin/tests, sinf bo‘yicha natijalar havolasi yo‘q; boshqaruv mavjud', async () => {
     renderDetail('admin', '/admin/classes/4');
@@ -256,7 +278,7 @@ describe('Sinf tafsiloti (admin)', () => {
 describe('Sinf tafsiloti: a11y', () => {
   it('axe (sahifa, tanlov paneli va ConfirmModal)', async () => {
     const user = userEvent.setup();
-    const { container } = renderDetail();
+    const { container } = renderDetail('admin', '/admin/classes/4');
     await screen.findByText('Ism ali');
     await screen.findByRole('link', { name: 'Algebra' });
     let v = await axeViolations(container);

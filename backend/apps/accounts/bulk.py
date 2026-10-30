@@ -273,7 +273,7 @@ def _hash_all(passwords):
 
 
 @transaction.atomic
-def _create(items, hashes, school_class, default_grade=None):
+def _create(items, hashes, school_class, default_grade=None, actor=None):
     from apps.classes import services
 
     users = [
@@ -292,11 +292,11 @@ def _create(items, hashes, school_class, default_grade=None):
     services.sync_students_grade_classes([u for u in users if u.grade_level is not None])  # avto "{N}-sinf" guruhi
     added = 0
     if school_class is not None:
-        added = services.add_students(school_class, student_ids=[u.pk for u in users])['added']
+        added = services.add_students(school_class, student_ids=[u.pk for u in users], actor=actor)['added']
     return users, added
 
 
-def create_students(items, school_class=None, default_grade=None):
+def create_students(items, school_class=None, default_grade=None, actor=None):
     """Tekshirilgan qatorlardan o'quvchilarni ATOMIK yaratadi (+ ixtiyoriy sinfga qo'shadi).
     Sinf darajasi: qatordagi `grade` ustuni (item['grade_level']) ustun, bo'sh bo'lsa `default_grade`.
     Qaytaradi: (accounts, class_added); accounts = [{'row','full_name','username','temporary_password'}]."""
@@ -306,7 +306,7 @@ def create_students(items, school_class=None, default_grade=None):
     ]
     hashes = _hash_all(passwords)  # tranzaksiyadan TASHQARIDA: yozish qulfi hash vaqtida ushlanmaydi
     try:
-        _users, added = _create(items, hashes, school_class, default_grade)
+        _users, added = _create(items, hashes, school_class, default_grade, actor)
     except IntegrityError:  # parallel so'rov username'ni band qilib qo'ydi
         raise ApiError("Username to'qnashuvi: parallel amal. Qayta urinib ko'ring.", 'conflict', status=409) from None
     accounts = [

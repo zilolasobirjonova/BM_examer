@@ -154,6 +154,7 @@ export default {
     caption: 'Список предметов',
     emptyTitle: 'Пока нет предметов',
     emptyDesc: 'Создайте первый предмет кнопкой «Добавить предмет».',
+    emptyDescReadonly: 'Предметы добавляет администратор.',
     colIcon: 'Значок',
     colName: 'Название',
     colDescription: 'Описание',

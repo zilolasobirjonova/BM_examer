@@ -262,7 +262,7 @@ class BulkGradeTests(Base):
     URL = '/api/users/bulk-students/'
 
     def post(self, rows, **extra):
-        return client_for(self.teacher).post(self.URL, {'file': xlsx(rows), **extra}, format='multipart')
+        return client_for(self.admin).post(self.URL, {'file': xlsx(rows), **extra}, format='multipart')
 
     def test_column_and_default(self):
         r = self.post(

@@ -25,7 +25,7 @@ from apps.accounts.exceptions import ApiError
 from apps.accounts.pagination import StandardPagination
 from apps.accounts.permissions import IsAdminOrTeacher, IsStudent, is_admin, is_teacher
 from apps.classes.models import ClassMembership, SchoolClass
-from apps.classes.views import get_staff_class
+from apps.classes.views import get_readable_class
 from apps.tests_app.models import Question, Test
 from apps.tests_app.views import IgnoreFormatNegotiation, owned_tests
 
@@ -61,9 +61,8 @@ def ranked(test):
 
 
 def requester_classes(user):
-    """So'rovchining sinflari: admin — hammasi, teacher — o'zinikilari."""
-    qs = SchoolClass.objects.all()
-    return qs if is_admin(user) else qs.filter(owner=user)
+    """So'rovchi ko'ra oladigan sinflar: admin va o'qituvchi — hamma sinflar (faqat o'qish)."""
+    return SchoolClass.objects.all()
 
 
 def class_filter(request):
@@ -76,7 +75,7 @@ def class_filter(request):
     if raw.isdecimal() and len(raw) <= 18:
         school_class = requester_classes(request.user).filter(pk=int(raw)).first()
     if school_class is None:
-        raise ApiError("Bunday sinf topilmadi yoki u sizga tegishli emas.", 'invalid_class')
+        raise ApiError("Bunday sinf topilmadi.", 'invalid_class')
     return school_class
 
 
@@ -544,7 +543,7 @@ class CertificateVerifyView(APIView):
 # --------------------------------------------------------------------------- sinf jamlama jadvali
 
 def _summary_for(request, pk):
-    school_class = get_staff_class(request, pk)  # teacher - faqat o'z sinfi, admin - hammasi, boshqa sinf: 404
+    school_class = get_readable_class(request, pk)  # admin va teacher - har qanday mavjud sinf (o'qish); yo'q sinf: 404
     test_ids = class_summary.parse_test_ids(request.query_params.get('tests'))
     title = class_summary.clean_title(request.query_params.get('title'))
     return class_summary.build_summary(school_class, test_ids, title)

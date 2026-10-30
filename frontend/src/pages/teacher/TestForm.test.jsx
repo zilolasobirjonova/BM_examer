@@ -37,14 +37,15 @@ beforeEach(() => {
   subjectsApi.listSubjects.mockResolvedValue(page(SUBJECTS));
 });
 
-const renderForm = (props = {}) =>
+const renderForm = (props = {}, user = teacher) =>
   renderPage(
     <>
       <TestForm {...props} />
       <Toaster />
     </>,
-    { user: teacher },
+    { user },
   );
+const admin = makeUser('admin', { id: 1, username: 'adm' });
 
 async function fillValid(user) {
   await user.type(screen.getByLabelText(/Test nomi/), 'Yangi test');
@@ -221,10 +222,17 @@ describe('TestForm: natija rejimi ogohlantirishi', () => {
 });
 
 describe('TestForm: yangi fan qo‘shish', () => {
+  it('o‘qituvchi "Yangi fan qo‘shish" tugmasini ko‘rmaydi (fanni faqat admin qo‘shadi)', async () => {
+    renderForm();
+    await screen.findByRole('option', { name: 'Fizika' });
+    expect(screen.queryByRole('button', { name: /Yangi fan qo'shish/ })).toBeNull();
+    expect(screen.getByLabelText(/^Fan/)).toBeInTheDocument();
+  });
+
   it('modal: nom majburiy; yaratilgach fan tanlanadi, toast, fokus tugmaga qaytadi', async () => {
     const user = userEvent.setup();
     subjectsApi.createSubject.mockResolvedValue({ id: 5, name: 'Kimyo' });
-    renderForm();
+    renderForm({}, admin);
     await screen.findByRole('option', { name: 'Fizika' });
     const trigger = screen.getByRole('button', { name: /Yangi fan qo'shish/ });
     await user.click(trigger);
@@ -249,7 +257,7 @@ describe('TestForm: yangi fan qo‘shish', () => {
   it('nom takrori (400) modal ichida maydon ostida; oyna ochiq qoladi', async () => {
     const user = userEvent.setup();
     subjectsApi.createSubject.mockRejectedValue(apiError(400, { name: ['Bu nomdagi fan allaqachon mavjud.'] }));
-    renderForm();
+    renderForm({}, admin);
     await screen.findByRole('option', { name: 'Fizika' });
     await user.click(screen.getByRole('button', { name: /Yangi fan qo'shish/ }));
     const dialog = await screen.findByRole('dialog');
@@ -263,7 +271,7 @@ describe('TestForm: yangi fan qo‘shish', () => {
   });
 
   it('fan formasida tahrirlash/o‘chirish tugmalari yo‘q (faqat admin)', async () => {
-    renderForm();
+    renderForm({}, admin);
     await screen.findByRole('option', { name: 'Fizika' });
     expect(screen.queryByRole('button', { name: /fanni (tahrirlash|o'chirish)/i })).not.toBeInTheDocument();
   });
@@ -344,7 +352,7 @@ describe('TestForm: tahrirlash va qulflar', () => {
 
 describe('TestForm: to‘liq ekran rejimi', () => {
   it('maydon (switch) yo‘q — "har doim majburiy" matni ko‘rsatiladi va hint aniq', async () => {
-    renderForm();
+    renderForm({}, admin);
     await screen.findByRole('option', { name: 'Fizika' });
     expect(screen.queryByRole('switch', { name: /To'liq ekran/ })).toBeNull();
     expect(screen.getByText("To'liq ekranda yechish har doim majburiy")).toBeInTheDocument();

@@ -592,11 +592,12 @@ BM_Exam_project/
 - [x] Matnlarni til fayllariga ko'chirish: umumiy/kirish/o'quvchi (16a), o'qituvchi/admin (16b); backend xato kodlari uchun tarjima (CODE_HINTS)
 - [x] Maxfiylik siyosati va Foydalanish shartlari sahifalari (/privacy, /terms; footer + ro'yxatdan o'tish havolasi; uz/ru/en) (NAMUNAVIY matn; yurist ko'rib chiqishi shart), cookie/saqlash haqida qisqa izoh
 - [x] Vaqt zonasi: sanalar foydalanuvchi mahalliy vaqtida ko'rsatiladi (tekshirildi: frontend Intl mahalliy zona, backend USE_TZ + Asia/Tashkent; fayl nomlaridagi sana mahalliy kunga tuzatildi)
-- [x] Avto-sinf guruhlari: o'quvchi sinf darajasi bo'yicha "{N}-sinf" guruhiga avtomatik qo'shiladi (`SchoolClass.auto_grade`); hamma o'qituvchi o'qiydi, tahrirlash/o'chirish/a'zolar faqat egasi yoki admin (`can_edit`)
+- [x] Avto-sinf guruhlari: o'quvchi sinf darajasi bo'yicha "{N}-sinf" guruhiga avtomatik qo'shiladi (`SchoolClass.auto_grade`); hamma o'qituvchi o'qiydi, tahrirlash/o'chirish/a'zolar faqat admin (`can_edit`)
 
 ### 📌 Bosqich 17: Texnik topshiriq (9G05CH.docx) bilan moslash
 Topshiriq bandlari tekshirildi: rollar, autentifikatsiya, fanlar, testlar (holat oqimi, kod, max_attempts, natija rejimlari, aralashtirish), savollar (3 tur, rasm, KaTeX, Excel import, Excel/Word eksport), savol banki, test yechish (timer, auto-save, tab_switches, fullscreen ixtiyoriy), natijalar (PDF/Excel eksport, reyting), admin paneli, responsive - HAMMASI MAVJUD (Bosqich 1-14).
 - [x] Sinf jamlama jadvali va 1-o'rin sertifikati (qo'shimcha, topshiriqdan tashqari)
+- [x] **FR-SUBJ-2 izohi:** TZ dagi "teacher fan qo'shish/tahrirlash/o'chirish" foydalanuvchi qarori (2026-10-30) bilan O'ZGARTIRILDI: fanlar yozuvi FAQAT admin, teacher faqat o'qiydi. Xuddi shunday sinflar (yaratish/tahrirlash/o'chirish/a'zolar/ommaviy import/parol tiklash) faqat admin; teacher hamma sinflarni ko'radi, testni istalgan mavjud sinfga tayinlaydi, jamlama va sertifikatni ko'radi/yuklaydi
 - [x] NFR-2: default tema QORONG'I (Avto/Yorug' tanlanishi saqlanadi)
 - [x] NFR-3: interfeys tili default har doim O'ZBEK (ru/en faqat qo'lda tanlansa)
 - Eslatma: topshiriqda React Router v6; loyihada v7 (v6 bilan mos API, shu talab bajarilgan)

@@ -58,14 +58,14 @@ def notify_test_assigned(test, classes):
     return len(created)
 
 
-def _notify_joined(school_class, new_student_ids):
+def _notify_joined(school_class, new_student_ids, actor=None):
     """Sinfga yangi qo'shilganlarga `class_added` + sinfning faol testlari uchun `test_assigned` (<= 10 ta)."""
     from apps.tests_app.models import Test
 
-    owner = school_class.owner
+    sender = actor or school_class.owner  # a'zolarni endi admin qo'shadi (actor); aks holda sinf egasi
     safe_notify_many(
         new_student_ids, kind=Notification.Kind.CLASS_ADDED, title=f'Siz «{school_class.name}» sinfiga qo\'shildingiz',
-        body=f"O'qituvchi: {teacher_label(owner)}", link='/student',
+        body=f"Qo'shdi: {teacher_label(sender)}", link='/student',
     )
     tests = list(
         Test.objects.filter(
@@ -112,7 +112,7 @@ def normalize_usernames(values):
     return out
 
 
-def add_students(school_class, usernames=(), student_ids=()):
+def add_students(school_class, usernames=(), student_ids=(), actor=None):
     """Sinfga o'quvchilarni qo'shadi (qisman muvaffaqiyat; atomik). Natija lug'ati:
     added, already_members, not_found (usernamelar), not_found_ids, not_students (usernamelar)."""
     usernames = normalize_usernames(usernames)
@@ -145,7 +145,7 @@ def add_students(school_class, usernames=(), student_ids=()):
                 ignore_conflicts=True,  # parallel qo'shish: unique(school_class, student) dublikat yaratmaydi
             )
     if new_ids:
-        _notify_joined(school_class, new_ids)
+        _notify_joined(school_class, new_ids, actor)
     return {
         'added': len(new_ids), 'already_members': len(existing), 'not_found': not_found,
         'not_found_ids': not_found_ids, 'not_students': not_students,
@@ -190,9 +190,9 @@ def auto_class_name(grade):
 
 
 def _auto_owner():
-    """Avto-guruh egasi: eng birinchi (eng kichik id) FAOL o'qituvchi; yo'q bo'lsa birinchi faol admin;
+    """Avto-guruh egasi: eng birinchi (eng kichik id) FAOL admin; yo'q bo'lsa birinchi faol o'qituvchi;
     ikkalasi ham yo'q bo'lsa None (guruh yaratilmaydi). Faqat guruh YARATILISHIDA ishlatiladi."""
-    for role in (User.Role.TEACHER, User.Role.ADMIN):
+    for role in (User.Role.ADMIN, User.Role.TEACHER):
         owner = User.objects.filter(role=role, is_active=True).order_by('pk').first()
         if owner is not None:
             return owner

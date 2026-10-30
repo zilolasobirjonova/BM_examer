@@ -227,7 +227,7 @@ class SummaryErrorsAndPermissionTests(Base):
     def test_permissions(self):
         self.assertEqual(self.get(user=self.teacher).status_code, 200)
         self.assertEqual(self.get(user=self.admin).status_code, 200)
-        self.assertEqual(self.get(user=self.other_teacher).status_code, 404)  # begona sinf
+        self.assertEqual(self.get(user=self.other_teacher).status_code, 200)  # har qanday sinf o'qiladi
         self.assertEqual(self.get(user=self.s[0]).status_code, 403)
         self.assertEqual(self.get(user=self.s[0], tests=str(self.math.id)).status_code, 403)
         anon = client_for().get(self.url)
@@ -237,8 +237,9 @@ class SummaryErrorsAndPermissionTests(Base):
     def test_student_cannot_get_certificate(self):
         r = self.get(self.url + 'certificate/', user=self.s[0])
         self.assertEqual(r.status_code, 403)
+        # boshqa o'qituvchi sinf sertifikatini ko'ra oladi (404 emas; 409 - hali natija yo'q bo'lsa)
         r = self.get(self.url + 'certificate/', user=self.other_teacher)
-        self.assertEqual(r.status_code, 404)
+        self.assertNotIn(r.status_code, (403, 404))
 
 
 class FirstPlaceCertificateTests(Base):

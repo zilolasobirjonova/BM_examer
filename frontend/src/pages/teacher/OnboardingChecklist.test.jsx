@@ -23,6 +23,13 @@ describe('onboardingSteps', () => {
     const all = onboardingSteps({ classes: CLASSES, tests: TESTS({ active: 1 }) });
     expect(all.every((s) => s.done)).toBe(true);
   });
+
+  it('hamma sinflar (can_edit=false ham) hisobga olinadi: o‘qituvchi sinf yaratmaydi', () => {
+    const readOnly = { count: 2, results: [{ students_count: 5, can_edit: false }, { students_count: 0, auto_grade: 7, can_edit: false }] };
+    const steps = onboardingSteps({ classes: readOnly, tests: TESTS() });
+    expect(steps.map((s) => s.done)).toEqual([true, true, true, false]);
+    expect(steps[0].title).not.toMatch(/yarating/i);
+  });
 });
 
 describe('OnboardingChecklist', () => {

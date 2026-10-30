@@ -19,7 +19,8 @@ import './Classes.css';
 const DEFAULT_FILTERS = { search: '', owner: '', ordering: 'name', page: 1, pageSize: 20 };
 
 /**
- * Sinflar ro'yxati (teacher: o'z sinflari + yaratish; admin: hammasi + egasi filtri, yaratishsiz).
+ * Sinflar ro'yxati. Admin: hamma sinflar + egasi filtri + yaratish/tahrirlash/o'chirish/fayldan import (faqat admin yozadi).
+ * Teacher: HAMMA sinflar, FAQAT O'QISH (yozuv tugmalari yo'q, "sinflarni faqat administrator boshqaradi" izohi).
  * Filtrlar URL'da (`?search=&owner=&ordering=&page=&page_size=`). O'chirish — ConfirmModal, 409 `class_in_use` xabari dialog ichida.
  * @param {{ mode: 'teacher' | 'admin' }} props
  */
@@ -32,7 +33,7 @@ export default function ClassesList({ mode }) {
   const [filters, update] = useUrlFilters(DEFAULT_FILTERS);
   const [formFor, setFormFor] = useState(undefined); // undefined = yopiq, null = yangi, obyekt = tahrirlash
   const [deleting, setDeleting] = useState(null);
-  const [importing, setImporting] = useState(false); // fayldan ommaviy yaratish (faqat teacher; admin uchun /admin/users va sinf tafsiloti)
+  const [importing, setImporting] = useState(false); // fayldan ommaviy yaratish (faqat admin)
 
   const params = {
     page: filters.page,
@@ -114,12 +115,12 @@ export default function ClassesList({ mode }) {
             <FiExternalLink aria-hidden="true" />
             <span className="btn__label">{t('classes.list.open')}</span>
           </Link>
-          {c.can_edit !== false && (
+          {isAdmin && c.can_edit !== false && (
           <Button variant="secondary" size="sm" icon={<FiEdit2 aria-hidden="true" />} onClick={() => setFormFor(c)} aria-label={t('classes.list.editAria', { name: c.name })}>
             {t('classes.list.edit')}
           </Button>
           )}
-          {c.can_edit !== false && (
+          {isAdmin && c.can_edit !== false && (
           <Button variant="danger" size="sm" icon={<FiTrash2 aria-hidden="true" />} onClick={() => setDeleting(c)} aria-label={t('classes.list.deleteAria', { name: c.name })}>
             {t('classes.list.delete')}
           </Button>
@@ -135,7 +136,7 @@ export default function ClassesList({ mode }) {
         title={t('classes.list.title')}
         description={isAdmin ? t('classes.list.descAdmin') : t('classes.list.descTeacher')}
         actions={
-          !isAdmin && (
+          isAdmin && (
             <div className="class-section__actions">
               <Button variant="secondary" icon={<FiUpload aria-hidden="true" />} onClick={() => setImporting(true)}>
                 {t('classes.list.importBtn')}
@@ -147,6 +148,12 @@ export default function ClassesList({ mode }) {
           )
         }
       />
+
+      {!isAdmin && (
+        <p className="class-auto-note" role="note">
+          {t('classes.readOnlyNote')}
+        </p>
+      )}
 
       <div className="toolbar">
         <SearchInput label={t('classes.list.searchLabel')} placeholder={t('classes.list.searchPlaceholder')} value={filters.search} onChange={(search) => update({ search })} />
@@ -169,18 +176,18 @@ export default function ClassesList({ mode }) {
               hasFilters ? (
                 <EmptyState icon={<FiUsers />} title={t('classes.list.emptyFilterTitle')} description={t('classes.list.emptyFilterDesc')} />
               ) : isAdmin ? (
-                <EmptyState icon={<FiUsers />} title={t('classes.list.emptyAdminTitle')} description={t('classes.list.emptyAdminDesc')} />
-              ) : (
                 <EmptyState
                   icon={<FiUsers />}
-                  title={t('classes.list.emptyTeacherTitle')}
-                  description={t('classes.list.emptyTeacherDesc')}
+                  title={t('classes.list.emptyAdminTitle')}
+                  description={t('classes.list.emptyAdminDesc')}
                   action={
                     <Button icon={<FiPlus aria-hidden="true" />} onClick={() => setFormFor(null)}>
                       {t('classes.list.newBtn')}
                     </Button>
                   }
                 />
+              ) : (
+                <EmptyState icon={<FiUsers />} title={t('classes.list.emptyTeacherTitle')} description={t('classes.list.emptyTeacherDesc')} />
               )
             }
           />
@@ -196,7 +203,7 @@ export default function ClassesList({ mode }) {
       )}
 
       {formFor !== undefined && <ClassFormModal key={formFor?.id ?? 'new'} schoolClass={formFor} onClose={() => setFormFor(undefined)} onSaved={onSaved} />}
-      {importing && <BulkStudentsModal onClose={() => setImporting(false)} onDone={reload} />}
+      {importing && <BulkStudentsModal showOwner onClose={() => setImporting(false)} onDone={reload} />}
 
       <ConfirmModal
         open={Boolean(deleting)}

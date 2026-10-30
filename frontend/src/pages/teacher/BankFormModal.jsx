@@ -5,6 +5,7 @@ import { createBank, updateBank } from '../../api/banks';
 import { listSubjects } from '../../api/subjects';
 import { Button, Input, Modal, Select } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
+import useAuth from '../../hooks/useAuth';
 import { useT } from '../../i18n';
 import { parseApiError } from '../../utils/extractApiError';
 import NewSubjectModal from './NewSubjectModal';
@@ -23,6 +24,7 @@ export default function BankFormModal({ bank, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
   const [banner, setBanner] = useState('');
+  const { user } = useAuth(); // fanni faqat admin qo'shadi
   const [subjectModal, setSubjectModal] = useState(false);
   const [createdSubjects, setCreatedSubjects] = useState([]);
   const addSubjectRef = useRef(null);
@@ -111,9 +113,11 @@ export default function BankFormModal({ bank, onClose, onSaved }) {
           <Input className="span-2" label={t('teacher.common.name')} required value={name} onChange={(e) => setName(e.target.value)} error={errors.name} maxLength={200} autoComplete="off" />
           <div className="span-2 subject-row">
             <Select label={t('teacher.common.subject')} required value={subject} onChange={setSubject} options={subjectOptions} error={errors.subject} />
-            <Button ref={addSubjectRef} variant="secondary" icon={<FiPlus aria-hidden="true" />} onClick={() => setSubjectModal(true)}>
-              {t('teacher.bankForm.newSubject')}
-            </Button>
+            {user?.role === 'admin' && (
+              <Button ref={addSubjectRef} variant="secondary" icon={<FiPlus aria-hidden="true" />} onClick={() => setSubjectModal(true)}>
+                {t('teacher.bankForm.newSubject')}
+              </Button>
+            )}
             {subjectsState.error && (
               <p className="field__error subject-row__error" role="alert">
                 {t('teacher.form.subjectsFailed', { error: subjectsState.error.message })}{' '}

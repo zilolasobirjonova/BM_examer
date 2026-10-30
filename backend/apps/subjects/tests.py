@@ -26,7 +26,8 @@ class SubjectApiTests(TestCase):
         r = client_for(self.student).put(f'/api/subjects/{self.subject.id}/', {'name': 'Y'})
         self.assertEqual(r.status_code, 403)
         self.assertEqual(client_for(self.student).delete(f'/api/subjects/{self.subject.id}/').status_code, 403)
-        self.assertEqual(client_for(self.teacher).post('/api/subjects/', {'name': 'Physics'}).status_code, 201)
+        self.assertEqual(client_for(self.teacher).post('/api/subjects/', {'name': 'Physics'}).status_code, 403)
+        self.assertFalse(Subject.objects.filter(name='Physics').exists())
         self.assertEqual(client_for(self.admin).post('/api/subjects/', {'name': 'Chem'}).status_code, 201)
 
     def test_student_and_anonymous_cannot_edit_or_delete(self):
@@ -41,22 +42,19 @@ class SubjectApiTests(TestCase):
         self.subject.refresh_from_db()
         self.assertEqual(self.subject.name, 'Math')
 
-    def test_teacher_can_edit_and_delete(self):
-        # FR-SUBJ-2: teacher ham tahrirlay va o'chira oladi
+    def test_teacher_can_read_but_not_write(self):
+        # Foydalanuvchi qarori (FR-SUBJ-2 o'rniga): fan yozuvi FAQAT admin; o'qituvchi o'qiydi, yozsa 403
         url = f'/api/subjects/{self.subject.id}/'
         t = client_for(self.teacher)
-        self.assertEqual(t.put(url, {'name': 'Algebra'}, format='json').status_code, 200)
-        self.assertEqual(t.patch(url, {'description': 'd'}, format='json').status_code, 200)
+        self.assertEqual(t.get('/api/subjects/').status_code, 200)
+        self.assertEqual(t.get(url).status_code, 200)
+        self.assertEqual(t.post('/api/subjects/', {'name': 'Physics'}, format='json').status_code, 403)
+        self.assertEqual(t.put(url, {'name': 'Algebra'}, format='json').status_code, 403)
+        self.assertEqual(t.patch(url, {'description': 'd'}, format='json').status_code, 403)
+        self.assertEqual(t.delete(url).status_code, 403)
         self.subject.refresh_from_db()
-        self.assertEqual((self.subject.name, self.subject.description), ('Algebra', 'd'))
-        self.assertEqual(t.delete(url).status_code, 204)
-        self.assertFalse(Subject.objects.filter(pk=self.subject.id).exists())
-
-    def test_teacher_delete_in_use_is_409(self):
-        make_test(self.teacher, self.subject)
-        r = client_for(self.teacher).delete(f'/api/subjects/{self.subject.id}/')
-        self.assertEqual(r.status_code, 409)
-        self.assertEqual(r.data['code'], 'subject_in_use')
+        self.assertEqual((self.subject.name, self.subject.description), ('Math', ''))
+        self.assertEqual(Subject.objects.count(), 1)
 
     def test_admin_can_edit_and_delete(self):
         url = f'/api/subjects/{self.subject.id}/'

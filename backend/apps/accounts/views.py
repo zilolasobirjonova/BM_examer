@@ -3,7 +3,6 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
-from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
@@ -21,7 +20,7 @@ from apps.notifications.models import Notification
 
 from .exceptions import ApiError
 from .passwords import generate_temp_password, reset_user_password, revoke_user_tokens
-from .permissions import IsAdmin, IsAdminOrTeacher, IsStudent, is_admin
+from .permissions import IsAdmin, IsStudent
 from .serializers import (
     ChangePasswordSerializer,
     LoginSerializer,
@@ -236,22 +235,12 @@ class UserViewSet(
             return [ScopedRateThrottle()]
         return super().get_throttles()
 
-    @action(detail=True, methods=['post'], url_path='reset-password', permission_classes=[IsAdminOrTeacher])
+    @action(detail=True, methods=['post'], url_path='reset-password')
     def reset_password(self, request, pk=None):
-        """Vaqtinchalik parol berish. Admin: o'zidan boshqa hamma; teacher: faqat o'z sinflaridagi o'quvchi
-        (aks holda 404 — mavjudligi oshkor bo'lmasin)."""
-        if is_admin(request.user):
-            user = self.get_object()
-            if user.pk == request.user.pk:
-                raise ApiError("O'z parolingizni tiklab bo'lmaydi: Profil > Parolni o'zgartirish.", 'cannot_reset_self')
-        else:
-            user = get_object_or_404(
-                User.objects.filter(
-                    role=User.Role.STUDENT, is_superuser=False,
-                    class_memberships__school_class__owner=request.user,
-                ).distinct(),
-                pk=pk,
-            )
+        """Vaqtinchalik parol berish — FAQAT admin (viewset IsAdmin; o'qituvchi -> 403): o'zidan boshqa hamma."""
+        user = self.get_object()
+        if user.pk == request.user.pk:
+            raise ApiError("O'z parolingizni tiklab bo'lmaydi: Profil > Parolni o'zgartirish.", 'cannot_reset_self')
         if not user.is_active:
             raise ApiError('Foydalanuvchi faol emas: avval uni faollashtiring.', 'user_inactive')
         temp = reset_user_password(user, request.user)

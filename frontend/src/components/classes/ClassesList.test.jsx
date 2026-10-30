@@ -64,11 +64,13 @@ describe('Sinflar ro‘yxati (teacher)', () => {
     expect(screen.queryByRole('columnheader', { name: "O'qituvchi" })).not.toBeInTheDocument();
   });
 
-  it('bo‘sh holat: onboarding "Birinchi sinfingizni yarating"; xato + qayta urinish', async () => {
+  it('bo‘sh holat: o‘qituvchiga "sinflarni administrator yaratadi" (yaratish tugmasi yo‘q); xato + qayta urinish', async () => {
     const user = userEvent.setup();
     classesApi.listClasses.mockResolvedValueOnce(page([]));
     const { unmount } = renderList();
-    expect(await screen.findByText('Birinchi sinfingizni yarating')).toBeInTheDocument();
+    expect(await screen.findByText("Hozircha sinflar yo'q")).toBeInTheDocument();
+    expect(screen.getByText(/Sinflarni administrator yaratadi/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /yangi sinf|birinchi sinf/i })).not.toBeInTheDocument();
     unmount();
     classesApi.listClasses.mockRejectedValueOnce(apiError(500, '<html>'));
     renderList();
@@ -97,7 +99,7 @@ describe('Sinflar ro‘yxati (teacher)', () => {
   it('yaratish: modal -> POST -> toast va qayta yuklash', async () => {
     const user = userEvent.setup();
     classesApi.createClass.mockResolvedValue(C(3, '9-V'));
-    renderList();
+    renderList('admin', '/admin/classes');
     await screen.findByText('9-B');
     await user.click(screen.getByRole('button', { name: 'Yangi sinf' }));
     await user.type(screen.getByLabelText(/Sinf nomi/), '9-V');
@@ -110,7 +112,7 @@ describe('Sinflar ro‘yxati (teacher)', () => {
   it('tahrirlash: modal mavjud qiymatlar bilan, takror nom maydon ostida', async () => {
     const user = userEvent.setup();
     classesApi.updateClass.mockRejectedValue(apiError(400, { name: ['Sizda bu nomli sinf allaqachon mavjud.'] }));
-    renderList();
+    renderList('admin', '/admin/classes');
     await screen.findByText('9-B');
     await user.click(screen.getByRole('button', { name: 'Tahrirlash: 9-A' }));
     const input = screen.getByLabelText(/Sinf nomi/);
@@ -125,7 +127,7 @@ describe('Sinflar ro‘yxati (teacher)', () => {
   it('o‘chirish: tasdiq -> DELETE -> toast', async () => {
     const user = userEvent.setup();
     classesApi.deleteClass.mockResolvedValue(undefined);
-    renderList();
+    renderList('admin', '/admin/classes');
     await screen.findByText('9-B');
     await user.click(screen.getByRole('button', { name: "O'chirish: 9-A" }));
     const dialog = screen.getByRole('dialog', { name: "Sinfni o'chirish" });
@@ -138,7 +140,7 @@ describe('Sinflar ro‘yxati (teacher)', () => {
   it('409 class_in_use: xabar + maslahat dialog ichida, dialog ochiq qoladi', async () => {
     const user = userEvent.setup();
     classesApi.deleteClass.mockRejectedValue(apiError(409, { detail: "Bu sinf tugallanmagan testning yagona sinfi.", code: 'class_in_use' }));
-    renderList();
+    renderList('admin', '/admin/classes');
     await screen.findByText('9-B');
     await user.click(screen.getByRole('button', { name: "O'chirish: 9-B" }));
     const dialog = screen.getByRole('dialog');
@@ -151,7 +153,7 @@ describe('Sinflar ro‘yxati (teacher)', () => {
 
   it('axe (jadval va modal)', async () => {
     const user = userEvent.setup();
-    const { container } = renderList();
+    const { container } = renderList('admin', '/admin/classes');
     await screen.findByText('9-B');
     let v = await axeViolations(container);
     expect(v, formatViolations(v)).toEqual([]);
@@ -162,14 +164,16 @@ describe('Sinflar ro‘yxati (teacher)', () => {
 });
 
 describe('Sinflar ro‘yxati (admin)', () => {
-  it('egasi ustuni, filtr (o‘qituvchilar Select), yaratish tugmasi YO‘Q, havolalar /admin/classes', async () => {
+  it('egasi ustuni, filtr (o‘qituvchilar Select), yaratish va import tugmalari BOR, havolalar /admin/classes', async () => {
     const user = userEvent.setup();
     renderList('admin', '/admin/classes?owner=7');
     await screen.findByText('9-B');
     expect(lastParams()).toMatchObject({ owner: '7' });
     expect(screen.getByRole('columnheader', { name: "O'qituvchi" })).toBeInTheDocument();
     expect(screen.getAllByText('Ustoz Birinchi').length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: 'Yangi sinf' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Yangi sinf' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /fayldan yaratish/i })).toBeInTheDocument();
+    expect(screen.queryByText('Sinflar va fanlarni faqat administrator boshqaradi.')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '9-A' })).toHaveAttribute('href', '/admin/classes/1');
     expect(usersApi.listUsers).toHaveBeenCalledWith({ role: 'teacher', page_size: 200, ordering: 'username' }, expect.any(Object));
     const select = screen.getByLabelText("O'qituvchi bo'yicha");
@@ -188,19 +192,43 @@ describe('Sinflar ro‘yxati (admin)', () => {
   });
 });
 
-describe('Avto-guruhlar', () => {
-  it('"Avtomatik" belgisi; boshqa o‘qituvchining avto-guruhida Tahrirlash/O‘chirish yo‘q, o‘z sinfida bor', async () => {
-    classesApi.listClasses.mockImplementation(() =>
-      Promise.resolve(page([C(1, '9-A', { can_edit: true }), C(2, '7-sinf', { auto_grade: 7, can_edit: false, owner_name: 'Boshqa' })])),
-    );
+describe('Avto-guruhlar va faqat o‘qish rejimi', () => {
+  const mixed = () =>
+    Promise.resolve(page([C(1, '9-A', { can_edit: false }), C(2, '7-sinf', { auto_grade: 7, can_edit: false, owner_name: 'Admin' })]));
+
+  it('o‘qituvchi: HAMMA sinflar, "Avtomatik" belgisi; hech qaysida Tahrirlash/O‘chirish yo‘q; sinf havolasi ishlaydi', async () => {
+    classesApi.listClasses.mockImplementation(mixed);
     renderList();
     const auto = await screen.findByRole('row', { name: /7-sinf/ });
     expect(within(auto).getByText('Avtomatik')).toBeInTheDocument();
-    expect(within(auto).queryByRole('button', { name: /tahrirlash/i })).toBeNull();
-    expect(within(auto).queryByRole('button', { name: /o'chirish|o‘chirish/i })).toBeNull();
-    expect(within(auto).getByRole('link', { name: '7-sinf' })).toBeInTheDocument();
+    expect(within(auto).queryByRole('button', { name: /tahrirlash|o'chirish/i })).toBeNull();
+    expect(within(auto).getByRole('link', { name: '7-sinf' })).toHaveAttribute('href', '/teacher/classes/2');
     const own = screen.getByRole('row', { name: /9-A/ });
-    expect(within(own).queryByText('Avtomatik')).toBeNull();
-    expect(within(own).getAllByRole('button').length).toBeGreaterThanOrEqual(2);
+    expect(within(own).queryByRole('button')).toBeNull();
+    expect(within(own).getByRole('link', { name: '9-A' })).toBeInTheDocument();
+  });
+
+  it('o‘qituvchi: yozuv tugmalari (yangi sinf, fayldan yaratish) YO‘Q, "faqat administrator boshqaradi" izohi BOR', async () => {
+    classesApi.listClasses.mockImplementation(mixed);
+    renderList();
+    await screen.findByText('7-sinf');
+    expect(screen.queryByRole('button', { name: /yangi sinf|fayldan|yaratish/i })).toBeNull();
+    expect(screen.getByRole('note')).toHaveTextContent('Sinflar va fanlarni faqat administrator boshqaradi.');
+  });
+
+  it('admin: can_edit=true sinfda Tahrirlash/O‘chirish bor', async () => {
+    classesApi.listClasses.mockImplementation(() => Promise.resolve(page([C(1, '9-A', { can_edit: true })])));
+    renderList('admin', '/admin/classes');
+    const own = await screen.findByRole('row', { name: /9-A/ });
+    expect(within(own).getByRole('button', { name: 'Tahrirlash: 9-A' })).toBeInTheDocument();
+    expect(within(own).getByRole('button', { name: "O'chirish: 9-A" })).toBeInTheDocument();
+  });
+
+  it('axe: o‘qituvchi faqat o‘qish ko‘rinishi', async () => {
+    classesApi.listClasses.mockImplementation(mixed);
+    const { container } = renderList();
+    await screen.findByText('7-sinf');
+    const v = await axeViolations(container);
+    expect(v, formatViolations(v)).toEqual([]);
   });
 });

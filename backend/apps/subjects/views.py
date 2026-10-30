@@ -4,14 +4,15 @@ from rest_framework.permissions import SAFE_METHODS, BasePermission, IsAuthentic
 from rest_framework.response import Response
 
 from apps.accounts.exceptions import ApiError
-from apps.accounts.permissions import IsAdminOrTeacher
+from apps.accounts.permissions import IsAdmin
 
 from .models import Subject
 from .serializers import SubjectSerializer
 
 
 class SubjectPermission(BasePermission):
-    """FR-SUBJ-2: o'qish — har qanday autentifikatsiyalangan; qo'shish/tahrirlash/o'chirish — admin va teacher.
+    """FR-SUBJ-2 (foydalanuvchi qarori bilan o'zgartirilgan): o'qish — har qanday autentifikatsiyalangan;
+    qo'shish/tahrirlash/o'chirish — FAQAT admin (o'qituvchi -> 403).
 
     Fan testlarda ishlatilsa o'chirish 409 subject_in_use bilan bloklanadi (destroy()).
     """
@@ -19,7 +20,7 @@ class SubjectPermission(BasePermission):
     def has_permission(self, request, view):
         if request.method in SAFE_METHODS:
             return IsAuthenticated().has_permission(request, view)
-        return IsAdminOrTeacher().has_permission(request, view)
+        return IsAdmin().has_permission(request, view)
 
 
 class SubjectViewSet(viewsets.ModelViewSet):

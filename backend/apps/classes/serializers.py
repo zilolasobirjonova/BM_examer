@@ -31,12 +31,12 @@ class SchoolClassSerializer(serializers.ModelSerializer):
         return owner_label(obj.owner)
 
     def get_can_edit(self, obj):
-        """Tahrirlash/o'chirish/a'zolarni boshqarish: admin yoki egasi (boshqa o'qituvchining avto-guruhi: o'qish)."""
+        """Tahrirlash/o'chirish/a'zolarni boshqarish: FAQAT admin (o'qituvchi sinflarni faqat ko'ra oladi)."""
         request = self.context.get('request')
         user = getattr(request, 'user', None)
         if user is None or not user.is_authenticated:
             return False
-        return user.role == 'admin' or obj.owner_id == user.pk
+        return user.role == 'admin' or user.is_superuser
 
     def get_students_count(self, obj):
         value = getattr(obj, 'students_count', None)

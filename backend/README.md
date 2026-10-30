@@ -147,7 +147,7 @@ Admin PUT/PATCH bilan rolni o'zgartirsa `teacher_request` `''` ga tozalanadi.
 Email/SMTP YO'Q (qaror): parolni tiklash admin/o'qituvchi tomonidan **vaqtinchalik parol** berish orqali.
 
 **Oqimlar.**
-1. Admin (istalgan, o'zidan boshqa) yoki o'qituvchi (faqat o'z sinfi o'quvchisi) `POST /api/users/{id}/reset-password/`
+1. FAQAT admin (istalgan, o'zidan boshqa; o'qituvchi -> `403`) `POST /api/users/{id}/reset-password/`
    (bodysiz) -> `200 {username, full_name, temporary_password, must_change_password: true}`. Parol bir marta ko'rsatiladi.
 2. Foydalanuvchi vaqtinchalik parol bilan kiradi (`login` javobida `user.must_change_password=true`) va faqat
    `POST /api/auth/change-password/` (`old_password` = vaqtinchalik) bilan yangisini qo'yadi (yangi parol vaqtinchalikdan
@@ -184,7 +184,8 @@ qaytarilmaydi). Har ikki holatda `must_change_password=true`. Username: 3-30 bel
   (majburiy), `username` (ixtiyoriy). CSV: UTF-8 (BOM ixtiyoriy), ajratgich `,` yoki `;` avtomatik. XLSX: openpyxl,
   `check_xlsx_safety` (zip-bomb himoyasi) bilan. Bo'sh qatorlar o'tkaziladi; xato xabarlaridagi `row` — fayldagi qator raqami.
 - `class_id` (ixtiyoriy): hammasi shu sinfga qo'shiladi (`apps/classes/services.add_students`, bulk; `class_added`
-  bildirishnomalari mavjud mantiq bilan). Teacher faqat o'z sinfi, aks holda `400 invalid_class`; admin istalgan.
+  bildirishnomalari mavjud mantiq bilan). Butun endpoint (va `template/`) FAQAT admin: o'qituvchi `403`; mavjud bo'lmagan
+  sinf `400 invalid_class`.
 - `name_order`: `last_first` (default, "Karimov Azizbek") | `first_last`. Bitta so'z bo'lsa `first_name`.
 - `response`: `json` (default) | `xlsx`.
 - Natija **atomik**: bitta qator xato bo'lsa hech narsa yaratilmaydi, `400 {detail, code: "import_errors", errors:
@@ -255,15 +256,17 @@ harfsiz unikal -> `400 name already_taken`), `ClassMembership` (unique sinf+o'qu
 **Qaror: explicit `access`.** Ko'rinish "sinflar ro'yxati bo'shmi?" dan emas, `access` maydonidan kelib chiqadi:
 sinf o'chirilsa/ajratilsa `classes` test tasodifan hammaga ochilib qolmaydi. `access='classes'` da kamida 1 sinf
 shart (`400 assigned_classes`); `access='code'` da sinf yuborilsa `400`, faqat `access` o'zgartirilsa eski tayinlashlar
-uziladi. Teacher faqat O'Z sinflarini tayinlaydi (admin — test egasining sinflarini); begona va mavjud bo'lmagan id
-uchun BIR XIL xabar ("Bu sinf sizga tegishli emas.").
+uziladi. Test egasi (teacher yoki admin) istalgan MAVJUD sinfni tayinlay oladi (egalik cheklovi yo'q; a'zolarni o'zgartirish
+esa yo'q); mavjud bo'lmagan id -> `400 assigned_classes` ("Sinf topilmadi.").
 `draft` va `active` testda `access`/`assigned_classes` o'zgartirish mumkin (active da ikkala yo'nalish ham);
 `completed` da `400` (PATCH) / `409 test_completed` (`/assign/`). Faollashtirishda `classes` testda sinf bo'lmasa
 `400 no_assigned_classes`.
 
 **API** (hammasi autentifikatsiyalangan; xatolar `{detail, code}`):
-- `GET/POST /api/classes/`, `GET/PUT/PATCH/DELETE /api/classes/{id}/` — teacher o'zinikini, admin hammasini
-  (`?owner=`); begona sinf 404. `?search=`, `?ordering=name|created_at|students_count`. Student: faqat a'zo sinflari
+- `GET /api/classes/`, `GET /api/classes/{id}/` — admin va teacher HAMMA sinflarni ko'radi (teacher: faqat o'qish,
+  `can_edit=false`; `?owner=` filtri). `POST`, `PUT/PATCH`, `DELETE` sinf va barcha a'zolik yozuvlari (`students/` POST,
+  `students/{id}/` DELETE, `students/remove/`) FAQAT admin (teacher `403` — o'z "9-A" sinfi bo'lsa ham). `students/` GET
+  va `summary/` (jamlama + sertifikat) teacher uchun ham ochiq (o'qish). `?search=`, `?ordering=name|created_at|students_count`. Student: faqat a'zo sinflari
   (`id, name, owner_name, students_count`), yozish 403.
 - `DELETE` sinf: tugallanmagan (draft/active) `classes` testning YAGONA sinfi bo'lsa `409 class_in_use`; aks holda 204.
   (Django admin orqali o'chirish bu himoyani aylanib o'tadi.)
@@ -287,13 +290,14 @@ Eksportda "Sinf" ustuni (faqat so'rovchining sinflari, vergul bilan). Studentga 
 **Bildirishnomalar** (`safe_notify_many`, bulk, dublikatsiz — (user, kind, link) bo'yicha):
 `test_assigned` "Yangi test: «<nom>»" (body "Sinf: A, B. Davomiyligi: N daqiqa.", link `/student/tests/<id>`) —
 test faollashganda, faol testga sinf qo'shilganda (faqat yangi sinflar) va sinfga o'quvchi qo'shilganda (har faol test
-uchun, <=10); `class_added` "Siz «<sinf>» sinfiga qo'shildingiz" (body "O'qituvchi: <ism>", link `/student`).
+uchun, <=10); `class_added` "Siz «<sinf>» sinfiga qo'shildingiz" (body "Qo'shdi: <ism>" — a'zoni qo'shgan admin, link `/student`).
 
 `DELETE /api/users/{id}/`: sinf egasi `409 user_has_data`; o'quvchi o'chirilsa a'zoliklari ketadi.
 
 ## Fanlar (subjects)
 
-FR-SUBJ-2: `POST`, `PUT/PATCH`, `DELETE` — admin va teacher; o'qish — har qanday autentifikatsiyalangan. Student 403, anonim 401.
+Foydalanuvchi qarori (2026-10-30, TZ dagi eski FR-SUBJ-2 "teacher fan CRUD" o'rniga): `POST`, `PUT/PATCH`, `DELETE` — FAQAT admin (teacher va student `403`, anonim `401`); o'qish (`GET`) — har qanday
+autentifikatsiyalangan (admin, teacher, student).
 Fan testlarda (yoki savol banklarida) ishlatilsa `DELETE` -> 409 `subject_in_use`. Nom katta-kichik harfsiz unikal.
 
 ## Avatar va media
@@ -471,7 +475,7 @@ mos qolishi kerak; rasm ustuni formatni murakkablashtiradi va import bilan aylan
 **Backend kontrakti (frontend tomoni):**
 - `POST /auth/register/` — `role='teacher'` yuborilsa akkaunt `student` bo'ladi va `teacher_request='pending'` (javobda bor). Profil, login `user` va `/users/` javoblarida o'qish uchun `teacher_request` (`''` | `'pending'` | `'rejected'`). `POST /auth/request-teacher/` (faqat student; 409 `already_requested`). Admin: `GET /users/?teacher_request=pending`, `POST /users/{id}/approve-teacher/` va `/reject-teacher/` (409 `no_pending_request`), `/users/stats/` da `pending_teacher_requests`. API: `src/api/{auth,users}.js`.
 - `DELETE /users/{id}/`: 409 `user_has_data` (testi/banki/urinishi bor — "nofaol qiling"), 409 `last_admin` (oxirgi faol admin: o'chirish, nofaol qilish, rolini tushirish), 400 `cannot_delete_self`. Endi CASCADE yo'q.
-- Student natija javoblari (`answers_locked`, `reveal_condition`, `configured_show_results`), reyting maskalash (`is_me` to'liq), fan ruxsatlari (POST/PUT/PATCH/DELETE admin+teacher, FR-SUBJ-2), tugagan testda 409 `test_not_active` — kontrakt `src/api/results.js` / `subjects.js` izohlarida; UI Bosqich 5-6 da (hozir yo'q).
+- Student natija javoblari (`answers_locked`, `reveal_condition`, `configured_show_results`), reyting maskalash (`is_me` to'liq), fan ruxsatlari (POST/PUT/PATCH/DELETE faqat admin — foydalanuvchi qarori), tugagan testda 409 `test_not_active` — kontrakt `src/api/results.js` / `subjects.js` izohlarida; UI Bosqich 5-6 da (hozir yo'q).
 - Xato xabarlari backend'dan o'zbekcha keladi; `extractApiError` ularni O'ZGARTIRMAYDI. Istisno (bitta joyda): login `no_active_account` -> "Login yoki parol noto'g'ri." (UI yorlig'i "Login"), matndagi texnik "(is_active=false)" olib tashlanadi. Kod bo'yicha qo'shimcha yo'l-yo'riq `parseApiError().hint` da (`CODE_HINTS`).
 
 **UI qarorlari:**
@@ -694,7 +698,7 @@ Qoidalar bitta joyda: `apps/results/class_summary.py` (docstring). Model: `Class
 - **Natija ko'rsatish rejimi (FR-TEST-6, qabul mezoni a):** o'qituvchi tanlagan rejim urinish topshirilishi bilanoq
   o'quvchiga DARHOL qo'llanadi (qulf/kutish yo'q). Bir nechta urinishda o'quvchi to'g'ri javoblarni ko'rib, keyingi
   urinishda foydalanishi mumkin — bu teacher qarori; test formasida shu haqida ogohlantirish bor.
-- **Fanlar (FR-SUBJ-2):** qo'shish, tahrirlash, o'chirish — admin va teacher; ishlatilayotgan fan 409 `subject_in_use`.
+- **Fanlar (FR-SUBJ-2, foydalanuvchi qarori bilan o'zgartirilgan):** qo'shish, tahrirlash, o'chirish — FAQAT admin; teacher faqat o'qiydi; ishlatilayotgan fan 409 `subject_in_use`.
 - **Oynadan chiqish:** `EXAM_LEAVE_LIMIT=2` (standart) da har tab/oyna almashtirish sanaladi va 2 ga yetganda urinish
   server tomonida avto-topshiriladi (`submit_reason=leave_limit`). Bu TZ'dan qattiqroq; ataylab tanlangan va hujjatlashtirilgan.
 - **PDF eksport shrifti:** natijalar eksporti Windows'da Arial, boshqa OS'larda `backend/assets/fonts` dagi DejaVu'dan

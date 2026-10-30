@@ -5,7 +5,7 @@ import * as classesApi from '../../api/classes';
 import * as testsApi from '../../api/tests';
 import * as usersApi from '../../api/users';
 import ClassDetail from './ClassDetail';
-import { apiError, page, renderPage } from '../../test/renderPage';
+import { page, renderPage } from '../../test/renderPage';
 import { axeViolations, formatViolations } from '../../test/axe';
 import { makeUser } from '../../test/renderApp';
 
@@ -39,7 +39,7 @@ beforeEach(() => {
   testsApi.listTests.mockResolvedValue(page([]));
 });
 
-describe.each(['teacher', 'admin'])("Sinf tafsiloti (%s): parolni tiklash va fayldan qo'shish", (mode) => {
+describe.each(['admin'])("Sinf tafsiloti (%s): parolni tiklash va fayldan qo'shish", (mode) => {
   it("a'zo qatorida Parolni tiklash -> tasdiq -> vaqtinchalik parol -> yopilganda tozalanadi", async () => {
     const user = userEvent.setup();
     usersApi.resetPassword.mockResolvedValue({ username: 'ali', full_name: 'Ali Valiyev', temporary_password: 'Zx83kLmN2p', must_change_password: true });
@@ -54,16 +54,6 @@ describe.each(['teacher', 'admin'])("Sinf tafsiloti (%s): parolni tiklash va fay
     await user.click(screen.getAllByRole('button', { name: 'Yopish' }).at(-1));
     expect(screen.queryByTestId('temp-password')).toBeNull();
     expect(document.body.textContent).not.toContain('Zx83kLmN2p');
-  });
-
-  it("teacher uchun begona o'quvchi (404) xabari", async () => {
-    const user = userEvent.setup();
-    usersApi.resetPassword.mockRejectedValue(apiError(404, { detail: 'Not found.' }));
-    renderDetail(mode);
-    const row = await screen.findByRole('row', { name: /Ali Valiyev/ });
-    await user.click(within(row).getByRole('button', { name: /parolni tiklash/i }));
-    await user.click(await screen.findByRole('button', { name: /ha, parolni tiklash/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/sizning sinfingizga tegishli emas/);
   });
 
   it("Fayldan qo'shish sinf oldindan tanlangan modalni ochadi; muvaffaqiyatda a'zolar qayta yuklanadi", async () => {
@@ -93,5 +83,15 @@ describe.each(['teacher', 'admin'])("Sinf tafsiloti (%s): parolni tiklash va fay
     await user.click(await screen.findByRole('button', { name: /excel\/csv fayldan yangi akkauntlar yarating/i }));
     expect(await screen.findByRole('dialog', { name: "O'quvchilarni fayldan yaratish" })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: /o'quvchilarni qo'shish/i })).toBeNull();
+  });
+});
+
+describe("Sinf tafsiloti (teacher): parol tiklash va fayldan qo'shish ko'rinmaydi", () => {
+  it('teacher uchun bu tugmalar yo‘q', async () => {
+    renderDetail('teacher');
+    await screen.findByRole('row', { name: /Ali Valiyev/ });
+    expect(screen.queryByRole('button', { name: /parolni tiklash/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /fayldan qo'shish/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^o'quvchi qo'shish$/i })).toBeNull();
   });
 });

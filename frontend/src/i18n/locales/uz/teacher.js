@@ -62,8 +62,8 @@ export default {
     firstTest: 'Birinchi testni yaratish',
     openBank: 'Savol bankini ochish',
     steps: {
-      class: { title: 'Sinf yarating', text: "O'quvchilarni guruhlash va testni faqat ularga ochish uchun.", cta: 'Sinflar' },
-      students: { title: "O'quvchilarni qo'shing", text: "Sinf sahifasida login bo'yicha yoki fayldan (ommaviy) qo'shing.", cta: "O'quvchi qo'shish" },
+      class: { title: 'Sinflarni ko‘ring', text: "Sinflarni administrator yaratadi; testingizni tayinlash uchun mavjud sinflar ro'yxatini ko'ring.", cta: 'Sinflar' },
+      students: { title: "Sinflardagi o'quvchilar", text: "O'quvchilarni sinflarga administrator qo'shadi; sinf sahifasida a'zolarni ko'ring.", cta: "Sinflarni ko'rish" },
       test: { title: 'Test yarating', text: 'Nom, fan, davomiylik va savollar — test kodi avtomatik beriladi.', cta: 'Test yaratish' },
       activate: { title: 'Testni faollashtiring / tayinlang', text: 'Testni faollashtiring va sinflarga tayinlang yoki kodni ulashing.', cta: 'Testlarim' },
     },

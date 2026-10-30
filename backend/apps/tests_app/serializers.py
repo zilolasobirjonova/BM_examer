@@ -109,10 +109,9 @@ class TestSerializer(serializers.ModelSerializer):
             attrs['_grade_levels'] = levels
         class_ids = attrs.pop('assigned_classes', None)
         if inst is None or 'access' in attrs or class_ids is not None:
-            owner = inst.created_by if inst is not None else self.context['request'].user
             current = [c.pk for c in inst.assigned_classes.all()] if inst is not None else []
             access, classes = assignment.resolve_assignment(
-                owner, inst.access if inst is not None else Test.Access.CODE, current,
+                inst.access if inst is not None else Test.Access.CODE, current,
                 attrs.get('access'), class_ids,
             )
             attrs['access'] = access

@@ -108,13 +108,32 @@ describe('TestForm: "Kimlar yecha oladi" (yaratish)', () => {
     expect(await screen.findByText('Bu sinf sizga tegishli emas.')).toBeInTheDocument();
   });
 
-  it('sinflari yo‘q o‘qituvchiga yo‘l-yo‘riq', async () => {
+  it('sinflari yo‘q o‘qituvchiga yo‘l-yo‘riq: sinflarni administrator yaratadi (yaratish tugmasi yo‘q)', async () => {
     const user = userEvent.setup();
     classesApi.listClasses.mockResolvedValue(page([]));
     renderForm();
     await user.click(screen.getByRole('radio', { name: /Faqat tanlangan sinflar/ }));
     expect(await screen.findByText("Sizda hali sinflar yo'q")).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Birinchi sinfni yaratish/ })).toBeInTheDocument();
+    expect(screen.getByText(/Sinflarni administrator yaratadi/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Birinchi sinfni yaratish|Yangi sinf/ })).toBeNull();
+  });
+
+  it('o‘qituvchi BOSHQA o‘qituvchining/avto-guruh sinfini ham tanlay oladi (can_edit=false), "Yangi sinf" tugmasi yo‘q', async () => {
+    const user = userEvent.setup();
+    classesApi.listClasses.mockResolvedValue(page([{ id: 1, name: '9-A', can_edit: false }, { id: 8, name: '8-sinf', auto_grade: 8, can_edit: false }]));
+    renderForm();
+    await user.click(screen.getByRole('radio', { name: /Faqat tanlangan sinflar/ }));
+    expect(await screen.findByRole('checkbox', { name: '9-A' })).toBeInTheDocument();
+    expect(screen.getAllByRole('checkbox', { name: /8-sinf/ }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Yangi sinf' })).toBeNull();
+  });
+
+  it('admin: sinfsiz bo‘lsa "Birinchi sinfni yaratish" bor', async () => {
+    const user = userEvent.setup();
+    classesApi.listClasses.mockResolvedValue(page([]));
+    renderPage(<TestForm />, { user: makeUser('admin', { id: 1 }) });
+    await user.click(screen.getByRole('radio', { name: /Faqat tanlangan sinflar/ }));
+    expect(await screen.findByRole('button', { name: /Birinchi sinfni yaratish/ })).toBeInTheDocument();
   });
 
   it('axe (sinflar ochiq)', async () => {

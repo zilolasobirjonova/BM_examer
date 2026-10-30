@@ -4,6 +4,7 @@ import { FiPlus, FiUsers } from 'react-icons/fi';
 import { listClasses } from '../../api/classes';
 import { Button, EmptyState, RadioGroup, Skeleton } from '../common';
 import useAsync from '../../hooks/useAsync';
+import useAuth from '../../hooks/useAuth';
 import { useI18n } from '../../i18n';
 import { ACCESS_CLASSES, ACCESS_CODE } from '../../utils/classes';
 import ClassFormModal from './ClassFormModal';
@@ -26,6 +27,8 @@ export default function AccessPicker({
   idPrefix = 'access',
 }) {
   const { t, lang } = useI18n();
+  const { user } = useAuth();
+  const canCreate = user?.role === 'admin'; // sinfni faqat admin yaratadi; o'qituvchi har qanday MAVJUD sinfni tanlaydi
   const options = [
     { value: ACCESS_CODE, label: t('classes.access.optCode'), description: t('classes.access.optCodeDesc') },
     { value: ACCESS_CLASSES, label: t('classes.access.optClasses'), description: t('classes.access.optClassesDesc') },
@@ -43,7 +46,7 @@ export default function AccessPicker({
 
   const classes = useMemo(() => {
     const byId = new Map();
-    (state.data?.results ?? []).filter((c) => c.can_edit !== false).forEach((c) => byId.set(String(c.id), c));
+    (state.data?.results ?? []).forEach((c) => byId.set(String(c.id), c));
     created.forEach((c) => byId.set(String(c.id), c));
     knownClasses.forEach((c) => {
       if (!byId.has(String(c.id))) byId.set(String(c.id), { id: c.id, name: c.name });
@@ -90,17 +93,19 @@ export default function AccessPicker({
               compact
               icon={<FiUsers />}
               title={t('classes.access.emptyTitle')}
-              description={t('classes.access.emptyDesc')}
+              description={canCreate ? t('classes.access.emptyDesc') : t('classes.access.emptyDescReadonly')}
               action={
-                <Button ref={addRef} icon={<FiPlus aria-hidden="true" />} onClick={() => setModal(true)} disabled={disabled}>
-                  {t('classes.access.createFirst')}
-                </Button>
+                canCreate ? (
+                  <Button ref={addRef} icon={<FiPlus aria-hidden="true" />} onClick={() => setModal(true)} disabled={disabled}>
+                    {t('classes.access.createFirst')}
+                  </Button>
+                ) : undefined
               }
             />
           ) : (
             <>
               <ClassPicker legend={t('classes.access.pickLegend')} classes={classes} value={classIds} onChange={onClassIdsChange} disabled={disabled} error={error} />
-              {!disabled && (
+              {!disabled && canCreate && (
                 <Button ref={addRef} variant="secondary" size="sm" icon={<FiPlus aria-hidden="true" />} onClick={() => setModal(true)}>
                   {t('classes.access.newClass')}
                 </Button>
@@ -114,7 +119,7 @@ export default function AccessPicker({
           )}
         </div>
       )}
-      {modal && <ClassFormModal onClose={() => setModal(false)} onSaved={onCreated} />}
+      {modal && canCreate && <ClassFormModal onClose={() => setModal(false)} onSaved={onCreated} />}
     </div>
   );
 }
