@@ -10,6 +10,7 @@ from apps.accounts.testing import add_question, client_for, make_subject, make_t
 from apps.tests_app.models import Question
 from apps.tests_app.utils import ImportFileError, export_questions_docx
 from apps.tests_app.word_import import (
+    apply_auto_numbering,
     build_template_docx,
     parse_questions_docx,
     parse_questions_paragraphs,
@@ -300,3 +301,179 @@ class WordImportApiTests(TestCase):
         content = export_questions_docx(self.test, list(self.test.questions.prefetch_related('choices')))
         items, errors = parse_questions_docx(SimpleUploadedFile('e.docx', content))
         self.assertEqual((len(items), errors), (1, []))
+
+
+# --- Word avtomatik raqamlash (numbering.xml / w:numPr) ---------------------------------------------
+
+W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+
+
+def lvl_xml(ilvl, fmt, text, start=1):
+    return (
+        f'<w:lvl w:ilvl="{ilvl}"><w:start w:val="{start}"/><w:numFmt w:val="{fmt}"/>'
+        f'<w:lvlText w:val="{text}"/></w:lvl>'
+    )
+
+
+def numbered_docx_bytes(abstracts, nums, paras):
+    """
+    abstracts: {abstractNumId: [lvl_xml...]}, nums: {numId: (abstractNumId, 'overrides xml')},
+    paras: [(matn, numId|None, ilvl)] — numbering.xml qo'lda quriladi (haqiqiy w:numPr).
+    """
+    from docx.oxml import parse_xml
+
+    doc = Document()
+    root = doc.part.numbering_part.element
+    for child in list(root):
+        root.remove(child)
+    for aid, lvls in abstracts.items():
+        root.append(
+            parse_xml(f'<w:abstractNum xmlns:w="{W_NS}" w:abstractNumId="{aid}">{"".join(lvls)}</w:abstractNum>')
+        )
+    for nid, (aid, over) in nums.items():
+        root.append(
+            parse_xml(f'<w:num xmlns:w="{W_NS}" w:numId="{nid}"><w:abstractNumId w:val="{aid}"/>{over}</w:num>')
+        )
+    for text, nid, ilvl in paras:
+        p = doc.add_paragraph(text)
+        if nid is not None:
+            p._p.get_or_add_pPr().append(
+                parse_xml(f'<w:numPr xmlns:w="{W_NS}"><w:ilvl w:val="{ilvl}"/><w:numId w:val="{nid}"/></w:numPr>')
+            )
+    buf = io.BytesIO()
+    doc.save(buf)
+    return buf.getvalue()
+
+
+def parse_numbered(abstracts, nums, paras):
+    data = numbered_docx_bytes(abstracts, nums, paras)
+    return parse_questions_docx(SimpleUploadedFile('n.docx', data, content_type=DOCX_CT))
+
+
+def numbered_lines(abstracts, nums, paras):
+    doc = Document(io.BytesIO(numbered_docx_bytes(abstracts, nums, paras)))
+    root = doc.part.numbering_part.element
+    texts = [p.text for p in doc.paragraphs]
+    return apply_auto_numbering([p._p for p in doc.paragraphs], texts, root, doc.styles.element)[: len(paras)]
+
+
+class AutoNumberingTests(SimpleTestCase):
+    MULTI = {1: [lvl_xml(0, 'decimal', '%1.'), lvl_xml(1, 'lowerLetter', '%2)')]}
+
+    def test_multilevel_decimal_with_lower_letter_options(self):
+        paras = [
+            ('Birinchi savol [2 ball]', 1, 0), ('3', 1, 1), ('4', 1, 1), ('5', 1, 1), ('Javob: B', None, 0),
+            ('Ikkinchi savol', 1, 0), ('x', 1, 1), ('y', 1, 1), ('Javob: A', None, 0),
+        ]
+        items, errors = parse_numbered(self.MULTI, {1: (1, '')}, paras)
+        self.assertEqual(errors, [])
+        self.assertEqual([i['data']['text'] for i in items], ['Birinchi savol', 'Ikkinchi savol'])
+        self.assertEqual(items[0]['data']['points'], Decimal('2.00'))
+        # quyi daraja yuqori daraja o'sganda qayta boshlanadi: ikkinchi savolda ham a) b)
+        self.assertEqual([c['text'] for c in items[1]['data']['choices']], ['x', 'y'])
+        self.assertEqual([c['is_correct'] for c in items[0]['data']['choices']], [False, True, False])
+
+    def test_upper_letter_options_with_paren_style(self):
+        abstracts = {1: [lvl_xml(0, 'decimal', '%1)'), lvl_xml(1, 'upperLetter', '(%2)')]}
+        paras = [('Savol', 1, 0), ('a', 1, 1), ('b', 1, 1), ('Javob: A', None, 0)]
+        items, errors = parse_numbered(abstracts, {1: (1, '')}, paras)
+        self.assertEqual((len(items), errors), (1, []))
+        self.assertTrue(items[0]['data']['choices'][0]['is_correct'])
+
+    def test_options_are_separate_plain_list_restarted_per_question(self):
+        abstracts = {1: [lvl_xml(0, 'decimal', '%1.')], 2: [lvl_xml(0, 'upperLetter', '%1)')]}
+        nums = {
+            1: (1, ''),
+            2: (2, ''),
+            3: (2, '<w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride>'),
+        }
+        paras = [
+            ('S1', 1, 0), ('a', 2, 0), ('b', 2, 0), ('Javob: B', None, 0),
+            ('S2', 1, 0), ('c', 3, 0), ('d', 3, 0), ('Javob: A', None, 0),
+        ]
+        items, errors = parse_numbered(abstracts, nums, paras)
+        self.assertEqual((len(items), errors), (2, []))
+        self.assertEqual([c['text'] for c in items[1]['data']['choices']], ['c', 'd'])
+        self.assertTrue(items[1]['data']['choices'][0]['is_correct'])
+
+    def test_bullet_options_get_sequential_letters(self):
+        abstracts = {1: [lvl_xml(0, 'decimal', '%1.'), lvl_xml(1, 'bullet', '•')]}
+        paras = [
+            ('S1', 1, 0), ('a', 1, 1), ('b', 1, 1), ('c', 1, 1), ('Javob: C', None, 0),
+            ('S2', 1, 0), ('x', 1, 1), ('y', 1, 1), ('Javob: B', None, 0),
+        ]
+        items, errors = parse_numbered(abstracts, {1: (1, '')}, paras)
+        self.assertEqual((len(items), errors), (2, []))
+        self.assertEqual([c['is_correct'] for c in items[0]['data']['choices']], [False, False, True])
+        self.assertEqual([c['is_correct'] for c in items[1]['data']['choices']], [False, True])
+
+    def test_bullets_under_typed_questions_reset_on_each_question(self):
+        abstracts = {1: [lvl_xml(0, 'bullet', '•')]}
+        paras = [
+            ('1. S1', None, 0), ('a', 1, 0), ('b', 1, 0), ('Javob: A', None, 0),
+            ('2. S2', None, 0), ('c', 1, 0), ('d', 1, 0), ('Javob: B', None, 0),
+        ]
+        items, errors = parse_numbered(abstracts, {1: (1, '')}, paras)
+        self.assertEqual((len(items), errors), (2, []))
+
+    def test_start_override_and_custom_start(self):
+        abstracts = {1: [lvl_xml(0, 'decimal', '%1.', start=5), lvl_xml(1, 'lowerLetter', '%2.')]}
+        nums = {
+            1: (1, ''),
+            2: (1, '<w:lvlOverride w:ilvl="0"><w:startOverride w:val="10"/></w:lvlOverride>'),
+        }
+        lines = numbered_lines(
+            abstracts, nums, [('A', 1, 0), ('p', 1, 1), ('B', 1, 0), ('C', 2, 0), ('q', 2, 1), ('D', 2, 0)]
+        )
+        self.assertEqual(lines, ['5. A', 'a. p', '6. B', '10. C', 'a. q', '11. D'])
+
+    def test_mixed_manual_and_auto_numbering(self):
+        paras = [
+            ("1. Qo'lda yozilgan", None, 0), ('A) x', None, 0), ('B) y', None, 0), ('Javob: A', None, 0),
+            ('Avto savol', 1, 0), ('p', 1, 1), ('q', 1, 1), ('Javob: B', None, 0),
+        ]
+        items, errors = parse_numbered(self.MULTI, {1: (1, '')}, paras)
+        self.assertEqual((len(items), errors), (2, []))
+        self.assertEqual(items[1]['data']['text'], 'Avto savol')
+
+    def test_true_false_auto_numbered_questions(self):
+        paras = [('Yer yumaloq.', 1, 0), ('Javob: Rost', None, 0), ('Quyosh sovuq.', 1, 0), ("Javob: Yolg'on", None, 0)]
+        items, errors = parse_numbered(self.MULTI, {1: (1, '')}, paras)
+        self.assertEqual((len(items), errors), (2, []))
+        self.assertEqual(items[1]['data']['question_type'], 'true_false')
+
+    def test_python_docx_list_styles(self):
+        doc = Document()
+        doc.add_paragraph('Savol bir', style='List Number')
+        for t in ('a', 'b'):
+            doc.add_paragraph(t, style='List Bullet')
+        doc.add_paragraph('Javob: B')
+        doc.add_paragraph('Savol ikki', style='List Number')
+        for t in ('c', 'd'):
+            doc.add_paragraph(t, style='List Bullet')
+        doc.add_paragraph('Javob: A')
+        buf = io.BytesIO()
+        doc.save(buf)
+        items, errors = parse_questions_docx(SimpleUploadedFile('s.docx', buf.getvalue()))
+        self.assertEqual((len(items), errors), (2, []))
+        self.assertEqual([i['data']['text'] for i in items], ['Savol bir', 'Savol ikki'])
+        self.assertTrue(items[0]['data']['choices'][1]['is_correct'])
+
+    def test_no_numbering_and_empty_numbering_unchanged(self):
+        self.assertEqual(apply_auto_numbering([], [], None), [])
+        doc = Document()
+        doc.add_paragraph('1. S')
+        root = doc.part.numbering_part.element
+        for child in list(root):
+            root.remove(child)
+        self.assertEqual(
+            apply_auto_numbering([p._p for p in doc.paragraphs], ['1. S'], root, doc.styles.element), ['1. S']
+        )
+
+    def test_numid_zero_and_missing_definitions_are_ignored(self):
+        lines = numbered_lines(self.MULTI, {1: (1, '')}, [('a', 0, 0), ('b', 7, 0), ('c', 1, 5)])
+        self.assertEqual(lines, ['a', 'b', 'c'])
+
+    def test_empty_numbered_paragraph_does_not_get_marker(self):
+        lines = numbered_lines(self.MULTI, {1: (1, '')}, [('', 1, 0), ('x', 1, 0)])
+        self.assertEqual(lines, ['', '2. x'])

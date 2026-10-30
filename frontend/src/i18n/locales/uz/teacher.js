@@ -385,7 +385,7 @@ export default {
     modeLabel: 'Fayl turi',
     modeExcel: 'Excel (.xlsx)',
     modeWord: 'Word (.docx)',
-    helpWord: "Savollarni {docx} faylda tayyorlang va yuklang: har bir savol {q} ko'rinishida (oxiriga ixtiyoriy {tags}), keyin {opts} variantlar va to'g'ri javob: {ans} yoki ko'p javobli savol uchun {multi}. Rost/Yolg'on savoli variantsiz yoziladi: {tf}. Formulalarni {formula} ko'rinishida yozing. Saytdan eksport qilingan Word fayl ham yuklanadi. Rasmlar yuklanmaydi.",
+    helpWord: "Savollarni {docx} faylda tayyorlang va yuklang: har bir savol {q} ko'rinishida (oxiriga ixtiyoriy {tags}), keyin {opts} variantlar va to'g'ri javob: {ans} yoki ko'p javobli savol uchun {multi}. Rost/Yolg'on savoli variantsiz yoziladi: {tf}. Formulalarni {formula} ko'rinishida yozing. Saytdan eksport qilingan Word fayl ham yuklanadi. Word'ning avtomatik raqamlash/ro'yxatlari ham qo'llab-quvvatlanadi. Rasmlar yuklanmaydi.",
     atomicWord: "Biror savolda xato bo'lsa, hech bir savol qo'shilmaydi: avval xatolarni tuzatib, faylni qayta yuklang.",
     fileLabelWord: 'Word fayl',
     fileHintWord: '.docx, 5 MB gacha',

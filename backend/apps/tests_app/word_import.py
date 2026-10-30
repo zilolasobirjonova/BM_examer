@@ -14,6 +14,8 @@ WORD FORMATI (har bir qator alohida abzats; bo'sh qatorlar va ortiqcha bo'shliql
     * "Javoblar kaliti" (Word EKSPORT formati): "1-B; 2-A,C" — savolda o'z javobi bo'lmasa shundan olinadi.
     * Birinchi savoldan oldingi matn (sarlavha, izoh) e'tiborga olinmaydi. Jadvallar o'qilmaydi.
     * Rasmlar import QILINMAYDI.
+    * Word'ning AVTOMATIK raqamlash/ro'yxatlari (numbering) ham qo'llab-quvvatlanadi: ko'rinadigan belgi
+      (1. / A) / a. / bullet -> A, B, C...) hisoblanib abzats matni oldiga qo'shiladi (apply_auto_numbering).
 """
 import io
 import re
@@ -282,6 +284,229 @@ def _build(q, key_map, key_number):
     }, []
 
 
+# --- Word avtomatik raqamlash (w:numPr) -> ko'rinadigan belgi ---------------------------------------------
+
+_MAX_LEVELS = 9
+_TOKEN_RE = re.compile(r'%\d')
+
+
+def _to_letters(n, upper):
+    s = ''
+    while n > 0:
+        n, r = divmod(n - 1, 26)
+        s = chr(65 + r) + s
+    return s if upper else s.lower()
+
+
+def _to_roman(n, upper):
+    out = ''
+    for val, sym in (
+        (1000, 'M'), (900, 'CM'), (500, 'D'), (400, 'CD'), (100, 'C'), (90, 'XC'),
+        (50, 'L'), (40, 'XL'), (10, 'X'), (9, 'IX'), (5, 'V'), (4, 'IV'), (1, 'I'),
+    ):
+        while n >= val:
+            out += sym
+            n -= val
+    return out if upper else out.lower()
+
+
+def _format_number(n, fmt):
+    if fmt == 'decimalZero':
+        return f'{n:02d}'
+    if fmt == 'upperLetter':
+        return _to_letters(n, True)
+    if fmt == 'lowerLetter':
+        return _to_letters(n, False)
+    if fmt == 'upperRoman':
+        return _to_roman(n, True)
+    if fmt == 'lowerRoman':
+        return _to_roman(n, False)
+    return str(n)  # decimal va noma'lum formatlar
+
+
+def _int_of(raw):
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def _parse_lvl(lvl, qn):
+    def val(tag):
+        e = lvl.find(qn(tag))
+        return None if e is None else e.get(qn('w:val'))
+
+    start = _int_of(val('w:start'))
+    return {
+        'start': 1 if start is None else start,
+        'fmt': val('w:numFmt') or 'decimal',
+        'text': val('w:lvlText') or '',
+        'pstyle': val('w:pStyle'),
+    }
+
+
+class _Numbering:
+    """numbering.xml (abstractNum, num, lvlOverride) va daraja bo'yicha hisoblagichlar.
+
+    Bir abstractNum'ga bog'langan bir nechta numId hisoblagichni UMUMIY ishlatadi (Word kabi), faqat
+    startOverride bor numId birinchi ishlatilganda o'sha daraja shu qiymatdan qayta boshlanadi.
+    """
+
+    def __init__(self, numbering_el, styles_el):
+        from docx.oxml.ns import qn
+
+        self.qn = qn
+        self.abstract = {}  # abstractNumId -> {ilvl: lvl}
+        self.nums = {}  # numId -> {'abs': id, 'lvls': {ilvl: lvl}, 'starts': {ilvl: n}}
+        self.counters = {}  # abstractNumId -> [None|int] * 9
+        self.started = set()
+        self.styles = {}
+        if styles_el is not None:
+            for st in styles_el.findall(qn('w:style')):
+                self.styles[st.get(qn('w:styleId'))] = st
+        if numbering_el is None:
+            return
+        for an in numbering_el.findall(qn('w:abstractNum')):
+            aid = _int_of(an.get(qn('w:abstractNumId')))
+            if aid is None:
+                continue
+            lv = {}
+            for lvl in an.findall(qn('w:lvl')):
+                il = _int_of(lvl.get(qn('w:ilvl')))
+                if il is not None and 0 <= il < _MAX_LEVELS:
+                    lv[il] = _parse_lvl(lvl, qn)
+            self.abstract[aid] = lv
+        for num in numbering_el.findall(qn('w:num')):
+            nid = _int_of(num.get(qn('w:numId')))
+            ref = num.find(qn('w:abstractNumId'))
+            aid = _int_of(ref.get(qn('w:val'))) if ref is not None else None
+            if nid is None or aid is None or aid not in self.abstract:
+                continue
+            entry = {'abs': aid, 'lvls': {}, 'starts': {}}
+            for ov in num.findall(qn('w:lvlOverride')):
+                il = _int_of(ov.get(qn('w:ilvl')))
+                if il is None or not 0 <= il < _MAX_LEVELS:
+                    continue
+                so = ov.find(qn('w:startOverride'))
+                if so is not None and _int_of(so.get(qn('w:val'))) is not None:
+                    entry['starts'][il] = _int_of(so.get(qn('w:val')))
+                full = ov.find(qn('w:lvl'))
+                if full is not None:
+                    entry['lvls'][il] = _parse_lvl(full, qn)
+                    entry['starts'].setdefault(il, entry['lvls'][il]['start'])
+            self.nums[nid] = entry
+
+    def _numpr(self, ppr):
+        qn = self.qn
+        np_ = ppr.find(qn('w:numPr')) if ppr is not None else None
+        if np_ is None:
+            return None, None
+        nid, il = np_.find(qn('w:numId')), np_.find(qn('w:ilvl'))
+        return (
+            _int_of(nid.get(qn('w:val'))) if nid is not None else None,
+            _int_of(il.get(qn('w:val'))) if il is not None else None,
+        )
+
+    def paragraph_numbering(self, p_el):
+        """-> (numId, ilvl) yoki (None, None). To'g'ridan-to'g'ri w:numPr, bo'lmasa uslub (basedOn zanjiri) bo'yicha."""
+        qn = self.qn
+        ppr = p_el.find(qn('w:pPr'))
+        num_id, ilvl = self._numpr(ppr)
+        ps = ppr.find(qn('w:pStyle')) if ppr is not None else None
+        own_style = ps.get(qn('w:val')) if ps is not None else None
+        if num_id is None or ilvl is None:
+            sid, seen = own_style, set()
+            while sid and sid in self.styles and sid not in seen:
+                seen.add(sid)
+                st = self.styles[sid]
+                s_num, s_il = self._numpr(st.find(qn('w:pPr')))
+                if num_id is None:
+                    num_id = s_num
+                if ilvl is None and s_il is not None:
+                    ilvl = s_il
+                if num_id is not None and ilvl is not None:
+                    break
+                based = st.find(qn('w:basedOn'))
+                sid = based.get(qn('w:val')) if based is not None else None
+        if not num_id:  # None yoki 0 (numId=0: raqamlash o'chirilgan)
+            return None, None
+        if ilvl is None:
+            ilvl = self._level_by_style(num_id, own_style) or 0
+        return num_id, min(max(ilvl, 0), _MAX_LEVELS - 1)
+
+    def _level_by_style(self, num_id, style_id):
+        entry = self.nums.get(num_id)
+        if not style_id or not entry:
+            return None
+        for il, lvl in self.abstract[entry['abs']].items():
+            if lvl['pstyle'] == style_id:
+                return il
+        return None
+
+    def next_marker(self, num_id, ilvl):
+        """('bullet', None) | ('num', '1.') | (None, None). Hisoblagichni oshiradi."""
+        entry = self.nums.get(num_id)
+        if not entry:
+            return None, None
+        lvl = entry['lvls'].get(ilvl) or self.abstract[entry['abs']].get(ilvl)
+        if not lvl:
+            return None, None
+        cs = self.counters.setdefault(entry['abs'], [None] * _MAX_LEVELS)
+        if num_id not in self.started:
+            self.started.add(num_id)
+            for il, st in entry['starts'].items():
+                cs[il] = st - 1  # startOverride: shu daraja shu qiymatdan qayta boshlanadi
+                for d in range(il + 1, _MAX_LEVELS):
+                    cs[d] = None
+        if lvl['fmt'] == 'bullet':
+            return 'bullet', None
+        value = lvl['start'] if cs[ilvl] is None else cs[ilvl] + 1
+        cs[ilvl] = value
+        for d in range(ilvl + 1, _MAX_LEVELS):
+            cs[d] = None
+        if lvl['fmt'] == 'none':
+            return None, None
+        shown = _format_number(value, lvl['fmt'])
+        text = lvl['text']
+        pos = text.find(f'%{ilvl + 1}')
+        if pos < 0:
+            return 'num', f'{shown}.'
+        # faqat o'z darajasining belgisi: "%1.%2" -> "a." (parser bitta belgi kutadi)
+        after = _TOKEN_RE.sub('', text[pos + 2:]).strip()
+        opening = text[:pos].rstrip().endswith('(')
+        suffix = after[:1] if after[:1] in ('.', ')') else (')' if opening else '.')
+        return 'num', f"{'(' if opening else ''}{shown}{suffix}"
+
+
+def apply_auto_numbering(paragraph_elements, texts, numbering_el, styles_el=None):
+    """
+    Avtomatik raqamli abzatslar matni oldiga ko'rinadigan belgini qo'shadi ("1. Savol", "A) variant").
+    paragraph_elements: w:p elementlari, texts: ularning matni (bir xil uzunlik) -> yangi matnlar ro'yxati.
+    Bullet abzatslar variant hisoblanib A, B, C... harf oladi; keyingi savol/javob/kalit qatorida qayta boshlanadi.
+    numbering yo'q/bo'sh bo'lsa matnlar o'zgarmaydi.
+    """
+    if numbering_el is None:
+        return list(texts)
+    num = _Numbering(numbering_el, styles_el)
+    if not num.nums:
+        return list(texts)
+    out, bullet_run = [], 0
+    for el, text in zip(paragraph_elements, texts):
+        num_id, ilvl = num.paragraph_numbering(el)
+        kind, marker = num.next_marker(num_id, ilvl) if num_id is not None else (None, None)
+        line = _norm_line(text)
+        if kind == 'bullet':
+            if line and not _OPTION_RE.match(line):  # qo'lda harf yozilgan bo'lsa tegmaymiz
+                bullet_run += 1
+                text = f'{_to_letters(bullet_run, True)}) {text}'
+            out.append(text)
+            continue
+        if kind == 'num' or _QUESTION_RE.match(line) or _ANSWER_RE.match(line) or _KEY_RE.match(line):
+            bullet_run = 0
+        out.append(f'{marker} {text}' if kind == 'num' and line else text)
+    return out
+
+
 def parse_questions_paragraphs(paragraphs):
     """
     Abzatslar (str ro'yxati) -> (items, errors) — Excel parseri bilan bir xil shakl; 'row' = savol tartib raqami.
@@ -350,6 +575,14 @@ def check_docx_safety(file_obj):
     file_obj.seek(0)
 
 
+def _numbering_element(doc):
+    """numbering.xml ildizi (yo'q bo'lsa None; python-docx yangi bo'sh part yaratmasligi uchun rels tekshiriladi)."""
+    for rel in doc.part.rels.values():
+        if rel.reltype.endswith('/numbering') and not rel.is_external:
+            return rel.target_part.element
+    return None
+
+
 def read_docx_paragraphs(file_obj):
     """Yuklangan .docx -> abzatslar matni ro'yxati (ImportFileError — fayl yaroqsiz)."""
     if getattr(file_obj, 'size', 0) > MAX_IMPORT_BYTES:
@@ -362,11 +595,16 @@ def read_docx_paragraphs(file_obj):
         from docx import Document
 
         doc = Document(file_obj)
-        paragraphs = []
-        for p in doc.paragraphs:
-            paragraphs.append(p.text)
-            if len(paragraphs) > MAX_PARAGRAPHS:
-                raise ImportFileError('Word fayl juda katta (abzatslar soni cheklovdan oshdi).')
+        paras = doc.paragraphs
+        if len(paras) > MAX_PARAGRAPHS:
+            raise ImportFileError('Word fayl juda katta (abzatslar soni cheklovdan oshdi).')
+        paragraphs = [p.text for p in paras]
+        try:
+            paragraphs = apply_auto_numbering(
+                [p._p for p in paras], paragraphs, _numbering_element(doc), doc.styles.element
+            )
+        except Exception:  # numbering buzuq bo'lsa ham oddiy matn bilan davom etamiz
+            pass
     except ImportFileError:
         raise
     except Exception:

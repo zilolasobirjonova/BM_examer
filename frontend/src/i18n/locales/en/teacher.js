@@ -385,7 +385,7 @@ export default {
     modeLabel: 'File type',
     modeExcel: 'Excel (.xlsx)',
     modeWord: 'Word (.docx)',
-    helpWord: 'Prepare the questions in a {docx} file and upload it: each question as {q} (optionally {tags} at the end), then the choices {opts} and the correct answer: {ans}, or {multi} for a multiple-answer question. A True/False question is written without choices: {tf}. Write formulas as {formula}. A Word file exported from the site can be uploaded too. Images are not imported.',
+    helpWord: 'Prepare the questions in a {docx} file and upload it: each question as {q} (optionally {tags} at the end), then the choices {opts} and the correct answer: {ans}, or {multi} for a multiple-answer question. A True/False question is written without choices: {tf}. Write formulas as {formula}. A Word file exported from the site can be uploaded too. Automatic Word numbering and lists are supported too. Images are not imported.',
     atomicWord: 'If any question has an error, no question is added: fix the errors first and upload the file again.',
     fileLabelWord: 'Word file',
     fileHintWord: '.docx, up to 5 MB',
