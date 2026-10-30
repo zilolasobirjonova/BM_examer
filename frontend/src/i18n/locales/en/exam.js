@@ -73,11 +73,18 @@ export default {
       single: 'Single answer',
       multiple: 'Multiple answers — select all correct ones',
       true_false: 'True / False',
+      short_answer: "Short answer — type your answer",
     },
     legend: {
       single: 'Choose one correct answer',
       multiple: 'Choose all correct answers',
       true_false: 'Choose whether it is true or false',
+      short_answer: "Type your answer",
+    },
+    answer: {
+      label: "Your answer",
+      placeholder: "Type your answer here",
+      hint: "Enter a number or a short answer. Characters left: {left}",
     },
     imageFailed: 'The image failed to load.',
     imageRetry: 'Reload',

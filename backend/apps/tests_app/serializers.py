@@ -7,6 +7,7 @@ from rest_framework import serializers
 from apps.accounts.models import GRADE_MAX, GRADE_MIN
 from apps.accounts.permissions import is_admin, is_teacher
 from apps.accounts.validators import validate_image_file
+from apps.results import short_answer
 
 from . import assignment
 from .models import POINTS_MAX, POINTS_MIN, Choice, Question, Test, TestGradeLevel
@@ -194,8 +195,29 @@ class StudentQuestionSerializer(serializers.ModelSerializer):
         fields = ['id', 'question_type', 'text', 'image', 'has_formula', 'points', 'order', 'choices']
 
 
+class AcceptedAnswersField(serializers.ListField):
+    """Qabul qilinadigan javoblar: har biri 1..200 belgi, 10 tagacha; tozalanadi, normallashgan takrorlar tashlanadi."""
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault('child', serializers.CharField(max_length=short_answer.MAX_ANSWER_LENGTH, allow_blank=True))
+        kwargs.setdefault('required', False)
+        kwargs.setdefault('allow_empty', True)
+        kwargs.setdefault('max_length', short_answer.MAX_ACCEPTED_ANSWERS * 2)  # tozalashdan keyin 10 ta tekshiriladi
+        super().__init__(**kwargs)
+
+    def to_internal_value(self, data):
+        values = short_answer.clean_accepted_answers(super().to_internal_value(data))
+        if len(values) > short_answer.MAX_ACCEPTED_ANSWERS:
+            raise serializers.ValidationError(
+                f"Ko'pi bilan {short_answer.MAX_ACCEPTED_ANSWERS} ta qabul qilinadigan javob mumkin."
+            )
+        return values
+
+
 class QuestionSerializer(serializers.ModelSerializer):
-    choices = ChoiceSerializer(many=True)
+    # Variantlar: single/multiple/true_false uchun majburiy (validate'da tekshiriladi), short_answer'da bo'lmaydi.
+    choices = ChoiceSerializer(many=True, required=False)
+    accepted_answers = AcceptedAnswersField()
     image = serializers.ImageField(read_only=True)  # rasm: POST /api/questions/{id}/image/
     # KASR BALL: 0.1 .. 100, ko'pi bilan 2 ta kasr belgi ("0.9" va 0.9 ham, "0,9" import faylida). JSON'da raqam.
     points = serializers.DecimalField(
@@ -207,7 +229,7 @@ class QuestionSerializer(serializers.ModelSerializer):
         model = Question
         fields = [
             'id', 'test', 'bank', 'question_type', 'text', 'image', 'has_formula', 'difficulty',
-            'points', 'order', 'choices',
+            'points', 'order', 'choices', 'accepted_answers',
         ]
         read_only_fields = ['id', 'test', 'bank']
         extra_kwargs = {'order': {'required': False}}
@@ -220,29 +242,54 @@ class QuestionSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         choices = attrs.get('choices')
+        accepted = attrs.get('accepted_answers')
         qtype = attrs.get('question_type', self.instance.question_type if self.instance else 'single')
-        if choices is None:
-            if self.instance is not None and qtype != self.instance.question_type:
+        short = qtype == Question.QuestionType.SHORT_ANSWER
+        type_changed = self.instance is not None and qtype != self.instance.question_type
+        if short:
+            if choices:
+                raise serializers.ValidationError({'choices': "Qisqa javob savolida variantlar bo'lmaydi."})
+            if accepted is None and (self.instance is None or type_changed):
+                accepted = []
+            if accepted is not None and not accepted:
                 raise serializers.ValidationError(
-                    {'choices': 'Savol turini o\'zgartirganda variantlar ham yuborilishi shart.'}
+                    {'accepted_answers': "Qisqa javob savolida kamida 1 ta to'g'ri javob kiritilishi kerak."}
+                )
+            if accepted is not None:
+                attrs['accepted_answers'] = accepted
+            attrs['choices'] = []  # eski variantlar (tur o'zgarganda) o'chiriladi
+            return attrs
+        if accepted:
+            raise serializers.ValidationError(
+                {'accepted_answers': "To'g'ri javoblar ro'yxati faqat qisqa javob savolida bo'ladi."}
+            )
+        if self.instance is not None and self.instance.question_type == Question.QuestionType.SHORT_ANSWER:
+            attrs['accepted_answers'] = []  # qisqa javobdan boshqa turga o'tildi
+        if choices is None:
+            if self.instance is None:
+                required = self.fields['choices'].error_messages['required']
+                raise serializers.ValidationError({'choices': [serializers.ErrorDetail(required, code='required')]})
+            if type_changed:
+                raise serializers.ValidationError(
+                    {'choices': "Savol turini o'zgartirganda variantlar ham yuborilishi shart."}
                 )
             return attrs
         n_correct = sum(1 for c in choices if c.get('is_correct'))
         if len(choices) < MIN_CHOICES:
             raise serializers.ValidationError({'choices': f'Kamida {MIN_CHOICES} ta variant kerak.'})
         if len(choices) > MAX_CHOICES:
-            raise serializers.ValidationError({'choices': f'Ko\'pi bilan {MAX_CHOICES} ta variant mumkin.'})
+            raise serializers.ValidationError({'choices': f"Ko'pi bilan {MAX_CHOICES} ta variant mumkin."})
         if any(not c['text'].strip() for c in choices):
-            raise serializers.ValidationError({'choices': 'Variant matni bo\'sh bo\'lishi mumkin emas.'})
+            raise serializers.ValidationError({'choices': "Variant matni bo'sh bo'lishi mumkin emas."})
         if qtype == Question.QuestionType.SINGLE and n_correct != 1:
-            raise serializers.ValidationError({'choices': 'Single savolda aniq 1 ta to\'g\'ri javob bo\'lishi kerak.'})
+            raise serializers.ValidationError({'choices': "Single savolda aniq 1 ta to'g'ri javob bo'lishi kerak."})
         if qtype == Question.QuestionType.MULTIPLE and n_correct < 1:
             raise serializers.ValidationError(
-                {'choices': 'Multiple savolda kamida 1 ta to\'g\'ri javob bo\'lishi kerak.'}
+                {'choices': "Multiple savolda kamida 1 ta to'g'ri javob bo'lishi kerak."}
             )
         if qtype == Question.QuestionType.TRUE_FALSE and (len(choices) != 2 or n_correct != 1):
             raise serializers.ValidationError(
-                {'choices': 'True/False savolda aynan 2 ta variant va 1 ta to\'g\'ri javob bo\'lishi kerak.'}
+                {'choices': "True/False savolda aynan 2 ta variant va 1 ta to'g'ri javob bo'lishi kerak."}
             )
         return attrs
 
@@ -258,7 +305,7 @@ class QuestionSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
-        choices = validated_data.pop('choices')
+        choices = validated_data.pop('choices', [])
         if 'order' not in validated_data:
             scope = (
                 Question.objects.filter(test=validated_data['test'])

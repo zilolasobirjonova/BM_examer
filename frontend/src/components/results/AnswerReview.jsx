@@ -6,6 +6,7 @@ import { QUESTION_TYPE_LABELS, label } from '../../utils/labels';
 import { scoreLabel } from '../../utils/formatScore';
 import { useT } from '../../i18n';
 import { ResultBadge } from './ResultBadge';
+import { ShortAnswerReview } from './ShortAnswer';
 import './Results.css';
 
 /** Variant qatori (detailed daraja): har holat belgi + MATN bilan (rangga tayanmaydi). */
@@ -66,6 +67,7 @@ const ReviewQuestion = memo(function ReviewQuestion({ item, number }) {
   const t = useT();
   const answered = (item.selected_choices || []).length > 0;
   const detailed = Array.isArray(item.choices);
+  const shortAnswer = item.question_type === 'short_answer';
   return (
     <li className={`rv-card card ${item.is_correct ? 'is-right' : 'is-wrong'}`} data-testid="review-question">
       <div className="rv-meta">
@@ -78,7 +80,9 @@ const ReviewQuestion = memo(function ReviewQuestion({ item, number }) {
       </div>
       <MathRenderer as="div" className="rv-text" text={item.text} />
       {item.image && <img className="rv-image" src={item.image} alt={t('results.review.imageAlt')} loading="lazy" decoding="async" />}
-      {detailed ? (
+      {shortAnswer ? (
+        <ShortAnswerReview item={item} />
+      ) : detailed ? (
         <>
           <ul className="rv-choices">
             {item.choices.map((c) => (

@@ -25,6 +25,8 @@ export default {
     too_many_choices: 'Bu savolda faqat bitta variant tanlanadi.',
     invalid_question: 'Savol bu testga tegishli emas. Sahifani yangilang.',
     invalid_choice: 'Variant bu savolga tegishli emas. Sahifani yangilang.',
+    invalid_text_answer: 'Bu savolga matnli javob berib bo\'lmaydi. Sahifani yangilang.',
+    answer_too_long: 'Javob juda uzun. Uni qisqartiring (ko\'pi bilan 200 belgi).',
     no_active_attempt: 'Faol urinish topilmadi. Testni qaytadan boshlang.',
     attempt_not_completed: 'Urinish hali tugallanmagan.',
     test_has_attempts: "Testni o'chirish o'rniga uni yakunlashingiz mumkin.",

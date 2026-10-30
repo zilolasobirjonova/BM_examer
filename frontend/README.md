@@ -633,3 +633,9 @@ O'qituvchi va admin uchun: sinf tafsiloti (`/teacher/classes/:id`, `/admin/class
   BankFormModal) faqat admin uchun.
 - **Oynadan chiqish:** `EXAM_LEAVE_LIMIT=2` da tab almashtirish sanaladi va 2 ga yetganda avto-topshiriladi (TZ'dan qattiqroq, hujjatlashtirilgan).
 - **PDF eksport shrifti:** Windows'da Arial, boshqa OS'larda `backend/assets/fonts` dagi DejaVu (backend tomonida).
+
+## Qisqa javob (short_answer) — TZ da yo'q: qo'shimcha tur, foydalanuvchi talabi
+Savol turi `short_answer`: o'quvchi javobni o'zi yozadi (son/qisqa matn), tizim `apps/results/short_answer.py` orqali avtomatik tekshiradi
+(to'liq ball yoki 0). API: `POST /tests/{id}/save-answer/` `{question_id, text_answer}`; start/resume `saved_text_answers`;
+savolda `accepted_answers` (faqat o'qituvchi/admin va natija rejimi ruxsat bergandan keyin). Excel `type=short_answer` + `correct` ("|" bilan
+ajratilgan javoblar); Word: variantsiz "Javob: 25". Frontend: `components/exam/TextAnswer.jsx`, `components/results/ShortAnswer.jsx`.

@@ -44,6 +44,8 @@ export const CODE_HINT_CODES = Object.freeze([
   // Sinf jamlama jadvali va 1-o'rin sertifikati:
   'invalid_tests', 'no_tests', 'test_not_in_class', 'multiple_tests_per_subject',
   'certificate_not_eligible', 'tie_for_first', 'student_not_first',
+  // Qisqa javobli savol turi:
+  'invalid_text_answer', 'answer_too_long',
 ]);
 
 /** code -> tarjima qilingan maslahat (getter: o'qilganda joriy tilda). `CODE_HINTS[code]` yo'q kod uchun undefined. */

@@ -37,6 +37,15 @@ def add_question(test, qtype='single', texts=None, correct=(0,), points=1, order
     return q
 
 
+def add_short_question(test, accepted=('25',), points=1, order=None, text=None):
+    """Qisqa javob savoli (variantsiz); accepted — qabul qilinadigan javoblar."""
+    return Question.objects.create(
+        test=test, question_type='short_answer', accepted_answers=list(accepted), points=points,
+        text=text or f'Q{Question.objects.count()}',
+        order=order if order is not None else Question.objects.filter(test=test).count(),
+    )
+
+
 def make_test(teacher, subject=None, status='draft', **kw):
     return Test.objects.create(
         title=kw.pop('title', 'T'), subject=subject or make_subject(), created_by=teacher, status=status, **kw

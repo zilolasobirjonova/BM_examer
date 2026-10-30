@@ -63,7 +63,7 @@ export default {
   labels: {
     status: { draft: 'Черновик', active: 'Активен', completed: 'Завершён' },
     difficulty: { easy: 'Лёгкий', medium: 'Средний', hard: 'Сложный' },
-    questionType: { single: 'Один ответ', multiple: 'Несколько ответов', true_false: 'Верно / Неверно' },
+    questionType: { single: 'Один ответ', multiple: 'Несколько ответов', true_false: 'Верно / Неверно', short_answer: "Краткий ответ" },
     showResults: { score_only: 'Только балл', correct_answers: 'Правильные ответы', detailed: 'Подробно' },
     showResultsDesc: {
       score_only: 'Ученик видит только балл и процент.',

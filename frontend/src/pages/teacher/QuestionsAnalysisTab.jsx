@@ -45,7 +45,8 @@ function ErrorRate({ q }) {
 
 function WrongChoices({ q }) {
   const t = useT();
-  const list = q.wrong_choices || [];
+  const texts = q.question_type === 'short_answer' ? (q.wrong_texts || []).map((w) => ({ key: w.text, text: w.text, count: w.count })) : null;
+  const list = texts || (q.wrong_choices || []).map((c) => ({ key: c.choice_id, text: plainMathLabel(c.text) || c.text, count: c.count }));
   if (list.length === 0) return <span>—</span>;
   return (
     <details className="wchoices">
@@ -55,8 +56,8 @@ function WrongChoices({ q }) {
       </summary>
       <ul className="wchoices__list">
         {list.map((c) => (
-          <li key={c.choice_id}>
-            <span className="wchoices__text">{plainMathLabel(c.text) || c.text}</span> <strong>{t('teacher.common.times', { count: c.count })}</strong>
+          <li key={c.key}>
+            <span className="wchoices__text">{c.text}</span> <strong>{t('teacher.common.times', { count: c.count })}</strong>
           </li>
         ))}
       </ul>

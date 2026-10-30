@@ -8,6 +8,9 @@ QOIDALAR
 - Scoring: javob to'g'ri <=> tanlangan variantlar to'plami to'g'ri variantlar to'plamiga TENG
   (single/true_false uchun: to'g'ri variant tanlangan; multiple uchun: qisman javob = 0 ball).
   To'g'ri bo'lsa savolning to'liq `points`i, aks holda 0. Javobsiz savol = 0.
+- QISQA JAVOB (short_answer): variantsiz; o'quvchi yozgan matn (Answer.text_answer, <= 200 belgi) normallashtirilib
+  Question.accepted_answers bilan solishtiriladi (qoidalar: short_answer.py). To'liq ball yoki 0. Bo'sh matn = javobsiz.
+  accepted_answers o'quvchiga test jarayonida HECH QACHON ochilmaydi (faqat natija rejimi ruxsat bergandan keyin).
 - KASR BALL: savol balli Decimal (0.1..100, 2 ta kasr belgi). Ball hisobi FAQAT Decimal arifmetikasi (float yo'q):
   10 x 0.9 + 10 x 1.5 + 10 x 2.6 = aynan 50.00. score/points_earned Decimal(2 belgi), JSON'da raqam.
 - percentage = score / (savollar ballari yig'indisi) * 100, ROUND_HALF_UP bilan 2 ta kasr belgigacha
@@ -45,6 +48,7 @@ from apps.accounts.exceptions import ApiError
 from apps.tests_app.models import Question, Test
 from apps.tests_app.serializers import StudentQuestionSerializer
 
+from . import short_answer
 from .models import Answer, AnswerChoice, SubmitReason, TestAttempt
 
 SCORE_QUANT = Decimal('0.01')  # ball va foiz aniqligi: 2 ta kasr belgi
@@ -133,10 +137,13 @@ def finalize_attempt(attempt_id, finished_at=None, device_id=NO_DEVICE_CHECK, re
         to_update, to_create = [], []
         for q in questions:
             total_points += q.points
-            correct_ids = {c.id for c in q.choices.all() if c.is_correct}
             ans = answers.get(q.id)
-            chosen = selected.get(ans.id, set()) if ans else set()
-            ok = bool(chosen) and chosen == correct_ids
+            if q.question_type == Question.QuestionType.SHORT_ANSWER:
+                ok = bool(ans) and short_answer.is_correct(ans.text_answer, q.accepted_answers)
+            else:
+                correct_ids = {c.id for c in q.choices.all() if c.is_correct}
+                chosen = selected.get(ans.id, set()) if ans else set()
+                ok = bool(chosen) and chosen == correct_ids
             earned = q.points if ok else Decimal('0')
             if ok:
                 correct_count += 1
@@ -318,6 +325,11 @@ def attempt_state(attempt, request, created=None):
         'answer__question_id', 'choice_id'
     ):
         saved[q_id].append(c_id)
+    saved_text = {
+        q_id: text for q_id, text in Answer.objects.filter(attempt=attempt).exclude(text_answer='').values_list(
+            'question_id', 'text_answer'
+        )
+    }
     test = attempt.test
     return {
         'attempt': {
@@ -341,28 +353,41 @@ def attempt_state(attempt, request, created=None):
             ordered_questions(attempt), many=True, context={'request': request}
         ).data,
         'saved_answers': dict(saved),
+        'saved_text_answers': saved_text,  # {question_id: yozilgan matn} — qisqa javob savollari (F5 dan keyin tiklash)
     }
 
 
 # ----------------------------------------------------------------- javob saqlash
 
-def _validate_selection(attempt, question_id, choice_ids):
+def _validate_selection(attempt, question_id, choice_ids, text_answer=None):
     question = (
         Question.objects.filter(pk=question_id, test_id=attempt.test_id).prefetch_related('choices').first()
     )
     if question is None:
         raise ApiError('Savol bu testga tegishli emas.', 'invalid_question')
-    ids = list(dict.fromkeys(choice_ids))
+    ids = list(dict.fromkeys(choice_ids or []))
+    if question.question_type == Question.QuestionType.SHORT_ANSWER:
+        if ids:
+            raise ApiError("Qisqa javob savolida variant tanlanmaydi, javobni yozing.", 'invalid_choice')
+        text = short_answer.clean_input(text_answer)
+        if len(text) > short_answer.MAX_ANSWER_LENGTH:
+            raise ApiError(
+                f"Javob juda uzun: ko'pi bilan {short_answer.MAX_ANSWER_LENGTH} belgi.", 'answer_too_long'
+            )
+        return question, ids, text
+    if short_answer.clean_input(text_answer):
+        raise ApiError("Bu savol turida matnli javob qabul qilinmaydi.", 'invalid_text_answer')
     valid = {c.id for c in question.choices.all()}
     if not set(ids) <= valid:
         raise ApiError('Tanlangan variant bu savolga tegishli emas.', 'invalid_choice')
     if question.question_type != Question.QuestionType.MULTIPLE and len(ids) > 1:
         raise ApiError('Bu savol turida faqat 1 ta variant tanlanadi.', 'too_many_choices')
-    return question, ids
+    return question, ids, ''
 
 
-def save_answer(attempt, question_id, choice_ids, now=None, device_id=NO_DEVICE_CHECK):
-    """Javobni saqlaydi/almashtiradi (idempotent). Bo'sh ro'yxat = javobni o'chirish.
+def save_answer(attempt, question_id, choice_ids, now=None, device_id=NO_DEVICE_CHECK, text_answer=None):
+    """Javobni saqlaydi/almashtiradi (idempotent). Bo'sh ro'yxat (qisqa javobda bo'sh matn) = javobni o'chirish.
+    Qisqa javob savoli: `text_answer` (tozalangan, <= 200 belgi); boshqa turlarda `choice_ids`.
 
     `device_id` berilsa qulf ostida (fresh qator) qurilma tekshiriladi: boshqa qurilma -> 409.
     """
@@ -371,17 +396,20 @@ def save_answer(attempt, question_id, choice_ids, now=None, device_id=NO_DEVICE_
         raise ApiError('Urinish allaqachon topshirilgan.', 'already_submitted')
     if not within_grace(attempt, now):
         raise ApiError('Test vaqti tugagan.', 'time_expired')
-    question, ids = _validate_selection(attempt, question_id, choice_ids)
+    question, ids, text = _validate_selection(attempt, question_id, choice_ids, text_answer)
     with transaction.atomic():
         fresh = TestAttempt.objects.select_for_update().get(pk=attempt.pk)
         if fresh.is_completed:
             raise ApiError('Urinish allaqachon topshirilgan.', 'already_submitted')
         ensure_device(fresh, device_id)
         ensure_test_active(attempt.test_id)
-        if not ids:
+        if not ids and not text:
             Answer.objects.filter(attempt=attempt, question=question).delete()
             return None
         answer, _ = Answer.objects.get_or_create(attempt=attempt, question=question)
+        if text or answer.text_answer:
+            Answer.objects.filter(pk=answer.pk).update(text_answer=text)
+            answer.text_answer = text
         AnswerChoice.objects.filter(answer=answer).delete()
         AnswerChoice.objects.bulk_create([AnswerChoice(answer=answer, choice_id=c) for c in ids])
         return answer
@@ -402,7 +430,10 @@ def submit_attempt(attempt, answers=None, tab_switches=None, now=None, device_id
     ignored = []
     for item in answers or []:
         try:
-            save_answer(attempt, item['question_id'], item['selected_choices'], now=now, device_id=device_id)
+            save_answer(
+                attempt, item['question_id'], item.get('selected_choices') or [], now=now, device_id=device_id,
+                text_answer=item.get('text_answer'),
+            )
         except ApiError:
             ignored.append(item['question_id'])
     if tab_switches is not None and tab_switches > attempt.tab_switches:
@@ -528,6 +559,10 @@ def build_attempt_result(attempt, level, request=None, staff=False):
             'selected_choices': sorted(chosen),
             'correct_choices': [{'id': c.id, 'text': c.text} for c in choices if c.is_correct],
         }
+        if q.question_type == Question.QuestionType.SHORT_ANSWER:
+            # o'quvchi yozgan matn va qabul qilinadigan javoblar (faqat natija rejimi ruxsat bergan darajada)
+            item['text_answer'] = ans.text_answer if ans else ''
+            item['accepted_answers'] = list(q.accepted_answers or [])
         if level == 'detailed':
             item['has_formula'] = q.has_formula
             item['image'] = _abs_url(request, q.image)

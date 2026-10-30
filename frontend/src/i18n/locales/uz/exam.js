@@ -74,11 +74,18 @@ export default {
       single: 'Bitta javob',
       multiple: "Bir nechta javob — barcha to'g'rilarini tanlang",
       true_false: "Rost / Yolg'on",
+      short_answer: "Qisqa javob — javobni o'zingiz yozing",
     },
     legend: {
       single: "Bitta to'g'ri javobni tanlang",
       multiple: "Barcha to'g'ri javoblarni tanlang",
       true_false: "Rost yoki Yolg'on ekanini tanlang",
+      short_answer: "Javobni yozing",
+    },
+    answer: {
+      label: "Javobingiz",
+      placeholder: "Javobni shu yerga yozing",
+      hint: "Son yoki qisqa javob yozing. Qolgan belgilar: {left}",
     },
     imageFailed: 'Rasm yuklanmadi.',
     imageRetry: 'Qayta yuklash',

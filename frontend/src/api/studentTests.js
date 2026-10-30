@@ -4,7 +4,9 @@ import { get } from './http';
 // O'quvchi (student) uchun test API'si. Backend kontrakti: backend/apps/tests_app/views.py.
 //  - Student ro'yxati faqat status=active testlarni qaytaradi; savollar YO'Q; `my_attempts_count` — tugallangan urinishlar.
 //  - start: 201 (yangi urinish) yoki 200 (tugallanmagan urinish bor -> resume). Savol/variant tartibi serverdan keladi.
-//  - save-answer: bo'sh `selected_choices` = javobni o'chirish; idempotent.
+//  - save-answer: bo'sh `selected_choices` (yoki bo'sh `text_answer`) = javobni o'chirish; idempotent.
+//  - qisqa javob savoli (question_type='short_answer'): variantlari yo'q, javob `text_answer` (<=200 belgi); start javobida
+//    `saved_text_answers` ({qid: matn}); to'g'ri javoblar (accepted_answers) test jarayonida HECH QACHON kelmaydi.
 //  - submit: bir marta; `answers` (xavfsizlik to'ri) faqat vaqt (grace bilan) ichida hisobga olinadi.
 
 export const listStudentTests = (params, opts) => get('/tests/', params, opts);
@@ -18,10 +20,11 @@ export const startTest = (id, { signal } = {}) => client.post(`/tests/${id}/star
 
 // Avto-saqlash tez-tez va parallel ketadi: qisqaroq timeout (hang bo'lgan so'rov navbatni uzoq tutmasin).
 export const SAVE_TIMEOUT_MS = 15000;
-export const saveAnswer = (id, questionId, selectedChoices, { signal } = {}) =>
-  client
-    .post(`/tests/${id}/save-answer/`, { question_id: questionId, selected_choices: selectedChoices }, { signal, timeout: SAVE_TIMEOUT_MS })
-    .then((r) => r.data);
+// `value`: variant id'lari massivi YOKI yozilgan matn (string, qisqa javob savoli -> text_answer).
+export const saveAnswer = (id, questionId, value, { signal } = {}) => {
+  const body = typeof value === 'string' ? { question_id: questionId, text_answer: value } : { question_id: questionId, selected_choices: value };
+  return client.post(`/tests/${id}/save-answer/`, body, { signal, timeout: SAVE_TIMEOUT_MS }).then((r) => r.data);
+};
 
 // Oynadan chiqish hodisasi (Bosqich 12b). 200: {tab_switches, limit, remaining, auto_submitted:false} yoki limitga yetganda
 // {detail, tab_switches, limit, remaining:0, auto_submitted:true, result:{...submit javobi, submit_reason:'leave_limit'}} (server urinishni yakunlaydi).
@@ -29,5 +32,5 @@ export const saveAnswer = (id, questionId, selectedChoices, { signal } = {}) =>
 export const registerTabSwitch = (id, { signal } = {}) =>
   client.post(`/tests/${id}/tab-switch/`, undefined, { signal, timeout: SAVE_TIMEOUT_MS }).then((r) => r.data);
 
-// body: { answers?: [{question_id, selected_choices}], tab_switches?: number }
+// body: { answers?: [{question_id, selected_choices} | {question_id, text_answer}], tab_switches?: number }
 export const submitTest = (id, body = {}, { signal } = {}) => client.post(`/tests/${id}/submit/`, body, { signal }).then((r) => r.data);

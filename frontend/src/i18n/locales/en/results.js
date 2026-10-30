@@ -35,6 +35,8 @@ export default {
     youChose: 'Your choice',
     youChoseWrong: 'Your choice (incorrect)',
     correctAnswer: 'Correct answer',
+    yourAnswer: "Your answer",
+    acceptedAnswers: "Correct answer(s)",
     correctHeading_one: 'Correct answer:',
     correctHeading_other: 'Correct answers:',
     unanswered: 'You did not answer this question.',

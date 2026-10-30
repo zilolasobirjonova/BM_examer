@@ -120,7 +120,7 @@ class ParserTests(SimpleTestCase):
     def test_errors_have_question_numbers_and_are_collected(self):
         items, errors = parse_questions_paragraphs([
             '1. Yaxshi', 'A) a', 'B) b', 'Javob: A',
-            '2. Variant yo\'q', 'Javob: B',
+            '2. Variant yo\'q', 'Izoh',
             '3. Javob yo\'q', 'A) a', 'B) b',
             '4. Javob variantda yo\'q', 'A) a', 'B) b', 'Javob: D',
             '5. Bitta variant', 'A) a', 'Javob: A',
@@ -151,11 +151,17 @@ class ParserTests(SimpleTestCase):
         with self.assertRaises(ImportFileError):
             parse_questions_paragraphs(lines)
 
-    def test_template_parses_to_three_questions(self):
+    def test_template_parses_to_five_questions(self):
         items, errors = parse_questions_docx(SimpleUploadedFile('t.docx', build_template_docx()))
         self.assertEqual(errors, [])
-        self.assertEqual([i['data']['question_type'] for i in items], ['single', 'multiple', 'true_false'])
-        self.assertEqual([i['data']['points'] for i in items], [Decimal('1'), Decimal('2'), Decimal('1')])
+        self.assertEqual(
+            [i['data']['question_type'] for i in items],
+            ['single', 'multiple', 'true_false', 'short_answer', 'short_answer'],
+        )
+        self.assertEqual(
+            [i['data']['points'] for i in items], [Decimal('1'), Decimal('2'), Decimal('1'), Decimal('1'), Decimal('2')]
+        )
+        self.assertEqual(items[4]['data']['accepted_answers'], ['x=2', '2'])
 
 
 class DocxFileTests(SimpleTestCase):
@@ -269,7 +275,7 @@ class WordImportApiTests(TestCase):
         self.assertEqual(client_for(self.student).get('/api/questions/import-word/template/').status_code, 403)
         # shablonni o'zini import qilish mumkin
         r = self.post(SimpleUploadedFile('t.docx', r.content))
-        self.assertEqual((r.status_code, r.data['created']), (201, 3))
+        self.assertEqual((r.status_code, r.data['created']), (201, 5))
 
     def test_roundtrip_export_to_import(self):
         add_question(self.test, 'single', texts=['3', '4', '5'], correct=(1,), points=2)

@@ -106,9 +106,18 @@ def ensure_draft(test):
 
 class SaveAnswerSerializer(drf_serializers.Serializer):
     question_id = drf_serializers.IntegerField()
+    # Variantli savollar: selected_choices; qisqa javob savoli: text_answer (<= 200 belgi). Kamida bittasi shart.
     selected_choices = drf_serializers.ListField(
-        child=drf_serializers.IntegerField(), allow_empty=True, max_length=20
+        child=drf_serializers.IntegerField(), allow_empty=True, max_length=20, required=False
     )
+    text_answer = drf_serializers.CharField(max_length=200, allow_blank=True, required=False)
+
+    def validate(self, attrs):
+        if 'selected_choices' not in attrs and 'text_answer' not in attrs:
+            raise drf_serializers.ValidationError(
+                {'selected_choices': "selected_choices yoki text_answer yuborilishi shart."}
+            )
+        return attrs
 
 
 class AssignSerializer(drf_serializers.Serializer):
@@ -342,15 +351,19 @@ class TestViewSet(viewsets.ModelViewSet):
         attempt = self._open_attempt(request, pk)
         ser = SaveAnswerSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
-        services.save_answer(
-            attempt, ser.validated_data['question_id'], ser.validated_data['selected_choices'],
-            device_id=services.request_device_id(request),
+        choice_ids = ser.validated_data.get('selected_choices', [])
+        answer = services.save_answer(
+            attempt, ser.validated_data['question_id'], choice_ids,
+            device_id=services.request_device_id(request), text_answer=ser.validated_data.get('text_answer'),
         )
-        return Response({
+        data = {
             'detail': 'Saqlandi.',
             'question_id': ser.validated_data['question_id'],
-            'selected_choices': list(dict.fromkeys(ser.validated_data['selected_choices'])),
-        })
+            'selected_choices': list(dict.fromkeys(choice_ids)),
+        }
+        if 'text_answer' in ser.validated_data:
+            data['text_answer'] = answer.text_answer if answer else ''
+        return Response(data)
 
     @action(detail=True, methods=['post'], url_path='tab-switch')
     def tab_switch(self, request, pk=None):

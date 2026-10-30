@@ -16,8 +16,19 @@ import { parseApiError } from '../utils/extractApiError';
 export const FATAL_CODES = Object.freeze(['time_expired', 'test_not_active', 'already_submitted', 'no_active_attempt', 'attempt_taken_over']);
 export const DEFAULT_RETRY_DELAYS = Object.freeze([1000, 2000, 4000, 8000, 15000]);
 
-const normalize = (ids) => [...new Set((ids || []).map(Number))].sort((a, b) => a - b);
-const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+// Javob qiymati ikki xil: variant id'lari massivi (single/multiple/true_false) yoki YOZILGAN MATN (qisqa javob, string).
+// Bo'sh qiymat har ikki holatda ham [] ko'rinishida (javob yo'q). Matn kesilmaydi (foydalanuvchi bo'shliq yozayotgan
+// bo'lishi mumkin) — faqat uzunligi cheklanadi; server o'zi tozalaydi.
+export const MAX_TEXT_ANSWER = 200;
+const isText = (v) => typeof v === 'string';
+const normalize = (value) => {
+  if (isText(value)) return value.trim() === '' ? [] : value.slice(0, MAX_TEXT_ANSWER);
+  return [...new Set((value || []).map(Number))].sort((a, b) => a - b);
+};
+const same = (a, b) => {
+  if (isText(a) || isText(b)) return isText(a) && isText(b) ? a === b : a.length === 0 && b.length === 0;
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+};
 
 export function classifyError(err) {
   if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError' || err?.name === 'AbortError') return { kind: 'aborted' };
@@ -27,6 +38,10 @@ export function classifyError(err) {
   if (st == null || st >= 500 || st === 429 || st === 408 || st === 401) return { kind: 'retry', parsed };
   return { kind: 'permanent', parsed };
 }
+
+/** Server so'rovi tanasi: matn -> text_answer, massiv -> selected_choices. */
+export const answerPayload = (qid, value) =>
+  isText(value) ? { question_id: qid, text_answer: value } : { question_id: qid, selected_choices: value };
 
 export default class AutosaveEngine {
   constructor({ saveFn, initialSaved = {}, pending = {}, debounceMs = 300, retryDelays = DEFAULT_RETRY_DELAYS, onFatal, persist } = {}) {
@@ -178,13 +193,15 @@ export default class AutosaveEngine {
     } else {
       this.dirty.add(q);
       this.status.set(q, 'saving');
-      if (debounce && this.debounceMs > 0) {
+      // debounce: true -> debounceMs (checkbox); son -> shuncha ms (matn yozish: har harfda so'rov ketmasin)
+      const wait = typeof debounce === 'number' ? debounce : this.debounceMs;
+      if (debounce && wait > 0) {
         this.debounceTimers.set(
           q,
           setTimeout(() => {
             this.debounceTimers.delete(q);
             this._pump(q);
-          }, this.debounceMs),
+          }, wait),
         );
       } else {
         this._pump(q);
@@ -302,7 +319,7 @@ export default class AutosaveEngine {
 
   /** Hali serverga tasdiqlanmagan javoblar. */
   getPending() {
-    return [...this.dirty].map((q) => ({ question_id: q, selected_choices: this._want(q) }));
+    return [...this.dirty].map((q) => answerPayload(q, this._want(q)));
   }
 
   /**
@@ -311,7 +328,7 @@ export default class AutosaveEngine {
    */
   getSubmitAnswers() {
     const out = [];
-    this.desired.forEach((ids, q) => out.push({ question_id: q, selected_choices: ids }));
+    this.desired.forEach((value, q) => out.push(answerPayload(q, value)));
     this.dirty.forEach((q) => {
       if (!this.desired.has(q)) out.push({ question_id: q, selected_choices: [] });
     });

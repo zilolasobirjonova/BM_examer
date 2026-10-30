@@ -63,7 +63,7 @@ export default {
   labels: {
     status: { draft: 'Draft', active: 'Active', completed: 'Completed' },
     difficulty: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
-    questionType: { single: 'Single answer', multiple: 'Multiple answers', true_false: 'True / False' },
+    questionType: { single: 'Single answer', multiple: 'Multiple answers', true_false: 'True / False', short_answer: "Short answer" },
     showResults: { score_only: 'Score only', correct_answers: 'Correct answers', detailed: 'Detailed' },
     showResultsDesc: {
       score_only: 'The student sees only the score and percentage.',

@@ -5,6 +5,7 @@ import { getAttemptResult } from '../../api/results';
 import { StudentGradeBadge } from '../../components/grades/GradeBadge';
 import CertificateButton from '../../components/results/CertificateButton';
 import DeviceSwitches from '../../components/results/DeviceSwitches';
+import { ShortAnswerReview } from '../../components/results/ShortAnswer';
 import SubmitReasonBadge from '../../components/results/SubmitReasonBadge';
 import { deviceSignalNote } from '../../utils/deviceSignal';
 import { Badge, ErrorState, PageHeader, PercentBar, Skeleton, Switch } from '../../components/common';
@@ -41,6 +42,7 @@ function ChoiceRow({ choice }) {
 
 const AttemptQuestion = memo(function AttemptQuestion({ item, number }) {
   const { t } = useI18n();
+  const shortAnswer = item.question_type === 'short_answer';
   const answered = (item.selected_choices || []).length > 0;
   return (
     <li className={`qcard aq card ${item.is_correct ? 'is-right' : 'is-wrong'}`} data-testid="attempt-question">
@@ -62,12 +64,18 @@ const AttemptQuestion = memo(function AttemptQuestion({ item, number }) {
       </div>
       <MathRenderer as="div" className="qcard__text" text={item.text} />
       {item.image && <img className="qcard__image" src={item.image} alt={t('results.review.imageAlt')} loading="lazy" decoding="async" />}
-      <ul className="qchoices">
-        {(item.choices || []).map((c) => (
-          <ChoiceRow key={c.id} choice={c} />
-        ))}
-      </ul>
-      {!answered && <p className="aq__note">{t('teacher.attempt.unanswered')}</p>}
+      {shortAnswer ? (
+        <ShortAnswerReview item={item} />
+      ) : (
+        <>
+          <ul className="qchoices">
+            {(item.choices || []).map((c) => (
+              <ChoiceRow key={c.id} choice={c} />
+            ))}
+          </ul>
+          {!answered && <p className="aq__note">{t('teacher.attempt.unanswered')}</p>}
+        </>
+      )}
     </li>
   );
 });

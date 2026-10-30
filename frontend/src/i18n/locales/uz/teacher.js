@@ -403,6 +403,8 @@ export default {
     upload: 'Yuklash',
     help: "Savollarni {xlsx} faylda tayyorlang va yuklang. Majburiy ustunlar: {text} (savol matni) va {correct} (to'g'ri variant harfi, masalan {b} yoki ko'p javobli uchun {ac}). Ixtiyoriy: {type}, {optionA} … {optionF}, {points}, {difficulty}, {hasFormula}. Ball ({points}) kasr bo'lishi mumkin ({v1} yoki {v2}): 0.1 dan 100 gacha, ko'pi bilan 2 ta kasr belgi.",
     atomic: "Biror qatorda xato bo'lsa, hech bir savol qo'shilmaydi: avval xatolarni tuzatib, faylni qayta yuklang.",
+    shortHelp: "Qisqa javob (o'quvchi yozadi): Excel'da type ustuniga short_answer, correct ustuniga javob yoziladi (bir nechta qabul qilinadigan javob \"|\" bilan: 25 | 25 sm), variantlar bo'sh qoladi.",
+    shortHelpWord: "Qisqa javob (o'quvchi yozadi): variantsiz va qiymati Rost/Yolg'on bo'lmagan \"Javob: 25\" qatori; bir nechta qabul qilinadigan javob \"|\" bilan: \"Javob: x=2 | 2\".",
     template: 'Shablonni yuklab olish',
     fileLabel: 'Excel fayl',
     fileHint: '.xlsx, 5 MB gacha',

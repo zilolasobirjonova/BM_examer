@@ -9,6 +9,8 @@ import { useT } from '../../i18n';
 import { IMAGE_TYPES, validateImageFile } from '../../utils/image';
 import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS } from '../../utils/labels';
 import {
+  ACCEPTED_ANSWER_MAX_LENGTH,
+  MAX_ACCEPTED_ANSWERS,
   MAX_CHOICES,
   MIN_CHOICES,
   POINTS_MAX,
@@ -64,6 +66,7 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
   const hasFormula = effectiveHasFormula(form);
   const autoFormula = !form.formulaTouched && hasFormula;
   const tf = form.type === 'true_false';
+  const shortAnswer = form.type === 'short_answer';
   const dirty = snapshot(form, imageFile?.name || '', removeImage) !== initialSnap;
 
   useEffect(() => {
@@ -107,6 +110,10 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
       choices: f.choices.map((c, i) => (f.type === 'multiple' ? (i === index ? { ...c, correct: checked } : c) : { ...c, correct: i === index })),
     }));
 
+  const setAnswer = (index, value) => setForm((f) => ({ ...f, answers: f.answers.map((a, i) => (i === index ? value : a)) }));
+  const addAnswer = () => setForm((f) => (f.answers.length >= MAX_ACCEPTED_ANSWERS ? f : { ...f, answers: [...f.answers, ''] }));
+  const removeAnswer = (index) => setForm((f) => (f.answers.length <= 1 ? f : { ...f, answers: f.answers.filter((_, i) => i !== index) }));
+
   const addChoice = () => setForm((f) => (f.choices.length >= MAX_CHOICES ? f : { ...f, choices: [...f.choices, newChoice()] }));
   const removeChoice = (index) => setForm((f) => (f.choices.length <= MIN_CHOICES ? f : { ...f, choices: f.choices.filter((_, i) => i !== index) }));
 
@@ -140,9 +147,10 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
       next.choices = c.items;
       next.group = c.group;
     }
-    const known = ['choices', 'text', 'points'];
+    const known = ['choices', 'text', 'points', 'accepted_answers'];
     Object.entries(parsed.fieldErrors).forEach(([key, msg]) => {
       if (key === 'text' || key === 'points') next.fields[key] = msg;
+      else if (key === 'accepted_answers') next.fields.answers = msg;
       else if (!known.includes(key)) bannerText = bannerText || `${key}: ${msg}`;
     });
     const mappedSomething = Object.keys(next.fields).length || Object.keys(next.choices).length || next.group;
@@ -317,6 +325,57 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
             <Select label={t('questions.editor.difficulty')} value={form.difficulty} onChange={(difficulty) => patch({ difficulty })} options={DIFFICULTY_OPTIONS} />
           </div>
 
+          {shortAnswer ? (
+            <fieldset className="qeditor__choices qeditor__answers">
+              <legend className="radio-group__legend">
+                {t('questions.editor.shortAnswer.heading')} <span className="field__required" aria-hidden="true">*</span>
+              </legend>
+              <p className="field__hint">{t('questions.editor.shortAnswer.hint', { max: MAX_ACCEPTED_ANSWERS })}</p>
+              {errors.fields.answers && (
+                <p className="field__error" role="alert">
+                  {errors.fields.answers}
+                </p>
+              )}
+              <ul className="qeditor__choice-list">
+                {form.answers.map((a, i) => (
+                  <li key={i} className="qchoice-edit qchoice-edit--answer">
+                    <div className="qchoice-edit__field">
+                      <Input
+                        label={i === 0 ? t('questions.editor.shortAnswer.primary') : t('questions.editor.shortAnswer.extra', { n: i + 1 })}
+                        value={a}
+                        required={i === 0}
+                        maxLength={ACCEPTED_ANSWER_MAX_LENGTH + 20}
+                        autoComplete="off"
+                        autoCapitalize="off"
+                        spellCheck={false}
+                        placeholder={i === 0 ? t('questions.editor.shortAnswer.placeholder') : undefined}
+                        error={errors.choices[i]}
+                        hint={i === 0 && !errors.choices[i] ? t('questions.editor.shortAnswer.primaryHint') : undefined}
+                        onChange={(e) => {
+                          setAnswer(i, e.target.value);
+                          clearError('choices', i);
+                          clearError('fields', 'answers');
+                        }}
+                      />
+                    </div>
+                    {i > 0 && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="qchoice-edit__remove"
+                        icon={<FiTrash2 aria-hidden="true" />}
+                        onClick={() => removeAnswer(i)}
+                        aria-label={t('questions.editor.shortAnswer.remove', { n: i + 1 })}
+                      />
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <Button variant="secondary" size="sm" icon={<FiPlus aria-hidden="true" />} onClick={addAnswer} disabled={form.answers.length >= MAX_ACCEPTED_ANSWERS}>
+                {t('questions.editor.shortAnswer.add')}
+              </Button>
+            </fieldset>
+          ) : (
           <fieldset className="qeditor__choices">
             <legend className="radio-group__legend">
               {t('questions.editor.choices')} <span className="field__required" aria-hidden="true">*</span>
@@ -394,6 +453,7 @@ export default function QuestionEditorModal({ testId, bankId, question, onClose,
               </Button>
             )}
           </fieldset>
+          )}
 
           <fieldset className="qeditor__image">
             <legend className="radio-group__legend">{t('questions.editor.image')}</legend>

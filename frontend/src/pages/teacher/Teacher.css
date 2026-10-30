@@ -517,3 +517,8 @@
     width: 100%;
   }
 }
+
+/* Savol muharriri: qisqa javob uchun qabul qilinadigan javoblar (variantlar o'rniga) */
+.qchoice-edit--answer {
+  grid-template-columns: minmax(0, 1fr) auto;
+}

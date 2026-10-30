@@ -601,3 +601,9 @@ Topshiriq bandlari tekshirildi: rollar, autentifikatsiya, fanlar, testlar (holat
 - [x] NFR-2: default tema QORONG'I (Avto/Yorug' tanlanishi saqlanadi)
 - [x] NFR-3: interfeys tili default har doim O'ZBEK (ru/en faqat qo'lda tanlansa)
 - Eslatma: topshiriqda React Router v6; loyihada v7 (v6 bilan mos API, shu talab bajarilgan)
+
+## Qisqa javob (short_answer) — TZ da yo'q: qo'shimcha tur, foydalanuvchi talabi
+Savol turi `short_answer`: o'quvchi javobni o'zi yozadi (son/qisqa matn), tizim `apps/results/short_answer.py` orqali avtomatik tekshiradi
+(to'liq ball yoki 0). API: `POST /tests/{id}/save-answer/` `{question_id, text_answer}`; start/resume `saved_text_answers`;
+savolda `accepted_answers` (faqat o'qituvchi/admin va natija rejimi ruxsat bergandan keyin). Excel `type=short_answer` + `correct` ("|" bilan
+ajratilgan javoblar); Word: variantsiz "Javob: 25". Frontend: `components/exam/TextAnswer.jsx`, `components/results/ShortAnswer.jsx`.

@@ -7,7 +7,7 @@ export const STATUS_VARIANTS = Object.freeze({ draft: 'warning', active: 'succes
 export const DIFFICULTY_LABELS = lazyLabels('common.labels.difficulty', ['easy', 'medium', 'hard']);
 export const DIFFICULTY_VARIANTS = Object.freeze({ easy: 'success', medium: 'warning', hard: 'danger' });
 
-export const QUESTION_TYPE_LABELS = lazyLabels('common.labels.questionType', ['single', 'multiple', 'true_false']);
+export const QUESTION_TYPE_LABELS = lazyLabels('common.labels.questionType', ['single', 'multiple', 'true_false', 'short_answer']);
 
 export const SHOW_RESULTS_LABELS = lazyLabels('common.labels.showResults', ['score_only', 'correct_answers', 'detailed']);
 

@@ -703,3 +703,9 @@ Qoidalar bitta joyda: `apps/results/class_summary.py` (docstring). Model: `Class
   server tomonida avto-topshiriladi (`submit_reason=leave_limit`). Bu TZ'dan qattiqroq; ataylab tanlangan va hujjatlashtirilgan.
 - **PDF eksport shrifti:** natijalar eksporti Windows'da Arial, boshqa OS'larda `backend/assets/fonts` dagi DejaVu'dan
   foydalanadi (sertifikat doim DejaVu).
+
+## Qisqa javob (short_answer) — TZ da yo'q: qo'shimcha tur, foydalanuvchi talabi
+Savol turi `short_answer`: o'quvchi javobni o'zi yozadi (son/qisqa matn), tizim `apps/results/short_answer.py` orqali avtomatik tekshiradi
+(to'liq ball yoki 0). API: `POST /tests/{id}/save-answer/` `{question_id, text_answer}`; start/resume `saved_text_answers`;
+savolda `accepted_answers` (faqat o'qituvchi/admin va natija rejimi ruxsat bergandan keyin). Excel `type=short_answer` + `correct` ("|" bilan
+ajratilgan javoblar); Word: variantsiz "Javob: 25". Frontend: `components/exam/TextAnswer.jsx`, `components/results/ShortAnswer.jsx`.

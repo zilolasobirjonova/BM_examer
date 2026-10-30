@@ -59,10 +59,11 @@ function initialIndex(questions, saved, attemptId, resumed) {
  *    Fatal kodlar (already_submitted, test_not_active, no_active_attempt, attempt_taken_over) mavjud oqimlarga ketadi.
  */
 export const LEAVE_RETRY_MAX = 3;
+export const TEXT_DEBOUNCE_MS = 600; // qisqa javob: yozishdan keyin shuncha jimlikdan so'ng saqlanadi
 export const LEAVE_RETRY_BASE_MS = 1000;
 export default function ExamSession({ testId, session, onReclaim }) {
   const { data, serverOffsetMs } = session;
-  const { attempt, test, questions, saved_answers: savedAnswers } = data;
+  const { attempt, test, questions, saved_answers: savedAnswers, saved_text_answers: savedTextAnswers } = data;
   const attemptId = attempt.id;
   const navigate = useNavigate();
   const { t, tx } = useI18n();
@@ -213,7 +214,8 @@ export default function ExamSession({ testId, session, onReclaim }) {
 
   // ---- javoblar
   const saveFn = useCallback((qid, ids, opts) => saveAnswer(testId, qid, ids, opts), [testId]);
-  const autosave = useAutosave({ attemptId, saveFn, initialSaved: savedAnswers, onFatal: handleFatal });
+  // saved_answers: {qid: [variant id'lari]}; saved_text_answers: {qid: matn} (qisqa javob) — ikkalasi bitta dvigatelga
+  const autosave = useAutosave({ attemptId, saveFn, initialSaved: { ...savedAnswers, ...savedTextAnswers }, onFatal: handleFatal });
   const { answers, statuses, errors, setAnswer, flush, getSubmitAnswers, close, retryNow } = autosave;
   useEffect(() => {
     api.current = { flush, getSubmitAnswers, close };
@@ -408,9 +410,15 @@ export default function ExamSession({ testId, session, onReclaim }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [sheetOpen]);
 
-  const choose = (ids) => {
+  const choose = (value) => {
     if (locked) return;
-    setAnswer(question.id, ids, { debounce: question.question_type === 'multiple' });
+    // matn (qisqa javob): har harfda so'rov ketmasin; checkbox (multiple): qisqa kutish; qolganlari darhol
+    const debounce = typeof value === 'string' ? TEXT_DEBOUNCE_MS : question.question_type === 'multiple';
+    setAnswer(question.id, value, { debounce });
+  };
+  // Matn maydonidan chiqilganda (keyingi savol / tugma) kutayotgan javob darhol yuboriladi
+  const commitText = () => {
+    flush({ timeoutMs: 3000 });
   };
   const clear = () => {
     if (locked) return;
@@ -598,6 +606,7 @@ export default function ExamSession({ testId, session, onReclaim }) {
             total={total}
             selected={selectedOf(question)}
             onChange={choose}
+            onCommit={commitText}
             onClear={clear}
             flagged={flagged}
             onToggleFlag={toggleFlag}

@@ -166,6 +166,7 @@ export default function ImportModal({ testId, bankId, onClose, onImported, initi
             v2: <code>0.9</code>,
           })}
         </p>
+        <p>{t(isWord ? 'teacher.import.shortHelpWord' : 'teacher.import.shortHelp')}</p>
         <p>{t(isWord ? 'teacher.import.atomicWord' : 'teacher.import.atomic')}</p>
         <Button variant="secondary" size="sm" icon={<FiDownload aria-hidden="true" />} onClick={downloadTemplate} loading={downloading}>
           {t('teacher.import.template')}

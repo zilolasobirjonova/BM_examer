@@ -3,12 +3,13 @@ import { FiFlag, FiImage, FiRefreshCw, FiX } from 'react-icons/fi';
 import { Badge, Button, Modal } from '../../../components/common';
 import MathRenderer from '../../../components/common/MathRenderer';
 import ChoiceGroup from '../../../components/exam/ChoiceGroup';
+import TextAnswer from '../../../components/exam/TextAnswer';
 import SaveStatus from '../../../components/exam/SaveStatus';
 import { pointsLabel } from '../../../utils/formatScore';
 import { useT } from '../../../i18n';
 
 // Savol turi (yorliq va legend) kalitlari: exam.question.type.* / exam.question.legend.*
-const KNOWN_TYPES = ['single', 'multiple', 'true_false'];
+const KNOWN_TYPES = ['single', 'multiple', 'true_false', 'short_answer'];
 
 /** Savol rasmi: yuklanmasa xato holati + qayta urinish; bosilsa Modal'da kattalashadi. */
 function QuestionImage({ src }) {
@@ -53,13 +54,14 @@ function QuestionImage({ src }) {
  * Sarlavha (h2) fokus oladi — savol almashganda ekran o'quvchi "Savol 3 / 10" ni o'qiydi.
  */
 const QuestionView = forwardRef(function QuestionView(
-  { question, number, total, selected, onChange, onClear, flagged, onToggleFlag, locked, status, error },
+  { question, number, total, selected, onChange, onCommit, onClear, flagged, onToggleFlag, locked, status, error },
   headingRef,
 ) {
   const t = useT();
   const headId = useId();
   const textId = useId();
   const multiple = question.question_type === 'multiple';
+  const shortAnswer = question.question_type === 'short_answer';
   const type = KNOWN_TYPES.includes(question.question_type) ? question.question_type : 'single';
 
   return (
@@ -79,16 +81,27 @@ const QuestionView = forwardRef(function QuestionView(
       </div>
       {question.image && <QuestionImage key={question.id} src={question.image} />}
 
-      <ChoiceGroup
-        key={question.id}
-        choices={question.choices}
-        selected={selected}
-        multiple={multiple}
-        onChange={onChange}
-        disabled={locked}
-        legend={t(`exam.question.legend.${type}`)}
-        describedBy={textId}
-      />
+      {shortAnswer ? (
+        <TextAnswer
+          key={question.id}
+          value={typeof selected === 'string' ? selected : ''}
+          onChange={onChange}
+          onCommit={onCommit}
+          disabled={locked}
+          describedBy={textId}
+        />
+      ) : (
+        <ChoiceGroup
+          key={question.id}
+          choices={question.choices}
+          selected={selected}
+          multiple={multiple}
+          onChange={onChange}
+          disabled={locked}
+          legend={t(`exam.question.legend.${type}`)}
+          describedBy={textId}
+        />
+      )}
 
       <div className="qview__tools">
         <Button variant="ghost" size="sm" icon={<FiX aria-hidden="true" />} onClick={onClear} disabled={locked || selected.length === 0}>

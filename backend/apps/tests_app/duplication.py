@@ -53,6 +53,7 @@ def clone_question(question, order, test=None, bank=None):
         test=test, bank=bank, question_type=question.question_type, text=question.text,
         image=question.image.name if question.image else None, has_formula=question.has_formula,
         difficulty=question.difficulty, points=question.points, order=order,
+        accepted_answers=list(question.accepted_answers or []),
     )
     Choice.objects.bulk_create([
         Choice(question=new_q, text=c.text, is_correct=c.is_correct, order=c.order)
@@ -99,6 +100,7 @@ def duplicate_test(source, owner, title=None):
                 test=new_test, question_type=q.question_type, text=q.text,
                 image=q.image.name if q.image else None, has_formula=q.has_formula,
                 difficulty=q.difficulty, points=q.points, order=q.order,
+                accepted_answers=list(q.accepted_answers or []),
             )
             for q in questions
         ])

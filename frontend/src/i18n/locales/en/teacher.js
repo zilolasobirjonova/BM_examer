@@ -403,6 +403,8 @@ export default {
     upload: 'Upload',
     help: 'Prepare the questions in an {xlsx} file and upload it. Required columns: {text} (question text) and {correct} (the letter of the correct choice, for example {b}, or {ac} for a multiple-answer question). Optional: {type}, {optionA} … {optionF}, {points}, {difficulty}, {hasFormula}. Points ({points}) can be fractional ({v1} or {v2}): from 0.1 to 100, at most 2 decimal places.',
     atomic: 'If any row has an error, no question is added: fix the errors first and upload the file again.',
+    shortHelp: "Short answer (the student types it): in Excel put short_answer in the type column and the answer in correct (several accepted answers separated by \"|\": 25 | 25 cm); leave the options empty.",
+    shortHelpWord: "Short answer (the student types it): a \"Answer: 25\" line with no options whose value is not True/False; several accepted answers separated by \"|\": \"Answer: x=2 | 2\".",
     template: 'Download template',
     fileLabel: 'Excel file',
     fileHint: '.xlsx, up to 5 MB',

@@ -4,6 +4,7 @@ import { FiAward, FiCheck, FiHelpCircle } from 'react-icons/fi';
 import { getTest, listTestQuestions } from '../../api/tests';
 import { getTestResults } from '../../api/results';
 import DeviceSwitches from '../../components/results/DeviceSwitches';
+import { AcceptedAnswers } from '../../components/results/ShortAnswer';
 import {
   Badge,
   DataTable,
@@ -113,6 +114,7 @@ function QuestionsSection({ testId }) {
                 </div>
                 <MathRenderer as="div" className="question__text" text={q.text} />
                 {q.image && <img className="question__image" src={q.image} alt={t('admin.testDetail.questions.image')} loading="lazy" decoding="async" />}
+                {q.question_type === 'short_answer' && <AcceptedAnswers answers={q.accepted_answers} />}
                 <ul className="choices">
                   {(q.choices || []).map((c) => (
                     <li key={c.id} className={`choice ${c.is_correct ? 'is-correct' : ''}`}>

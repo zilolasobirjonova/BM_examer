@@ -43,13 +43,14 @@ export function getActiveAttempt(testId) {
 export const setActiveAttempt = (testId, record) => write(activeKey(testId), record);
 export const clearActiveAttempt = (testId) => remove(activeKey(testId));
 
-/** Saqlanmagan javoblar: { [questionId]: number[] } (bo'sh massiv = javobni o'chirish hali yuborilmagan). */
+/** Saqlanmagan javoblar: { [questionId]: number[] | string } (bo'sh massiv = javobni o'chirish hali yuborilmagan; string = qisqa javob matni). */
 export function loadPending(attemptId) {
   const v = read(pendingKey(attemptId));
   if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
   const out = {};
   for (const [k, ids] of Object.entries(v)) {
-    if (Array.isArray(ids) && ids.every((n) => Number.isInteger(n))) out[k] = ids;
+    // massiv (variant id'lari) yoki matn (qisqa javob)
+    if (typeof ids === 'string' || (Array.isArray(ids) && ids.every((n) => Number.isInteger(n)))) out[k] = ids;
   }
   return out;
 }

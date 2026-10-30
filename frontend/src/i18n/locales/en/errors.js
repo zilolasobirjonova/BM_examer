@@ -25,6 +25,8 @@ export default {
     too_many_choices: 'Only one option can be selected for this question.',
     invalid_question: 'This question does not belong to this test. Refresh the page.',
     invalid_choice: 'This option does not belong to this question. Refresh the page.',
+    invalid_text_answer: 'This question does not accept a text answer. Refresh the page.',
+    answer_too_long: 'The answer is too long. Shorten it (200 characters at most).',
     no_active_attempt: 'No active attempt found. Start the test again.',
     attempt_not_completed: 'The attempt has not been completed yet.',
     test_has_attempts: 'Instead of deleting the test, you can finish it.',

@@ -43,3 +43,15 @@ Loyiha papkasidagi `DEMO_LOGINS.txt` (gitignored) — admin / oqituvchi / oquvch
 
 ## Zaxira
 `git` remote yo'q (foydalanuvchida GitHub yo'q). Zaxira: `Desktop\BM_examer_ZALOHA.bundle` (`git bundle create ... --all`).
+
+## Qisqa javob (short_answer) savol turi — TZ da yo'q: qo'shimcha tur, foydalanuvchi talabi
+- O'quvchi variant tanlamaydi, javobni yozadi (<= 200 belgi). `Question.accepted_answers` (JSON, 1..10 ta), `Answer.text_answer`.
+- Tekshirish: `backend/apps/results/short_answer.py` (bo'shliq/registr/oxiridagi nuqta, `1,5 = 1.5 = 3/2`, unicode minus, `≤`, `√`, `[-3; 5]`); to'liq ball yoki 0.
+- accepted_answers o'quvchiga test jarayonida ochilmaydi; natija rejimi ruxsat bergach `questions[].text_answer/accepted_answers`.
+- Mavjud turlar (single/multiple/true_false, "True/False/Not given") o'zgarmagan. Excel: `type=short_answer`, `correct` = javoblar ("|" bilan); Word: variantsiz "Javob: 25".
+
+
+## Sessiya xulosasi (2026-10-30, /stop)
+- Qilindi: avto-sinf guruhlari ("{N}-sinf"), to'liq ekran majburiy (iPhone Safari'da o'tkaziladi), maxfiylik/shartlar sahifalari, Word (.docx) dan savol import (avto-raqamlash ham), "Yaratish va fayldan yuklash" tugmasi, fanlar/sinflar faqat admin (o'qituvchi faqat ko'radi), qisqa javobli savol turi, test 104 ("28-imtihon 8-sinf 2-variant", Matematika, DRAFT; 21-30 qisqa javob).
+- Yangi: results/short_answer.py, tests_app/word_import.py, migratsiyalar tests_app 0008-0009, results 0007, classes 0002.
+- Keyingi sessiya: (1) 104-testdagi javoblarni o'qituvchi tekshirib faollashtiradi (3-savol D varianti o'zgartirilgan; 24-savol ifoda javobi matnga bog'liq); (2) Chrome'da haqiqiy to'liq ekran, fayl yuklash, telefon sinovi (qo'lda); (3) internetga chiqarish (tunnel/hosting) — foydalanuvchi qarori; (4) ru/en tarjimalar va huquqiy matnlar tashqi ko'rik; (5) git remote yo'q — push qilinmaydi, zaxira: zip/bundle.

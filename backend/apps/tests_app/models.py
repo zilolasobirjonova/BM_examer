@@ -118,6 +118,8 @@ class Question(models.Model):
         SINGLE = 'single', 'Single choice'
         MULTIPLE = 'multiple', 'Multiple choice'
         TRUE_FALSE = 'true_false', 'True/False'
+        # Qisqa javob (ochiq): o'quvchi variant tanlamaydi, javobni o'zi yozadi; `accepted_answers` bilan tekshiriladi.
+        SHORT_ANSWER = 'short_answer', 'Short answer'
 
     test = models.ForeignKey(
         Test, on_delete=models.CASCADE, related_name='questions', null=True, blank=True
@@ -142,6 +144,9 @@ class Question(models.Model):
         max_digits=6, decimal_places=2, default=Decimal('1'),
         validators=[MinValueValidator(POINTS_MIN), MaxValueValidator(POINTS_MAX)],
     )
+    # Faqat short_answer uchun: qabul qilinadigan javoblar (1..10 ta, har biri <= 200 belgi). Boshqa turlarda [].
+    # O'quvchiga HECH QACHON test jarayonida ochilmaydi (StudentQuestionSerializer'da yo'q).
+    accepted_answers = models.JSONField(default=list, blank=True)
     order = models.PositiveIntegerField(default=0)
 
     class Meta:

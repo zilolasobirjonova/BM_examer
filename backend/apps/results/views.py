@@ -221,7 +221,7 @@ class QuestionsStatsView(APIView):
         per_q = {
             r['question_id']: r
             for r in Answer.objects.filter(attempt__in=attempts_qs.values('id'))
-            .annotate(has_choice=Exists(AnswerChoice.objects.filter(answer=OuterRef('pk'))))
+            .annotate(has_choice=Exists(AnswerChoice.objects.filter(answer=OuterRef('pk'))) | ~Q(text_answer=''))
             .values('question_id')
             .annotate(
                 answered=Count('id', filter=Q(has_choice=True)),
@@ -238,6 +238,18 @@ class QuestionsStatsView(APIView):
                 {'choice_id': r['choice_id'], 'text': r['choice__text'], 'count': r['n']}
             )
 
+        # Qisqa javob: eng ko'p yozilgan NOTO'G'RI matnlar (kichik harfga keltirib guruhlanadi)
+        wrong_texts = {}
+        short_ids = [q.id for q in questions if q.question_type == Question.QuestionType.SHORT_ANSWER]
+        if short_ids:
+            for qid, text in (
+                Answer.objects.filter(attempt__in=attempts_qs.values('id'), question_id__in=short_ids, is_correct=False)
+                .exclude(text_answer='').values_list('question_id', 'text_answer')
+            ):
+                bucket = wrong_texts.setdefault(qid, {})
+                key = ' '.join(text.lower().split())
+                bucket[key] = bucket.get(key, 0) + 1
+
         items = []
         for q in questions:
             row = per_q.get(q.id, {})
@@ -253,6 +265,9 @@ class QuestionsStatsView(APIView):
                 'avg_points': round((row.get('pts') or 0) / total, 2) if total else None,
                 'wrong_choices': top, 'difficulty_label': difficulty_label(rate),
             })
+            if q.question_type == Question.QuestionType.SHORT_ANSWER:
+                texts = sorted(wrong_texts.get(q.id, {}).items(), key=lambda kv: (-kv[1], kv[0]))[:TOP_WRONG_CHOICES]
+                items[-1]['wrong_texts'] = [{'text': t, 'count': n} for t, n in texts]
         if ordering == 'order':
             items.sort(key=lambda i: (i['order'], i['question_id']))
         else:

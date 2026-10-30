@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { FiCheck, FiCopy, FiEdit2, FiTrash2 } from 'react-icons/fi';
 import { Badge, Button } from '../../components/common';
 import MathRenderer from '../../components/common/MathRenderer';
+import { AcceptedAnswers } from '../../components/results/ShortAnswer';
 import { DIFFICULTY_LABELS, DIFFICULTY_VARIANTS, QUESTION_TYPE_LABELS, label } from '../../utils/labels';
 import { pointsLabel } from '../../utils/formatScore';
 import { useT } from '../../i18n';
@@ -23,6 +24,7 @@ function QuestionCard({ question, number, editable, onEdit, onDelete, onDuplicat
       </div>
       <MathRenderer as="div" className="qcard__text" text={q.text} />
       {q.image && <img className="qcard__image" src={q.image} alt={t('questions.card.imageAlt')} loading="lazy" decoding="async" />}
+      {q.question_type === 'short_answer' && <AcceptedAnswers answers={q.accepted_answers} />}
       <ul className="qchoices">
         {(q.choices || []).map((c) => (
           <li key={c.id} className={`qchoice ${c.is_correct ? 'is-correct' : ''}`}>

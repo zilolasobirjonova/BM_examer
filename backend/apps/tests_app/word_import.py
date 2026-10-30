@@ -10,6 +10,9 @@ WORD FORMATI (har bir qator alohida abzats; bo'sh qatorlar va ortiqcha bo'shliql
 
     * to'g'ri variantni "Javob:" o'rniga variant oldiga/oxiriga ✔ ✓ * qo'yib ham belgilash mumkin.
     * Rost/Yolg'on: variantsiz yozing -> "Javob: Rost" (yoki "Yolg'on").
+    * QISQA JAVOB: variantsiz va "Javob:" qiymati Rost/Yolg'on EMAS (masalan "Javob: 25" yoki
+      "Javob: [-3;5] | -3<=x<=5") -> short_answer; bir nechta qabul qilinadigan javob "|" bilan ajratiladi
+      ("|" belgisi javobda kerak bo'lsa "\\|"). Word EKSPORTda javob kalitda "21-Javob: ..." abzatsida turadi.
     * Formulalar $...$ (KaTeX) matn sifatida saqlanadi.
     * "Javoblar kaliti" (Word EKSPORT formati): "1-B; 2-A,C" — savolda o'z javobi bo'lmasa shundan olinadi.
     * Birinchi savoldan oldingi matn (sarlavha, izoh) e'tiborga olinmaydi. Jadvallar o'qilmaydi.
@@ -33,6 +36,7 @@ from .utils import (
     ImportFileError,
     clean_text,
     parse_points,
+    split_accepted,
 )
 
 MAX_DOCX_ENTRIES = 500
@@ -61,6 +65,7 @@ _TAG_POINTS_SQ = re.compile(rf'\s*\[\s*(\d+(?:[.,]\d+)?)\s*{_UNIT}?\s*\]\s*$', r
 _TAG_POINTS_PAR = re.compile(rf'\s*\(\s*(\d+(?:[.,]\d+)?)\s*{_UNIT}\s*\)\s*$', re.IGNORECASE)
 _TAG_DIFF = re.compile(r'\s*\[\s*([^\[\]]{2,12}?)\s*\]\s*$')
 _FORMULA_RE = re.compile(r'\$[^$\n]+\$')
+_SHORT_KEY_RE = re.compile(r'^\s*(\d{1,4})\s*[-–—:.)]\s*(?:javob|answer|ответ)\s*:\s*(.+?)\s*$', re.IGNORECASE)
 _KEY_PART_RE = re.compile(r'^\s*(\d{1,4})\s*[-–—:.)]\s*(.*?)\s*$')
 _SPLIT_ANSWERS = re.compile(r'[\s,;/]+|(?:\bva\b|\bи\b|\band\b)', re.IGNORECASE)
 
@@ -115,6 +120,7 @@ class _Q:
         self.text_lines = [first_line]
         self.options = []  # [text, marked]
         self.answers = []  # xom tokenlar
+        self.answer_raws = []  # "Javob:" qatorlarining xom qiymati (qisqa javob uchun)
         self.points_raw = None
         self.difficulty = None
         self.has_answer_line = False
@@ -149,6 +155,8 @@ def _collect(lines):
             cur.has_answer_line = True
             body, pts, diff = _split_tags(am.group(1).strip())
             cur.answers.extend(_answer_tokens(body))
+            if body:
+                cur.answer_raws.append(body)
             cur.points_raw = pts or cur.points_raw
             cur.difficulty = diff or cur.difficulty
             continue
@@ -181,9 +189,18 @@ def _collect(lines):
 
 
 def _parse_key(key_lines):
-    """"1-B; 2-A,C" -> {1: ['B'], 2: ['A', 'C']} (tartib raqami -> xom tokenlar)."""
-    out = {}
-    for part in re.split(r'[;\n]+', '\n'.join(key_lines)):
+    """"1-B; 2-A,C" -> {1: ['B'], 2: ['A', 'C']} (tartib raqami -> xom tokenlar).
+
+    "21-Javob: [-3;5] | 25" (qisqa javob, alohida abzats) -> {21: {'raw': '[-3;5] | 25'}}: xom matn bo'linmaydi.
+    """
+    out, rest = {}, []
+    for line in key_lines:
+        sm = _SHORT_KEY_RE.match(line)
+        if sm:
+            out[int(sm.group(1))] = {'raw': sm.group(2)}
+        else:
+            rest.append(line)
+    for part in re.split(r'[;\n]+', '\n'.join(rest)):
         m = _KEY_PART_RE.match(part)
         if m and m.group(2):
             out[int(m.group(1))] = _answer_tokens(m.group(2))
@@ -208,18 +225,41 @@ def _build(q, key_map, key_number):
         errs.append(f"Variant harflari ketma-ket (A, B, C...) bo'lishi kerak: {', '.join(letters)}.")
 
     tokens = list(q.answers)
+    raw_answers = list(q.answer_raws)
     if not tokens and not q.has_answer_line:
-        tokens = key_map.get(key_number, [])
+        key_value = key_map.get(key_number, [])
+        if isinstance(key_value, dict):  # qisqa javob kaliti: "21-Javob: ..."
+            raw_answers = [key_value['raw']]
+            tokens = _answer_tokens(key_value['raw'])
+        else:
+            tokens = key_value
     marked = {OPTION_LETTERS[i] for i, o in enumerate(q.options) if o[1] and i < len(OPTION_LETTERS)}
 
     norm_texts = {_norm_word(t): k for k, t in options.items() if t}
+    if options and len(raw_answers) == 1 and _norm_word(raw_answers[0]) in norm_texts:
+        tokens = [raw_answers[0]]  # javob variant matniga aynan teng ("Javob: Not given"): bo'laklanmaydi
     qtype = None
+    accepted = []
     if not options:
-        # variantsiz: faqat Rost/Yolg'on savoli bo'lishi mumkin
-        qtype = 'true_false'
-        if not tokens:
-            errs.append("Variantlar topilmadi (A) B) ...). Rost/Yolg'on savoli uchun \"Javob: Rost\" yozing.")
-        options = {'A': 'Rost', 'B': "Yolg'on"}
+        # variantsiz: Rost/Yolg'on (barcha javob so'zlari shunday bo'lsa) yoki qisqa javob (boshqa qiymat)
+        if tokens and all(_norm_word(t) in TRUE_WORDS | FALSE_WORDS for t in tokens):
+            qtype = 'true_false'
+        elif raw_answers:
+            qtype = 'short_answer'
+            for raw in raw_answers:
+                accepted.extend(split_accepted(raw))
+            if not accepted:
+                errs.append("Qisqa javob savolida to'g'ri javob ko'rsatilmagan (\"Javob: 25\").")
+        else:
+            qtype = 'true_false'
+            errs.append(
+                "Variantlar topilmadi (A) B) ...). Rost/Yolg'on savoli uchun \"Javob: Rost\", qisqa javob uchun "
+                '"Javob: 25" yozing.'
+            )
+        if qtype == 'short_answer':
+            tokens = []
+        else:
+            options = {'A': 'Rost', 'B': "Yolg'on"}
     elif len(options) < 2:
         errs.append("Kamida 2 ta variant kerak.")
 
@@ -271,7 +311,7 @@ def _build(q, key_map, key_number):
     if errs:
         return None, errs
     has_formula = bool(_FORMULA_RE.search(text) or any(_FORMULA_RE.search(t) for t in options.values()))
-    return {
+    data = {
         'question_type': qtype,
         'text': text,
         'points': points,
@@ -281,7 +321,10 @@ def _build(q, key_map, key_number):
             {'text': t, 'is_correct': k in correct, 'order': i}
             for i, (k, t) in enumerate(sorted(options.items()))
         ],
-    }, []
+    }
+    if qtype == 'short_answer':
+        data['accepted_answers'] = accepted
+    return data, []
 
 
 # --- Word avtomatik raqamlash (w:numPr) -> ko'rinadigan belgi ---------------------------------------------
@@ -632,6 +675,7 @@ def build_template_docx():
         ('Variantlar', 'A) B) C) D) (6 tagacha, a) yoki A. ham bo\'ladi). Kamida 2 ta.'),
         ('Javob', '"Javob: B" yoki bir nechta: "Javob: A, C". Variant oldiga ✔ yoki * qo\'yish ham mumkin.'),
         ("Rost/Yolg'on", 'Variantsiz yozing: "Javob: Rost" yoki "Javob: Yolg\'on".'),
+        ('Qisqa javob', 'Variantsiz yozing: "Javob: 25". Bir nechta javob "|" bilan: "Javob: x=2 | 2".'),
         ('Formula', 'Formulani $ belgilari orasiga yozing: $x^2+1$ (matn sifatida saqlanadi).'),
         ('Eslatma', 'Bitta savolda xato bo\'lsa, hech biri qo\'shilmaydi. Rasmlar import qilinmaydi.'),
     ]
@@ -647,6 +691,8 @@ def build_template_docx():
         '1. 2+2 nechiga teng? [1 ball] [oson]', 'A) 3', 'B) 4', 'C) 5', 'Javob: B',
         "2. Tub sonlarni tanlang. [2 ball]", 'A) 2', 'B) 4', 'C) 7', 'D) 9', 'Javob: A, C',
         '3. Yer yumaloq.', 'Javob: Rost',
+        "4. 12 va 13 ning ko'paytmasi nechiga teng? [1 ball]", 'Javob: 156',
+        '5. 2x-4=0 tenglamani yeching. [2 ball]', 'Javob: x=2 | 2',
     ]
     for line in samples:
         doc.add_paragraph(line)

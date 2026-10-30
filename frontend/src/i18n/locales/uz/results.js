@@ -35,6 +35,8 @@ export default {
     youChose: 'Tanlagansiz',
     youChoseWrong: "Tanlagansiz (noto'g'ri)",
     correctAnswer: "To'g'ri javob",
+    yourAnswer: "Sizning javobingiz",
+    acceptedAnswers: "To'g'ri javob(lar)",
     correctHeading_one: "To'g'ri javob:",
     correctHeading_other: "To'g'ri javoblar:",
     unanswered: 'Bu savolga javob bermagansiz.',

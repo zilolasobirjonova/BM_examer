@@ -53,6 +53,8 @@ class Answer(models.Model):
     selected_choices = models.ManyToManyField(
         'tests_app.Choice', through='AnswerChoice', related_name='answers', blank=True
     )
+    # Qisqa javob (short_answer) savolida o'quvchi yozgan matn (selected_choices ishlatilmaydi); boshqa turlarda ''.
+    text_answer = models.CharField(max_length=200, blank=True, default='')
     is_correct = models.BooleanField(default=False)
     points_earned = models.DecimalField(max_digits=10, decimal_places=2, default=0)
 

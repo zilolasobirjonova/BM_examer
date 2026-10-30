@@ -3,11 +3,14 @@ Test kodi generatori + savollarni Excel import/export va Word export.
 
 EXCEL IMPORT FORMATI (1-qator sarlavha, .xlsx, ustun tartibi muhim emas):
     text         (majburiy)  savol matni
-    type         single | multiple | true_false   (bo'sh = single)
-    option_a ... option_f    variantlar (kamida 2 ta; ko'pi bilan 6 ta)
+    type         single | multiple | true_false | short_answer   (bo'sh = single; short_answer uchun "short" va
+                 "qisqa" ham qabul qilinadi)
+    option_a ... option_f    variantlar (kamida 2 ta; ko'pi bilan 6 ta); short_answer da BO'SH bo'lishi shart
     correct      (majburiy)  to'g'ri variant harf(lar)i: "B"  yoki  "A,C" (multiple)
                              true_false da variantlar bo'sh bo'lsa avtomatik "Rost"/"Yolg'on"
                              yaratiladi va correct = A | B | true | false
+                             short_answer da: qabul qilinadigan javob(lar) matni, "|" bilan ajratiladi:
+                             "25" yoki "[-3;5] | -3<=x<=5" (javob ichidagi "|" ni "\\|" deb yozing)
     points       ball: 0.1 .. 100, ko'pi bilan 2 ta kasr belgi; "0.9" ham, "0,9" ham qabul qilinadi (bo'sh = 1)
     difficulty   easy | medium | hard (bo'sh = medium)
     has_formula  true/false/1/0/yes/no (bo'sh = false)
@@ -42,7 +45,9 @@ _CELL_TAG = re.compile(rb'<c[ />]')
 _ROW_TAG = re.compile(rb'<row[ />]')
 _POINTS_RE = re.compile(r'[0-9]{1,3}([.,][0-9]{1,6})?')  # faqat ASCII raqamlar (\d Unicode raqamlarni ham o'tkazadi)
 OPTION_LETTERS = 'ABCDEF'
-QUESTION_TYPES = ('single', 'multiple', 'true_false')
+QUESTION_TYPES = ('single', 'multiple', 'true_false', 'short_answer')
+SHORT_TYPE_ALIASES = {name: 'short_answer' for name in ('short', 'qisqa', 'open', 'qisqa javob')}
+ANSWER_SEPARATOR = '|'
 DIFFICULTIES = ('easy', 'medium', 'hard')
 # Word eksportidagi savol rasmlari: tezlik/hajm cheklovlari
 DOCX_MAX_IMAGES = 50  # bitta hujjatga ko'pi bilan N ta rasm (qolganlari jimgina o'tkaziladi)
@@ -98,6 +103,31 @@ def _cell_text(value):
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     return _unescape_cell(str(value).strip())
+
+
+def split_accepted(raw):
+    """"a | b\\|c" -> ['a', 'b|c']: javoblar "|" bilan ajratiladi, "\\|" — javob ichidagi "|" belgisi."""
+    parts, cur, i = [], [], 0
+    raw = str(raw)
+    while i < len(raw):
+        ch = raw[i]
+        if ch == '\\' and raw[i + 1:i + 2] == ANSWER_SEPARATOR:
+            cur.append(ANSWER_SEPARATOR)
+            i += 2
+            continue
+        if ch == ANSWER_SEPARATOR:
+            parts.append(''.join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+        i += 1
+    parts.append(''.join(cur))
+    return [p.strip() for p in parts if p.strip()]
+
+
+def join_accepted(values):
+    """split_accepted ning teskarisi (eksport): javoblar " | " bilan, ichidagi "|" -> "\\|"."""
+    return f' {ANSWER_SEPARATOR} '.join(str(v).replace(ANSWER_SEPARATOR, '\\' + ANSWER_SEPARATOR) for v in values)
 
 
 def _to_bool(text):
@@ -208,6 +238,7 @@ def parse_questions_workbook(file_obj):
         errs = []
         text = get(row, 'text')
         qtype = (get(row, 'type') or 'single').lower()
+        qtype = SHORT_TYPE_ALIASES.get(qtype, qtype)
         if not text:
             errs.append('Savol matni bo\'sh.')
         if qtype not in QUESTION_TYPES:
@@ -221,18 +252,28 @@ def parse_questions_workbook(file_obj):
         if qtype == 'true_false' and not options:
             options = {'A': 'Rost', 'B': "Yolg'on"}  # frontend savol muharriri bilan bir xil matnlar
 
-        tokens = [t for t in re.split(r'[\s,;]+', get(row, 'correct')) if t]
         correct = set()
-        for t in tokens:
-            up = t.upper()
-            if qtype == 'true_false' and t.lower() in ('true', 'false'):
-                up = 'A' if t.lower() == 'true' else 'B'
-            if up in options:
-                correct.add(up)
-            else:
-                errs.append(f'"correct" dagi "{t}" mavjud variantga mos emas.')
-        if not tokens:
-            errs.append('"correct" ustuni bo\'sh.')
+        accepted = []
+        if qtype == 'short_answer':
+            # Qisqa javob: variantlar yo'q, "correct" — qabul qilinadigan javob(lar) matni ("|" bilan ajratilgan)
+            if options:
+                errs.append("Qisqa javob savolida variantlar (option_a...) bo'sh bo'lishi kerak.")
+            accepted = split_accepted(get(row, 'correct'))
+            if not accepted:
+                errs.append('"correct" ustuni bo\'sh (qisqa javob uchun to\'g\'ri javobni yozing).')
+            options = {}
+        else:
+            tokens = [t for t in re.split(r'[\s,;]+', get(row, 'correct')) if t]
+            for t in tokens:
+                up = t.upper()
+                if qtype == 'true_false' and t.lower() in ('true', 'false'):
+                    up = 'A' if t.lower() == 'true' else 'B'
+                if up in options:
+                    correct.add(up)
+                else:
+                    errs.append(f'"correct" dagi "{t}" mavjud variantga mos emas.')
+            if not tokens:
+                errs.append('"correct" ustuni bo\'sh.')
 
         points_raw = get(row, 'points')
         points = Decimal('1')
@@ -250,20 +291,20 @@ def parse_questions_workbook(file_obj):
         if errs:
             errors.append({'row': idx, 'errors': errs})
             continue
-        items.append({
-            'row': idx,
-            'data': {
-                'question_type': qtype,
-                'text': text,
-                'points': points,
-                'difficulty': difficulty,
-                'has_formula': _to_bool(get(row, 'has_formula')),
-                'choices': [
-                    {'text': t, 'is_correct': letter in correct, 'order': i}
-                    for i, (letter, t) in enumerate(sorted(options.items()))
-                ],
-            },
-        })
+        data = {
+            'question_type': qtype,
+            'text': text,
+            'points': points,
+            'difficulty': difficulty,
+            'has_formula': _to_bool(get(row, 'has_formula')),
+            'choices': [
+                {'text': t, 'is_correct': letter in correct, 'order': i}
+                for i, (letter, t) in enumerate(sorted(options.items()))
+            ],
+        }
+        if qtype == 'short_answer':
+            data['accepted_answers'] = accepted
+        items.append({'row': idx, 'data': data})
     if not items and not errors:
         raise ImportFileError('Faylda savollar topilmadi.')
     return items, errors
@@ -299,6 +340,11 @@ def build_template_xlsx():
     ws.append(['single', '2+2 nechiga teng?', '3', '4', '5', '', '', '', 'B', 1, 'easy', 'false'])
     ws.append(['multiple', 'Tub sonlarni tanlang', '2', '4', '7', '9', '', '', 'A,C', 2, 'medium', 'false'])
     ws.append(['true_false', 'Yer yumaloq.', '', '', '', '', '', '', 'true', 1, 'easy', 'false'])
+    # Qisqa javob: variantlar bo'sh, "correct" — qabul qilinadigan javob(lar), "|" bilan ajratiladi
+    ws.append(['short_answer', '12 va 13 ning ko\'paytmasi?', '', '', '', '', '', '', '156', 1, 'easy', 'false'])
+    ws.append([
+        'short_answer', '2x-4=0 tenglamani yeching.', '', '', '', '', '', '', 'x=2 | 2', 1, 'medium', 'false',
+    ])
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
@@ -307,6 +353,11 @@ def build_template_xlsx():
 # --------------------------------------------------------------------------- export
 
 def _question_row(q):
+    if q.question_type == 'short_answer':  # variantlar o'rniga — qabul qilinadigan javoblar ("|" bilan)
+        return [
+            q.question_type, q.text, *([''] * len(OPTION_LETTERS)), join_accepted(q.accepted_answers or []),
+            float(q.points), q.difficulty, 'true' if q.has_formula else 'false',
+        ]
     choices = list(q.choices.all())
     letters = OPTION_LETTERS[: len(choices)]
     correct = ','.join(ch for ch, c in zip(letters, choices) if c.is_correct)
@@ -363,7 +414,7 @@ def export_questions_docx(test, questions):
     doc = Document()
     doc.add_heading(clean_text(test.title), level=1)
     doc.add_paragraph(f'Kod: {test.test_code}  |  Davomiyligi: {test.duration_minutes} daqiqa')
-    key = []
+    key, short_key = [], []
     images_left = DOCX_MAX_IMAGES
     for n, q in enumerate(questions, start=1):
         doc.add_paragraph(clean_text(f'{n}. {q.text} ({format_points(q.points)} ball)'))
@@ -379,12 +430,19 @@ def export_questions_docx(test, questions):
                     images_left -= 1
                 except Exception:
                     pass
+        if q.question_type == 'short_answer':
+            # variantlar yo'q; javob(lar) kalitda alohida abzatsda (javob ichidagi ";" kalitni buzmasin)
+            short_key.append(f'{n}-Javob: {join_accepted(q.accepted_answers or [])}')
+            continue
         choices = list(q.choices.all())
         for letter, c in zip(OPTION_LETTERS, choices):
             doc.add_paragraph(clean_text(f'{letter}) {c.text}'), style='List Bullet')
         key.append(f'{n}-' + ','.join(ch for ch, c in zip(OPTION_LETTERS, choices) if c.is_correct))
     doc.add_heading('Javoblar kaliti', level=2)
-    doc.add_paragraph(clean_text('; '.join(key)))
+    if key:
+        doc.add_paragraph(clean_text('; '.join(key)))
+    for line in short_key:
+        doc.add_paragraph(clean_text(line))
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
@@ -403,6 +461,7 @@ def clone_question_to_test(question, test, order):
         difficulty=question.difficulty,
         points=question.points,
         order=order,
+        accepted_answers=list(question.accepted_answers or []),
     )
     Choice.objects.bulk_create([
         Choice(question=new_q, text=c.text, is_correct=c.is_correct, order=c.order)

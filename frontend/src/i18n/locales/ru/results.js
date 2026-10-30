@@ -35,6 +35,8 @@ export default {
     youChose: 'Ваш выбор',
     youChoseWrong: 'Ваш выбор (неверно)',
     correctAnswer: 'Правильный ответ',
+    yourAnswer: "Ваш ответ",
+    acceptedAnswers: "Правильный(е) ответ(ы)",
     correctHeading_one: 'Правильный ответ:',
     correctHeading_few: 'Правильные ответы:',
     correctHeading_many: 'Правильные ответы:',
