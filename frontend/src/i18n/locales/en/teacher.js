@@ -221,6 +221,8 @@ export default {
     fullscreenLabel: 'Taking the test in fullscreen is always required',
     fullscreenHint: 'If a student leaves fullscreen during the test, it is recorded like a tab switch and the student must return to continue. On some devices (for example iPhone) the browser does not support fullscreen — the requirement is not applied there.',
     create: 'Create test',
+    createAndImport: "Create and upload from file",
+    importHint: "Questions are added after the test is created: by hand or from a Word (.docx) or Excel (.xlsx) file. To upload from a file, press “Create and upload from file”.",
     errors: {
       titleRequired: 'Test title is required.',
       titleTooLong: 'The test title must not exceed {max} characters.',
@@ -415,7 +417,6 @@ export default {
     title: 'New test',
     back: 'My tests',
     desc: 'After creation the test will be a draft: add questions and activate it.',
-    importHint: 'After the test is created you can add questions by hand or upload them from a Word (.docx) or Excel (.xlsx) file.',
   },
   totalPoints: {
     label: 'Total points:',

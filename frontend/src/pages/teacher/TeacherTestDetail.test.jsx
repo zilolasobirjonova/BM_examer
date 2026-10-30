@@ -384,6 +384,32 @@ describe('TeacherTestNew', () => {
     await waitFor(() => expect(screen.getByTestId('where')).toBeInTheDocument());
     expect(screen.getByTestId('where')).toHaveTextContent('/teacher/tests/77');
   });
+
+  it('"Yaratish va fayldan yuklash": tafsilotga ?import=1 bilan o‘tadi, import oynasi ochiladi va URL tozalanadi', async () => {
+    const user = userEvent.setup();
+    testsApi.createTest.mockResolvedValue({ ...TEST, id: 77 });
+    testsApi.getTest.mockResolvedValue({ ...TEST, id: 77 });
+    renderDetail('/teacher/tests/new');
+    await user.type(await screen.findByLabelText(/Test nomi/), 'Yangi');
+    await screen.findByRole('option', { name: 'Matematika' });
+    await user.selectOptions(screen.getByLabelText(/^Fan/), 'Matematika');
+    await user.click(screen.getByRole('button', { name: 'Yaratish va fayldan yuklash' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/teacher\/tests\/77$/));
+  });
+
+  it('oddiy yaratishda import oynasi ochilmaydi', async () => {
+    const user = userEvent.setup();
+    testsApi.createTest.mockResolvedValue({ ...TEST, id: 78 });
+    testsApi.getTest.mockResolvedValue({ ...TEST, id: 78 });
+    renderDetail('/teacher/tests/new');
+    await user.type(await screen.findByLabelText(/Test nomi/), 'Yangi');
+    await screen.findByRole('option', { name: 'Matematika' });
+    await user.selectOptions(screen.getByLabelText(/^Fan/), 'Matematika');
+    await user.click(screen.getByRole('button', { name: 'Testni yaratish' }));
+    await screen.findByRole('heading', { level: 1, name: 'Algebra 9' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });
 
 describe('TeacherTestDetail: a11y (axe)', () => {

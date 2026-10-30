@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiAlertTriangle, FiLock, FiPlus } from 'react-icons/fi';
+import { FiAlertTriangle, FiLock, FiPlus, FiUpload } from 'react-icons/fi';
 import { listSubjects } from '../../api/subjects';
 import { createTest, updateTest } from '../../api/tests';
 import AccessPicker from '../../components/classes/AccessPicker';
@@ -103,8 +103,13 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
     setFocusNonce((n) => n + 1);
   };
 
-  const submit = async (e) => {
+  const submit = (e) => {
     e.preventDefault();
+    return save(false);
+  };
+
+  // importAfter: test yaratilgach savollarni fayldan yuklash oynasi ochilsin (faqat yangi test).
+  const save = async (importAfter) => {
     if (saving || completed) return;
     const clientErrors = validateTestForm(values);
     if (Object.keys(clientErrors).length) {
@@ -118,7 +123,7 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
       const payload = formToPayload(values, { includeAccess: !isEdit });
       const saved = isEdit ? await updateTest(test.id, payload) : await createTest(payload);
       toast.success(isEdit ? t('teacher.form.savedSettings') : t('teacher.form.created', { title: saved.title }));
-      onSaved?.(saved);
+      onSaved?.(saved, { importQuestions: !isEdit && importAfter });
     } catch (err) {
       const parsed = parseApiError(err);
       const mapped = {};
@@ -385,6 +390,7 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
           <p className="field__hint">{t('teacher.form.fullscreenHint')}</p>
         </section>
 
+        {!isEdit && <p className="field__hint test-form__import-hint">{t('teacher.form.importHint')}</p>}
         <div className="test-form__actions">
           {!isEdit && (
             <Link to={cancelTo} className="btn btn--secondary btn--md">
@@ -394,6 +400,11 @@ export default function TestForm({ test, onSaved, cancelTo = '/teacher/tests' })
           {!completed && (
             <Button type="submit" loading={saving}>
               {isEdit ? t('common.save') : t('teacher.form.create')}
+            </Button>
+          )}
+          {!isEdit && (
+            <Button type="button" variant="secondary" icon={<FiUpload aria-hidden="true" />} disabled={saving} onClick={() => save(true)}>
+              {t('teacher.form.createAndImport')}
             </Button>
           )}
         </div>

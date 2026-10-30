@@ -221,6 +221,8 @@ export default {
     fullscreenLabel: "To'liq ekranda yechish har doim majburiy",
     fullscreenHint: "O'quvchi test davomida to'liq ekrandan chiqsa, bu tab almashtirish kabi qayd etiladi va u davom etish uchun qaytishi kerak. Ba'zi qurilmalarda (masalan iPhone) brauzer to'liq ekranni qo'llab-quvvatlamaydi — u yerda talab qo'llanmaydi.",
     create: 'Testni yaratish',
+    createAndImport: "Yaratish va fayldan yuklash",
+    importHint: "Savollarni yaratgandan keyin qo'lda, Word (.docx) yoki Excel (.xlsx) fayldan qo'shasiz. Fayldan yuklash uchun «Yaratish va fayldan yuklash» tugmasini bosing.",
     errors: {
       titleRequired: 'Test nomi majburiy.',
       titleTooLong: 'Test nomi {max} belgidan oshmasligi kerak.',
@@ -415,7 +417,6 @@ export default {
     title: 'Yangi test',
     back: 'Testlarim',
     desc: "Test yaratilgach u qoralama holatida bo'ladi: savollarni qo'shing va aktivlashtiring.",
-    importHint: "Test yaratilgach savollarni qo'lda qo'shish, Word (.docx) yoki Excel (.xlsx) fayldan yuklash mumkin.",
   },
   totalPoints: {
     label: 'Jami ball:',

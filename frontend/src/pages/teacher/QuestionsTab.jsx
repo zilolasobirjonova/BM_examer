@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import { useSearchParams } from 'react-router-dom';
 import { FiDatabase, FiHelpCircle, FiList, FiLock, FiPlus, FiUpload } from 'react-icons/fi';
 import { deleteQuestion, duplicateQuestion } from '../../api/questions';
 import { listTestQuestions, reorderTestQuestions } from '../../api/tests';
@@ -33,7 +34,21 @@ export default function QuestionsTab({ test, onChanged }) {
   const [filters, setFilters] = useState(INITIAL);
   const [editorFor, setEditorFor] = useState(undefined); // undefined = yopiq, null = yangi, obyekt = tahrirlash
   const [deleting, setDeleting] = useState(null);
-  const [importOpen, setImportOpen] = useState(false);
+  // `?import=1` ("Yaratish va fayldan yuklash"dan keyin): import oynasini bir marta ochamiz va parametrni darhol tozalaymiz.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [importOpen, setImportOpen] = useState(() => editable && searchParams.get('import') === '1');
+  useEffect(() => {
+    if (searchParams.get('import') !== null) {
+      setSearchParams(
+        (prev) => {
+          const out = new URLSearchParams(prev);
+          out.delete('import');
+          return out;
+        },
+        { replace: true },
+      );
+    }
+  }, [searchParams, setSearchParams]);
   const [bankOpen, setBankOpen] = useState(false);
   const [reordering, setReordering] = useState(false);
   const [duplicatingId, setDuplicatingId] = useState(null);

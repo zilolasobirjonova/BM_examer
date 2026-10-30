@@ -118,7 +118,7 @@ describe('TestForm: yaratish', () => {
     await user.click(screen.getByRole('radio', { name: /Batafsil/ }));
     await user.click(screen.getByRole('switch', { name: /Variantlar tartibini/ }));
     await user.click(screen.getByRole('button', { name: 'Testni yaratish' }));
-    await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ id: 99, title: 'Yangi test' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ id: 99, title: 'Yangi test' }, { importQuestions: false }));
     expect(testsApi.createTest).toHaveBeenCalledWith({
       title: 'Yangi test',
       description: 'izoh',
