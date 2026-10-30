@@ -1,0 +1,417 @@
+"""
+Savollarni Word (.docx) dan import qilish: toza parser + hujjatni o'qish + namunaviy shablon.
+
+WORD FORMATI (har bir qator alohida abzats; bo'sh qatorlar va ortiqcha bo'shliqlar e'tiborga olinmaydi):
+
+    1. Savol matni [2 ball] [qiyin]        <- raqam + "." yoki ")" ; ixtiyoriy [ball] va [oson|o'rta|qiyin]
+    A) birinchi variant                     <- A) a) A. (A) ham bo'ladi; 2..6 ta variant (A-F)
+    B) ikkinchi variant
+    Javob: B                                <- "Javob: A, C" (bir nechta = multiple)
+
+    * to'g'ri variantni "Javob:" o'rniga variant oldiga/oxiriga ✔ ✓ * qo'yib ham belgilash mumkin.
+    * Rost/Yolg'on: variantsiz yozing -> "Javob: Rost" (yoki "Yolg'on").
+    * Formulalar $...$ (KaTeX) matn sifatida saqlanadi.
+    * "Javoblar kaliti" (Word EKSPORT formati): "1-B; 2-A,C" — savolda o'z javobi bo'lmasa shundan olinadi.
+    * Birinchi savoldan oldingi matn (sarlavha, izoh) e'tiborga olinmaydi. Jadvallar o'qilmaydi.
+    * Rasmlar import QILINMAYDI.
+"""
+import io
+import re
+import zipfile
+from decimal import Decimal
+
+from .utils import (
+    MAX_COMPRESSION_RATIO,
+    MAX_IMPORT_BYTES,
+    MAX_IMPORT_ROWS,
+    MAX_POINTS,
+    MAX_UNCOMPRESSED_TOTAL,
+    MIN_POINTS,
+    OPTION_LETTERS,
+    ImportFileError,
+    clean_text,
+    parse_points,
+)
+
+MAX_DOCX_ENTRIES = 500
+MAX_DOCUMENT_XML_BYTES = 15 * 1024 * 1024
+MAX_PARAGRAPHS = 20_000
+MAX_LINE_CHARS = 5000
+
+_CYR_TO_LAT = str.maketrans({'А': 'A', 'В': 'B', 'С': 'C', 'Е': 'E', 'а': 'a', 'в': 'b', 'с': 'c', 'е': 'e'})
+_INVISIBLE = re.compile('[​‌‍⁠﻿­]')
+_APOS = re.compile('[’‘ʻʼ`´]')
+
+_MARK = r'(?:[✔✓✅☑]|\*)'
+_QUESTION_RE = re.compile(r'^(\d{1,4})\s*(?:[.)]\s+|[.)](?=[^\s\d])|[.)]$)(.*)$')
+_OPTION_RE = re.compile(rf'^(?:({_MARK})\s*)?[•▪◦\-–]?\s*\(?([A-FАВСЕa-fавсе])\s*[.)]\s*(.*)$')
+_TRAIL_MARK_RE = re.compile(rf'\s*{_MARK}\s*$')
+_ANSWER_RE = re.compile(
+    r"^(?:javob(?:lar)?|to'g'ri\s+javob(?:lar)?|togri\s+javob(?:lar)?|answers?|correct(?:\s+answers?)?|ответы?)"
+    r'\s*[:\-–=]\s*(.*)$',
+    re.IGNORECASE,
+)
+_KEY_RE = re.compile(r'^(?:javoblar\s+kaliti|answer\s+key|kalit|ключ)\s*:?\s*(.*)$', re.IGNORECASE)
+_POINTS_LINE_RE = re.compile(r'^(?:ball|points?|балл)\s*[:=]\s*(.+)$', re.IGNORECASE)
+_DIFF_LINE_RE = re.compile(r'^(?:qiyinlik|difficulty|сложность)\s*[:=]\s*(.+)$', re.IGNORECASE)
+_UNIT = r'(?:ball|balli|bal|points?|pts?|балл(?:а|ов)?)'
+_TAG_POINTS_SQ = re.compile(rf'\s*\[\s*(\d+(?:[.,]\d+)?)\s*{_UNIT}?\s*\]\s*$', re.IGNORECASE)
+_TAG_POINTS_PAR = re.compile(rf'\s*\(\s*(\d+(?:[.,]\d+)?)\s*{_UNIT}\s*\)\s*$', re.IGNORECASE)
+_TAG_DIFF = re.compile(r'\s*\[\s*([^\[\]]{2,12}?)\s*\]\s*$')
+_FORMULA_RE = re.compile(r'\$[^$\n]+\$')
+_KEY_PART_RE = re.compile(r'^\s*(\d{1,4})\s*[-–—:.)]\s*(.*?)\s*$')
+_SPLIT_ANSWERS = re.compile(r'[\s,;/]+|(?:\bva\b|\bи\b|\band\b)', re.IGNORECASE)
+
+DIFFICULTY_WORDS = {
+    'oson': 'easy', 'easy': 'easy', 'легко': 'easy', 'легкий': 'easy', 'лёгкий': 'easy',
+    "o'rta": 'medium', 'orta': 'medium', 'medium': 'medium', 'средне': 'medium', 'средний': 'medium',
+    'qiyin': 'hard', 'hard': 'hard', 'сложно': 'hard', 'сложный': 'hard', 'трудный': 'hard',
+}
+TRUE_FALSE_SETS = ({'rost', "yolg'on"}, {'true', 'false'}, {'верно', 'неверно'})
+TRUE_WORDS = {'rost', 'true', 'верно', 'ha', 'to\'g\'ri'}
+FALSE_WORDS = {"yolg'on", 'yolgon', 'false', 'неверно', "noto'g'ri", 'yoq', "yo'q"}
+
+
+def _norm_line(raw):
+    s = _INVISIBLE.sub('', clean_text(raw)).replace('\xa0', ' ').replace('\t', ' ')
+    return re.sub(r' {2,}', ' ', s).strip()
+
+
+def _norm_word(s):
+    return _APOS.sub("'", s).strip().lower()
+
+
+def _letter(ch):
+    return ch.translate(_CYR_TO_LAT).upper()
+
+
+def _split_tags(text):
+    """Qator oxiridagi [ball]/(ball)/[qiyinlik] teglarini ajratadi -> (matn, points_raw|None, difficulty|None)."""
+    points = difficulty = None
+    while True:
+        m = _TAG_POINTS_SQ.search(text) or _TAG_POINTS_PAR.search(text)
+        if m and points is None:
+            points = m.group(1)
+            text = text[: m.start()]
+            continue
+        m = _TAG_DIFF.search(text)
+        if m and difficulty is None and _norm_word(m.group(1)) in DIFFICULTY_WORDS:
+            difficulty = DIFFICULTY_WORDS[_norm_word(m.group(1))]
+            text = text[: m.start()]
+            continue
+        return text.strip(), points, difficulty
+
+
+def _answer_tokens(raw):
+    return [t.strip('.)(') for t in _SPLIT_ANSWERS.split(_APOS.sub("'", raw)) if t and t.strip('.)(')]
+
+
+class _Q:
+    def __init__(self, index, number, first_line):
+        self.index = index
+        self.number = number
+        self.text_lines = [first_line]
+        self.options = []  # [text, marked]
+        self.answers = []  # xom tokenlar
+        self.points_raw = None
+        self.difficulty = None
+        self.has_answer_line = False
+
+
+def _collect(lines):
+    questions, key_lines, key_mode = [], [], False
+    cur = None
+    for line in lines:
+        if not line:
+            continue
+        km = _KEY_RE.match(line)
+        if km and not key_mode:
+            key_mode = True
+            if km.group(1):
+                key_lines.append(km.group(1))
+            continue
+        if key_mode:
+            key_lines.append(line)
+            continue
+        qm = _QUESTION_RE.match(line)
+        if qm:
+            text, pts, diff = _split_tags(qm.group(2).strip())
+            cur = _Q(len(questions) + 1, int(qm.group(1)), text)
+            cur.points_raw, cur.difficulty = pts, diff
+            questions.append(cur)
+            continue
+        if cur is None:
+            continue  # birinchi savoldan oldingi matn
+        am = _ANSWER_RE.match(line)
+        if am:
+            cur.has_answer_line = True
+            body, pts, diff = _split_tags(am.group(1).strip())
+            cur.answers.extend(_answer_tokens(body))
+            cur.points_raw = pts or cur.points_raw
+            cur.difficulty = diff or cur.difficulty
+            continue
+        pm = _POINTS_LINE_RE.match(line)
+        if pm:
+            cur.points_raw = pm.group(1).strip().rstrip('.')
+            cur.points_raw = re.sub(rf'\s*{_UNIT}$', '', cur.points_raw, flags=re.IGNORECASE)
+            continue
+        dm = _DIFF_LINE_RE.match(line)
+        if dm:
+            cur.difficulty = DIFFICULTY_WORDS.get(_norm_word(dm.group(1)), '?' + dm.group(1)[:20])
+            continue
+        om = _OPTION_RE.match(line)
+        if om:
+            marked = om.group(1) is not None
+            text = om.group(3).strip()
+            tm = _TRAIL_MARK_RE.search(text)
+            if tm:
+                marked, text = True, text[: tm.start()].strip()
+            cur.options.append([text, marked, _letter(om.group(2))])
+            continue
+        if cur.options:
+            cur.options[-1][0] += '\n' + line  # variant matni keyingi qatorga o'tgan
+        else:
+            text, pts, diff = _split_tags(line)
+            cur.text_lines.append(text)
+            cur.points_raw = pts or cur.points_raw
+            cur.difficulty = diff or cur.difficulty
+    return questions, key_lines
+
+
+def _parse_key(key_lines):
+    """"1-B; 2-A,C" -> {1: ['B'], 2: ['A', 'C']} (tartib raqami -> xom tokenlar)."""
+    out = {}
+    for part in re.split(r'[;\n]+', '\n'.join(key_lines)):
+        m = _KEY_PART_RE.match(part)
+        if m and m.group(2):
+            out[int(m.group(1))] = _answer_tokens(m.group(2))
+    return out
+
+
+def _build(q, key_map, key_number):
+    errs = []
+    text = '\n'.join(t for t in q.text_lines if t).strip()
+    if not text:
+        errs.append("Savol matni bo'sh.")
+
+    letters = [o[2] for o in q.options]
+    options = {}
+    for i, (otext, _marked, _l) in enumerate(q.options):
+        if not otext.strip():
+            errs.append(f"{OPTION_LETTERS[i] if i < len(OPTION_LETTERS) else i + 1}-variant matni bo'sh.")
+        options[OPTION_LETTERS[i] if i < len(OPTION_LETTERS) else str(i)] = otext.strip()
+    if len(q.options) > len(OPTION_LETTERS):
+        errs.append(f"Variantlar ko'pi bilan {len(OPTION_LETTERS)} ta (A-{OPTION_LETTERS[-1]}) bo'lishi mumkin.")
+    elif letters and letters != list(OPTION_LETTERS[: len(letters)]):
+        errs.append(f"Variant harflari ketma-ket (A, B, C...) bo'lishi kerak: {', '.join(letters)}.")
+
+    tokens = list(q.answers)
+    if not tokens and not q.has_answer_line:
+        tokens = key_map.get(key_number, [])
+    marked = {OPTION_LETTERS[i] for i, o in enumerate(q.options) if o[1] and i < len(OPTION_LETTERS)}
+
+    norm_texts = {_norm_word(t): k for k, t in options.items() if t}
+    qtype = None
+    if not options:
+        # variantsiz: faqat Rost/Yolg'on savoli bo'lishi mumkin
+        qtype = 'true_false'
+        if not tokens:
+            errs.append("Variantlar topilmadi (A) B) ...). Rost/Yolg'on savoli uchun \"Javob: Rost\" yozing.")
+        options = {'A': 'Rost', 'B': "Yolg'on"}
+    elif len(options) < 2:
+        errs.append("Kamida 2 ta variant kerak.")
+
+    correct = set(marked)
+    answer_errs = []
+    for tok in tokens:
+        low = _norm_word(tok)
+        if qtype == 'true_false' and not q.options:
+            if low in TRUE_WORDS:
+                correct.add('A')
+            elif low in FALSE_WORDS:
+                correct.add('B')
+            else:
+                answer_errs.append(f"Javob \"{tok[:20]}\" Rost yoki Yolg'on bo'lishi kerak.")
+            continue
+        up = _letter(tok) if len(tok) == 1 else tok.upper()
+        if up in options:
+            correct.add(up)
+        elif low in norm_texts:
+            correct.add(norm_texts[low])
+        elif re.fullmatch('[A-F]{2,6}', _letter(tok)) and set(_letter(tok)) <= set(options):
+            correct.update(_letter(tok))  # "AC" -> A va C
+        else:
+            answer_errs.append(f"Javob \"{tok[:20]}\" variantlar orasida yo'q.")
+    errs.extend(answer_errs)
+    if not correct and not answer_errs and q.options:
+        errs.append('To\'g\'ri javob ko\'rsatilmagan ("Javob: B" yozing yoki variant oldiga ✔ qo\'ying).')
+
+    if qtype is None:
+        if {_norm_word(t) for t in options.values()} in TRUE_FALSE_SETS and len(options) == 2:
+            qtype = 'true_false'
+        else:
+            qtype = 'multiple' if len(correct) > 1 else 'single'
+    if qtype != 'multiple' and len(correct) > 1:
+        errs.append("Bu turdagi savolda faqat bitta to'g'ri javob bo'lishi kerak.")
+
+    points = Decimal('1')
+    if q.points_raw:
+        points = parse_points(q.points_raw)
+        if points is None:
+            errs.append(
+                f"Ball {MIN_POINTS} dan {MAX_POINTS} gacha son bo'lishi kerak (ko'pi bilan 2 ta kasr belgi): "
+                f'"{q.points_raw[:30]}".'
+            )
+    difficulty = q.difficulty or 'medium'
+    if difficulty.startswith('?'):
+        errs.append(f'Qiyinlik noto\'g\'ri: "{difficulty[1:]}" (oson, o\'rta yoki qiyin).')
+
+    if errs:
+        return None, errs
+    has_formula = bool(_FORMULA_RE.search(text) or any(_FORMULA_RE.search(t) for t in options.values()))
+    return {
+        'question_type': qtype,
+        'text': text,
+        'points': points,
+        'difficulty': difficulty,
+        'has_formula': has_formula,
+        'choices': [
+            {'text': t, 'is_correct': k in correct, 'order': i}
+            for i, (k, t) in enumerate(sorted(options.items()))
+        ],
+    }, []
+
+
+def parse_questions_paragraphs(paragraphs):
+    """
+    Abzatslar (str ro'yxati) -> (items, errors) — Excel parseri bilan bir xil shakl; 'row' = savol tartib raqami.
+      items  = [{'row': 1, 'data': {question_type, text, points, difficulty, has_formula, choices:[...]}}]
+      errors = [{'row': 2, 'errors': ['...']}]
+    ImportFileError — savollar topilmasa yoki soni limitdan oshsa.
+    """
+    lines = []
+    for p in paragraphs:
+        lines.extend(_norm_line(part)[:MAX_LINE_CHARS] for part in str(p).split('\n'))
+    questions, key_lines = _collect(lines)
+    if not questions:
+        raise ImportFileError(
+            "Faylda savollar topilmadi. Savollar \"1. Savol matni\" ko'rinishida raqamlanishi, variantlar \"A) ...\", "
+            'javob esa "Javob: B" ko\'rinishida bo\'lishi kerak (shablonni yuklab oling).'
+        )
+    if len(questions) > MAX_IMPORT_ROWS:
+        raise ImportFileError(f"Bir martada ko'pi bilan {MAX_IMPORT_ROWS} ta savol import qilinadi.")
+    key_map = _parse_key(key_lines)
+    numbers = [q.number for q in questions]
+    unique_numbers = len(set(numbers)) == len(numbers)
+    items, errors = [], []
+    for q in questions:
+        data, errs = _build(q, key_map, q.number if unique_numbers else q.index)
+        if errs:
+            errors.append({'row': q.index, 'errors': errs})
+        else:
+            items.append({'row': q.index, 'data': data})
+    return items, errors
+
+
+def check_docx_safety(file_obj):
+    """.docx (zip) ni ochishdan oldin zip-bomb belgilarini tekshiradi."""
+    too_big = ImportFileError('Word fayl juda katta yoki murakkab (xavfsizlik cheklovi).')
+    bad = ImportFileError("Word faylni o'qib bo'lmadi (yaroqsiz .docx).")
+    try:
+        zf = zipfile.ZipFile(file_obj)
+    except (zipfile.BadZipFile, OSError):
+        raise bad from None
+    with zf:
+        infos = zf.infolist()
+        if len(infos) > MAX_DOCX_ENTRIES or sum(i.file_size for i in infos) > MAX_UNCOMPRESSED_TOTAL * 2:
+            raise too_big
+        names = {i.filename for i in infos}
+        if 'word/document.xml' not in names:
+            raise bad
+        for i in infos:
+            if i.file_size > 1024 * 1024 and i.file_size / max(i.compress_size, 1) > MAX_COMPRESSION_RATIO:
+                raise too_big
+            if i.filename == 'word/document.xml' and i.file_size > MAX_DOCUMENT_XML_BYTES:
+                raise too_big
+        total = 0
+        try:
+            for i in infos:
+                with zf.open(i) as f:
+                    size = 0
+                    while chunk := f.read(64 * 1024):
+                        size += len(chunk)
+                        total += len(chunk)
+                        if total > MAX_UNCOMPRESSED_TOTAL * 2 or (
+                            i.filename == 'word/document.xml' and size > MAX_DOCUMENT_XML_BYTES
+                        ):
+                            raise too_big
+        except (zipfile.BadZipFile, EOFError, OSError, RuntimeError, NotImplementedError):
+            raise bad from None
+    file_obj.seek(0)
+
+
+def read_docx_paragraphs(file_obj):
+    """Yuklangan .docx -> abzatslar matni ro'yxati (ImportFileError — fayl yaroqsiz)."""
+    if getattr(file_obj, 'size', 0) > MAX_IMPORT_BYTES:
+        raise ImportFileError('Fayl hajmi 5 MB dan oshmasligi kerak.')
+    name = getattr(file_obj, 'name', '') or ''
+    if not name.lower().endswith('.docx'):
+        raise ImportFileError('Faqat .docx (Word) fayl qabul qilinadi.')
+    check_docx_safety(file_obj)
+    try:
+        from docx import Document
+
+        doc = Document(file_obj)
+        paragraphs = []
+        for p in doc.paragraphs:
+            paragraphs.append(p.text)
+            if len(paragraphs) > MAX_PARAGRAPHS:
+                raise ImportFileError('Word fayl juda katta (abzatslar soni cheklovdan oshdi).')
+    except ImportFileError:
+        raise
+    except Exception:
+        raise ImportFileError("Word faylni o'qib bo'lmadi (yaroqsiz yoki buzuq .docx).") from None
+    return paragraphs
+
+
+def parse_questions_docx(file_obj):
+    """.docx -> (items, errors). Bo'sh hujjat va savol topilmasa ImportFileError."""
+    paragraphs = read_docx_paragraphs(file_obj)
+    if not any(p.strip() for p in paragraphs):
+        raise ImportFileError("Fayl bo'sh.")
+    return parse_questions_paragraphs(paragraphs)
+
+
+def build_template_docx():
+    from docx import Document
+
+    doc = Document()
+    doc.add_heading("Savollarni Word'dan import qilish — namuna", level=1)
+    doc.add_paragraph("Quyidagi qoidalarga amal qiling. Namuna savollarni o'chirib, o'zingiznikini yozing.")
+    rules = [
+        ('Savol', '"1. Savol matni" — raqam, nuqta (yoki ")") va matn. Oxiriga [2 ball] va [qiyin] yozish mumkin.'),
+        ('Ball', '[2 ball] yoki [0,5 ball] (0.1 dan 100 gacha; yozilmasa 1). Qiyinlik: [oson], [o\'rta], [qiyin].'),
+        ('Variantlar', 'A) B) C) D) (6 tagacha, a) yoki A. ham bo\'ladi). Kamida 2 ta.'),
+        ('Javob', '"Javob: B" yoki bir nechta: "Javob: A, C". Variant oldiga ✔ yoki * qo\'yish ham mumkin.'),
+        ("Rost/Yolg'on", 'Variantsiz yozing: "Javob: Rost" yoki "Javob: Yolg\'on".'),
+        ('Formula', 'Formulani $ belgilari orasiga yozing: $x^2+1$ (matn sifatida saqlanadi).'),
+        ('Eslatma', 'Bitta savolda xato bo\'lsa, hech biri qo\'shilmaydi. Rasmlar import qilinmaydi.'),
+    ]
+    table = doc.add_table(rows=1, cols=2)
+    table.style = 'Table Grid'
+    table.rows[0].cells[0].text = 'Qoida'
+    table.rows[0].cells[1].text = 'Tavsif'
+    for a, b in rules:
+        cells = table.add_row().cells
+        cells[0].text, cells[1].text = a, b
+    doc.add_heading('Namuna savollar', level=2)
+    samples = [
+        '1. 2+2 nechiga teng? [1 ball] [oson]', 'A) 3', 'B) 4', 'C) 5', 'Javob: B',
+        "2. Tub sonlarni tanlang. [2 ball]", 'A) 2', 'B) 4', 'C) 7', 'D) 9', 'Javob: A, C',
+        '3. Yer yumaloq.', 'Javob: Rost',
+    ]
+    for line in samples:
+        doc.add_paragraph(line)
+    buf = io.BytesIO()
+    doc.save(buf)
+    return buf.getvalue()

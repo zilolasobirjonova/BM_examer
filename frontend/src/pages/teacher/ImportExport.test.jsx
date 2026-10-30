@@ -9,11 +9,14 @@ import * as download from '../../api/download';
 import { apiError, deferred, renderPage } from '../../test/renderPage';
 import { axeViolations, formatViolations } from '../../test/axe';
 import { makeUser } from '../../test/renderApp';
-import { validateExcelFile } from '../../utils/excel';
+import { validateExcelFile, validateWordFile } from '../../utils/excel';
 
 vi.mock('../../api/questions', () => ({
   importQuestions: vi.fn(),
+  importQuestionsWord: vi.fn(),
+  importBankQuestionsWord: vi.fn(),
   IMPORT_TEMPLATE_URL: '/questions/import/template/',
+  IMPORT_WORD_TEMPLATE_URL: '/questions/import-word/template/',
   exportUrl: (id) => `/questions/export/${id}/`,
 }));
 vi.mock('../../api/download', () => ({ downloadFile: vi.fn() }));
@@ -45,6 +48,28 @@ describe('validateExcelFile', () => {
   });
 });
 
+const docx = (name = 'savollar.docx', size = 1000) => {
+  const f = new File(['x'], name, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  Object.defineProperty(f, 'size', { value: size });
+  return f;
+};
+
+describe('validateWordFile', () => {
+  it.each([
+    [null, ''],
+    [docx('a.docx'), ''],
+    [docx('A.DOCX'), ''],
+    [docx('a.doc'), 'Faqat .docx'],
+    [docx('a.xlsx'), 'Faqat .docx'],
+    [docx('a.docx', 0), "Fayl bo'sh"],
+    [docx('a.docx', 5 * 1024 * 1024 + 1), '5 MB'],
+  ])('%#', (file, expected) => {
+    const msg = validateWordFile(file);
+    if (expected) expect(msg).toContain(expected);
+    else expect(msg).toBe('');
+  });
+});
+
 describe('ImportModal', () => {
   const open = () => {
     const onClose = vi.fn();
@@ -57,7 +82,7 @@ describe('ImportModal', () => {
 
   it('tarkib: ustunlar tavsifi, shablon tugmasi, .xlsx accept; fokus ichkarida', () => {
     open();
-    const dialog = screen.getByRole('dialog', { name: "Excel'dan import" });
+    const dialog = screen.getByRole('dialog', { name: "Excel / Word'dan import" });
     expect(within(dialog).getByText('text')).toBeInTheDocument();
     expect(within(dialog).getByText('correct')).toBeInTheDocument();
     expect(screen.getByLabelText('Excel fayl')).toHaveAttribute('accept', expect.stringContaining('.xlsx'));
@@ -193,6 +218,102 @@ describe('ImportModal', () => {
     await screen.findByRole('alert');
     v = await axeViolations(document.body);
     expect(v, formatViolations(v)).toEqual([]);
+  });
+});
+
+describe('ImportModal: Word rejimi', () => {
+  const open = (props = {}) => {
+    const onClose = vi.fn();
+    const onImported = vi.fn();
+    const utils = renderPage(<ImportModal testId={5} onClose={onClose} onImported={onImported} {...props} />, { user: teacher });
+    return { ...utils, onClose, onImported };
+  };
+  const toWord = (user) => user.click(screen.getByRole('radio', { name: 'Word (.docx)' }));
+  const submit = (user) => user.click(screen.getByRole('button', { name: /Yuklash$/ }));
+
+  it('Excel standart; Word tanlansa fayl maydoni, yo‘riqnoma va accept almashadi', async () => {
+    const user = userEvent.setup();
+    open();
+    expect(screen.getByRole('radio', { name: 'Excel (.xlsx)' })).toBeChecked();
+    await toWord(user);
+    expect(screen.getByRole('radio', { name: 'Word (.docx)' })).toBeChecked();
+    expect(screen.getByLabelText('Word fayl')).toHaveAttribute('accept', expect.stringContaining('.docx'));
+    expect(screen.getByText('Javob: B')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Excel fayl')).not.toBeInTheDocument();
+  });
+
+  it('initialMode="docx" Word bilan ochiladi', () => {
+    open({ initialMode: 'docx' });
+    expect(screen.getByLabelText('Word fayl')).toBeInTheDocument();
+  });
+
+  it('shablon: Word shablon URL va fallback nomi', async () => {
+    const user = userEvent.setup();
+    download.downloadFile.mockResolvedValueOnce('questions_template.docx');
+    open();
+    await toWord(user);
+    await user.click(screen.getByRole('button', { name: 'Shablonni yuklab olish' }));
+    await waitFor(() =>
+      expect(download.downloadFile).toHaveBeenCalledWith('/questions/import-word/template/', { fallbackName: 'questions_template.docx' }),
+    );
+  });
+
+  it('noto‘g‘ri kengaytma yuklashdan OLDIN rad etiladi; fayl tanlanmasa xato', async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    open();
+    await toWord(user);
+    await submit(user);
+    expect(await screen.findByText('Avval .docx faylni tanlang.')).toBeInTheDocument();
+    await user.upload(screen.getByLabelText('Word fayl'), docx('savollar.xlsx'));
+    expect(await screen.findByText(/Faqat \.docx \(Word\)/)).toBeInTheDocument();
+    expect(questionsApi.importQuestionsWord).not.toHaveBeenCalled();
+  });
+
+  it('muvaffaqiyat: importQuestionsWord(testId, fayl) va onImported(soni); Excel API chaqirilmaydi', async () => {
+    const user = userEvent.setup();
+    questionsApi.importQuestionsWord.mockResolvedValue({ created: 4, question_ids: [] });
+    const { onImported } = open();
+    await toWord(user);
+    const file = docx();
+    await user.upload(screen.getByLabelText('Word fayl'), file);
+    await submit(user);
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith(4));
+    expect(questionsApi.importQuestionsWord).toHaveBeenCalledWith(5, file);
+    expect(questionsApi.importQuestions).not.toHaveBeenCalled();
+  });
+
+  it('bank: importBankQuestionsWord(bankId, fayl)', async () => {
+    const user = userEvent.setup();
+    questionsApi.importBankQuestionsWord.mockResolvedValue({ created: 1 });
+    const { onImported } = open({ testId: undefined, bankId: 8 });
+    await toWord(user);
+    const file = docx();
+    await user.upload(screen.getByLabelText('Word fayl'), file);
+    await submit(user);
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith(1));
+    expect(questionsApi.importBankQuestionsWord).toHaveBeenCalledWith(8, file);
+  });
+
+  it('import_errors: savol raqami bo‘yicha jadval; rejim almashganda xato va fayl tozalanadi; axe', async () => {
+    const user = userEvent.setup();
+    questionsApi.importQuestionsWord.mockRejectedValue(
+      apiError(400, {
+        detail: 'Import bekor qilindi: xato qatorlar bor.',
+        code: 'import_errors',
+        errors: [{ row: 2, errors: ["To'g'ri javob ko'rsatilmagan."] }],
+      }),
+    );
+    open();
+    await toWord(user);
+    await user.upload(screen.getByLabelText('Word fayl'), docx());
+    await submit(user);
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('columnheader', { name: 'Savol' })).toBeInTheDocument();
+    expect(alert).toHaveTextContent("To'g'ri javob ko'rsatilmagan.");
+    const v = await axeViolations(document.body);
+    expect(v, formatViolations(v)).toEqual([]);
+    await user.click(screen.getByRole('radio', { name: 'Excel (.xlsx)' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 

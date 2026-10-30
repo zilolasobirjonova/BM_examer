@@ -33,6 +33,7 @@ from .utils import (
     export_questions_xlsx,
     parse_questions_workbook,
 )
+from .word_import import build_template_docx, parse_questions_docx
 
 
 class IgnoreFormatNegotiation(BaseContentNegotiation):
@@ -522,15 +523,19 @@ class QuestionImportView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'import'
 
-    def post(self, request):
+    file_hint = '.xlsx'
+    parse_file = staticmethod(parse_questions_workbook)
+
+    def post(self, request, test_pk=None):
         from apps.question_bank.models import QuestionBank
 
-        test_id, bank_id = request.data.get('test_id'), request.data.get('bank_id')
+        test_id = test_pk if test_pk is not None else request.data.get('test_id')
+        bank_id = None if test_pk is not None else request.data.get('bank_id')
         if bool(test_id) == bool(bank_id):
             raise ApiError('test_id yoki bank_id dan faqat bittasini yuboring.', 'invalid_target')
         file = request.FILES.get('file')
         if file is None:
-            raise ApiError('"file" maydonida .xlsx fayl yuboring.', 'file_required')
+            raise ApiError(f'"file" maydonida {self.file_hint} fayl yuboring.', 'file_required')
 
         try:
             if test_id:
@@ -547,7 +552,7 @@ class QuestionImportView(APIView):
             raise ApiError('ID butun son bo\'lishi kerak.', 'invalid_target')
 
         try:
-            items, errors = parse_questions_workbook(file)
+            items, errors = self.parse_file(file)
         except ImportFileError as exc:
             raise ApiError(str(exc), 'invalid_file')
 
@@ -573,6 +578,30 @@ class QuestionImportView(APIView):
         with transaction.atomic():
             ids = [ser.save(**scope).id for ser in serializers_ok]
         return Response({'created': len(ids), 'question_ids': ids}, status=status.HTTP_201_CREATED)
+
+
+class QuestionImportWordView(QuestionImportView):
+    """POST /api/tests/<id>/questions/import-word/ (yoki /api/questions/import-word/ + test_id|bank_id): file=<.docx>.
+
+    Ruxsat, draft cheklovi, limit va xato formati Excel import bilan bir xil (QuestionImportView);
+    xato 'row' = savol tartib raqami.
+    """
+
+    file_hint = '.docx'
+    parse_file = staticmethod(parse_questions_docx)
+
+
+class QuestionImportWordTemplateView(APIView):
+    permission_classes = [IsAdminOrTeacher]
+    content_negotiation_class = IgnoreFormatNegotiation
+
+    def get(self, request):
+        resp = HttpResponse(
+            build_template_docx(),
+            content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        )
+        resp['Content-Disposition'] = 'attachment; filename="questions_template.docx"'
+        return resp
 
 
 class QuestionImportTemplateView(APIView):

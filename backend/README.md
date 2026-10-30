@@ -73,7 +73,7 @@ DRF `ScopedRateThrottle` (scope, default va hisoblash kaliti):
 | `register` | `POST /api/auth/register/` | `30/min` | IP |
 | `password` | `POST /api/auth/change-password/` | `5/min` | foydalanuvchi |
 | `logout` | `POST /api/auth/logout/` | `30/min` | IP |
-| `import` | `POST /api/questions/import/` | `10/min` | foydalanuvchi |
+| `import` | `POST /api/questions/import/`, `POST /api/tests/<id>/questions/import-word/`, `POST /api/questions/import-word/` | `10/min` | foydalanuvchi |
 | `teacher_request` | `POST /api/auth/request-teacher/` | `5/min` | foydalanuvchi |
 | `password_reset` | `POST /api/users/{id}/reset-password/` | `30/min` | foydalanuvchi (actor) |
 | `bulk_users` | `POST /api/users/bulk-students/` | `10/min` | foydalanuvchi (actor) |
@@ -111,6 +111,12 @@ worker/server bo'lsa umumiy cache (Redis/Memcached) sozlang, aks holda limit wor
 ```powershell
 .\venv\Scripts\python.exe manage.py flushexpiredtokens
 ```
+
+## Word (.docx) import
+
+`POST /api/tests/<id>/questions/import-word/` (yoki `/api/questions/import-word/` + `test_id|bank_id`), `GET /api/questions/import-word/template/`.
+Ruxsat, draft cheklovi (409), atomiklik, limitlar (5 MB, 1000 savol) va xato formati Excel import bilan bir xil; xato `row` = savol tartib raqami.
+Parser: `apps/tests_app/word_import.py` (toza `parse_questions_paragraphs`), format qoidalari modul docstring'ida. Word EKSPORT fayli (savol `N. matn (X ball)`, `A) ...`, "Javoblar kaliti") ham o'qiladi. Rasmlar import qilinmaydi.
 
 ## Excel import xavfsizligi
 

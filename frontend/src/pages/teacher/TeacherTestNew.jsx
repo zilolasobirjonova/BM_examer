@@ -1,3 +1,4 @@
+import { FiUpload } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '../../components/common';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
@@ -17,6 +18,10 @@ export default function TeacherTestNew() {
         back={{ to: '/teacher/tests', label: t('teacher.newTest.back') }}
         description={t('teacher.newTest.desc')}
       />
+      <p className="form-note-box" role="note">
+        <FiUpload aria-hidden="true" />
+        <span>{t('teacher.newTest.importHint')}</span>
+      </p>
       <TestForm onSaved={(test) => navigate(`/teacher/tests/${test.id}`)} />
     </div>
   );

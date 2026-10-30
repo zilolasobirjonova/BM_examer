@@ -25,6 +25,21 @@ export function importQuestions(testId, file) {
 }
 
 export const IMPORT_TEMPLATE_URL = '/questions/import/template/';
+
+// Word import: multipart `file` (.docx, <= 5 MB). Test: POST /tests/{id}/questions/import-word/; bank: POST /questions/import-word/ + `bank_id`.
+// Xato formati Excel bilan bir xil (400 import_errors {errors:[{row: savol tartib raqami, errors}]}). Rasmlar import qilinmaydi.
+export function importQuestionsWord(testId, file) {
+  const form = new FormData();
+  form.append('file', file);
+  return client.post(`/tests/${testId}/questions/import-word/`, form, { timeout: UPLOAD_TIMEOUT_MS }).then((r) => r.data);
+}
+export function importBankQuestionsWord(bankId, file) {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('bank_id', String(bankId));
+  return client.post('/questions/import-word/', form, { timeout: UPLOAD_TIMEOUT_MS }).then((r) => r.data);
+}
+export const IMPORT_WORD_TEMPLATE_URL = '/questions/import-word/template/';
 export const exportUrl = (testId) => `/questions/export/${testId}/`;
 
 // --- Savol banki (Bosqich 5b). Bank savollarini tahrirlash/o'chirish/rasm — yuqoridagi funksiyalar (draft cheklovi YO'Q).

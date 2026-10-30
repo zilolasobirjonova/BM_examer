@@ -8,6 +8,8 @@ from .views import (
     QuestionImageView,
     QuestionImportTemplateView,
     QuestionImportView,
+    QuestionImportWordTemplateView,
+    QuestionImportWordView,
     TestQuestionListCreateView,
     TestQuestionReorderView,
     TestViewSet,
@@ -20,6 +22,17 @@ router.register('tests', TestViewSet, basename='test')
 urlpatterns = [
     path('tests/<int:test_pk>/questions/', TestQuestionListCreateView.as_view(), name='test-questions'),
     path('tests/<int:test_pk>/questions/reorder/', TestQuestionReorderView.as_view(), name='test-questions-reorder'),
+    path(
+        'tests/<int:test_pk>/questions/import-word/',
+        QuestionImportWordView.as_view(),
+        name='test-questions-import-word',
+    ),
+    path('questions/import-word/', QuestionImportWordView.as_view(), name='question-import-word'),
+    path(
+        'questions/import-word/template/',
+        QuestionImportWordTemplateView.as_view(),
+        name='question-import-word-template',
+    ),
     path('questions/import/', QuestionImportView.as_view(), name='question-import'),
     path('questions/import/template/', QuestionImportTemplateView.as_view(), name='question-import-template'),
     path('questions/export/<int:test_id>/', QuestionExportView.as_view(), name='question-export'),

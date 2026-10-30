@@ -146,7 +146,7 @@ describe('QuestionsTab: draft va draft emas', () => {
     renderTab();
     await screen.findByText('Savol 2');
     expect(screen.getByRole('button', { name: "Savol qo'shish" })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: "Excel'dan import" })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: "Excel / Word'dan import" })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tahrirlash: 1-savol' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: "O'chirish: 2-savol" })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Eksport/ })).toBeInTheDocument();
@@ -158,7 +158,7 @@ describe('QuestionsTab: draft va draft emas', () => {
     await screen.findByText('Savol 2');
     expect(screen.getByRole('note')).toHaveTextContent("Savollarni faqat qoralama holatidagi testda o'zgartirish mumkin.");
     expect(screen.queryByRole('button', { name: "Savol qo'shish" })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: "Excel'dan import" })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: "Excel / Word'dan import" })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Tahrirlash:/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^O'chirish:/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Eksport/ })).toBeInTheDocument();
@@ -254,8 +254,8 @@ describe('QuestionsTab: amallar', () => {
     questionsApi.importQuestions.mockResolvedValue({ created: 3, question_ids: [1, 2, 3] });
     renderTab();
     await screen.findByText('Savol 2');
-    await user.click(screen.getByRole('button', { name: "Excel'dan import" }));
-    const dialog = await screen.findByRole('dialog', { name: "Excel'dan import" });
+    await user.click(screen.getByRole('button', { name: "Excel / Word'dan import" }));
+    const dialog = await screen.findByRole('dialog', { name: "Excel / Word'dan import" });
     await user.upload(within(dialog).getByLabelText('Excel fayl'), new File(['x'], 's.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
     await user.click(within(dialog).getByRole('button', { name: /Yuklash$/ }));
     expect(await screen.findByText('3 ta savol import qilindi')).toBeInTheDocument();

@@ -39,7 +39,7 @@ O'quvchilardan onlayn test olish uchun to'liq (fullstack) ilova: o'qituvchi test
 ### O'qituvchi (`teacher`)
 - Dashboard: KPI va grafiklar (testlar holati, ball taqsimoti, o'rtacha natijalar).
 - Test yaratish/tahrirlash (fan, davomiylik, qiyinlik, urinishlar soni, aralashtirish, natijani ko'rsatish darajasi, to'liq ekran talabi), holat boshqaruvi: **draft -> active -> completed**.
-- Savollar: bitta tanlov, ko'p tanlov, rost/yolg'on; formula (`$...$`), rasm; **Excel import/eksport** (shablon bilan), Word eksport.
+- Savollar: bitta tanlov, ko'p tanlov, rost/yolg'on; formula (`$...$`), rasm; **Excel va Word (.docx) import** (shablon bilan; Word format: `1. Savol [2 ball] [qiyin]`, `A) ...`, `Javob: B` / `Javob: A, C` / `Javob: Rost`, `$formula$`; eksport qilingan Word fayl qayta import qilinadi; rasmlar import qilinmaydi), Excel/Word eksport.
 - **Savol banklari** va bankdan testga savol qo'shish.
 - Natijalar: reyting jadvali, urinish tafsiloti, tab almashtirishlar; PDF/Excel eksport.
 - O'quvchilarga bildirishnoma avtomatik (test yakunlanganda natijalar ochiladi).

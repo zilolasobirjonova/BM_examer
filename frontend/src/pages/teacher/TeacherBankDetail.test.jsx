@@ -189,7 +189,7 @@ describe('TeacherBankDetail: savol CRUD', () => {
     questionsApi.importBankQuestions.mockResolvedValue({ created: 4, question_ids: [] });
     renderDetail();
     await screen.findAllByTestId('question-card');
-    await user.click(screen.getByRole('button', { name: "Excel'dan import" }));
+    await user.click(screen.getByRole('button', { name: "Excel / Word'dan import" }));
     const dialog = await screen.findByRole('dialog');
     const file = new File(['x'], 'q.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     await user.upload(within(dialog).getByLabelText(/Excel fayl/), file);
