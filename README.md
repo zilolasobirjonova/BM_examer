@@ -39,7 +39,7 @@ O'quvchilardan onlayn test olish uchun to'liq (fullstack) ilova: o'qituvchi test
 ### O'qituvchi (`teacher`)
 - Dashboard: KPI va grafiklar (testlar holati, ball taqsimoti, o'rtacha natijalar).
 - Test yaratish/tahrirlash (fan, davomiylik, qiyinlik, urinishlar soni, aralashtirish, natijani ko'rsatish darajasi, to'liq ekran talabi), holat boshqaruvi: **draft -> active -> completed**.
-- Savollar: bitta tanlov, ko'p tanlov, rost/yolg'on; formula (`$...$`), rasm; **Excel va Word (.docx) import** (shablon bilan; Word format: `1. Savol [2 ball] [qiyin]`, `A) ...`, `Javob: B` / `Javob: A, C` / `Javob: Rost`, `$formula$`; eksport qilingan Word fayl qayta import qilinadi; rasmlar import qilinmaydi), Excel/Word eksport.
+- Savollar: bitta tanlov, ko'p tanlov, rost/yolg'on; formula (`$...$`), rasm; **Excel va Word (.docx) import** (shablon bilan; Word format: `1. Savol [2 ball] [qiyin]`, `A) ...`, `Javob: B` / `Javob: A, C` / `Javob: Rost`, `$formula$`; eksport qilingan Word fayl qayta import qilinadi; Word tenglamalari (OMML) avtomatik `$LaTeX$` ga, savoldagi rasm savolga o'tadi; **javoblarsiz fayl ham yuklanadi** — yuklagach "Javoblar kaliti" (titul) oynasi ochilib, to'g'ri javoblar bir so'rovda belgilanadi), Excel/Word eksport.
 - **Savol banklari** va bankdan testga savol qo'shish.
 - Natijalar: reyting jadvali, urinish tafsiloti, tab almashtirishlar; PDF/Excel eksport.
 - O'quvchilarga bildirishnoma avtomatik (test yakunlanganda natijalar ochiladi).
@@ -312,6 +312,7 @@ Qisqacha:
 - **SQLite:** bir vaqtda ko'p yozuvchi (ko'plab o'quvchi bir vaqtda topshirsa) `database is locked` xavfini tug'diradi; WAL/IMMEDIATE yumshatadi, yo'qotmaydi. Prod: PostgreSQL.
 - **Throttle hisoblagichi** `LocMemCache`: bir nechta worker/server bo'lsa limit ko'payadi — Redis/Memcached sozlang.
 - **Orphan fayllar:** avatar/savol rasmi almashtirilganda eski fayl darhol o'chirilmaydi; `manage.py cleanup_media` (avval `--dry-run`) davriy tozalaydi.
+- Word importda (javobsiz rejim) savolga faqat BIRINCHI rasm biriktiriladi; EMF/WMF rasmlar o'qilmaydi; jadvaldagi savollar o'qilmaydi; "Foydalanish uchun formulalar" bo'limi oxirgi "Javob:" dan keyin kelsa tashlab ketiladi. Javobsiz savolli testni faollashtirib bo'lmaydi (`questions_need_answers`).
 - Word eksport savol rasmlarini o'z ichiga oladi (<= 12 cm, ko'pi bilan 50 ta); Excel eksport rasmsiz (import formatiga mos qolishi uchun).
 - PostgreSQL, Docker, nginx, Sentry namunalari real muhitda **sinalmagan** (`deploy/README.md`).
 - PDF shrifti tizim shriftlariga bog'liq (Linuxda `fonts-dejavu-core`).

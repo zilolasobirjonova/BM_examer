@@ -10,6 +10,7 @@ from apps.accounts.validators import validate_image_file
 from apps.results import short_answer
 
 from . import assignment
+from .answer_key import question_needs_answer
 from .models import POINTS_MAX, POINTS_MIN, Choice, Question, Test, TestGradeLevel
 
 MAX_CHOICES = 6
@@ -219,6 +220,8 @@ class QuestionSerializer(serializers.ModelSerializer):
     choices = ChoiceSerializer(many=True, required=False)
     accepted_answers = AcceptedAnswersField()
     image = serializers.ImageField(read_only=True)  # rasm: POST /api/questions/{id}/image/
+    # To'g'ri javob belgilanmagan (javobsiz Word import natijasi; faqat draft testda bo'ladi) — answer_key.py
+    needs_answer = serializers.SerializerMethodField()
     # KASR BALL: 0.1 .. 100, ko'pi bilan 2 ta kasr belgi ("0.9" va 0.9 ham, "0,9" import faylida). JSON'da raqam.
     points = serializers.DecimalField(
         max_digits=6, decimal_places=2, min_value=POINTS_MIN, max_value=POINTS_MAX, required=False,
@@ -229,10 +232,13 @@ class QuestionSerializer(serializers.ModelSerializer):
         model = Question
         fields = [
             'id', 'test', 'bank', 'question_type', 'text', 'image', 'has_formula', 'difficulty',
-            'points', 'order', 'choices', 'accepted_answers',
+            'points', 'order', 'choices', 'accepted_answers', 'needs_answer',
         ]
-        read_only_fields = ['id', 'test', 'bank']
+        read_only_fields = ['id', 'test', 'bank', 'needs_answer']
         extra_kwargs = {'order': {'required': False}}
+
+    def get_needs_answer(self, obj):
+        return question_needs_answer(obj)
 
     def validate_text(self, value):
         value = value.strip()
@@ -244,6 +250,8 @@ class QuestionSerializer(serializers.ModelSerializer):
         choices = attrs.get('choices')
         accepted = attrs.get('accepted_answers')
         qtype = attrs.get('question_type', self.instance.question_type if self.instance else 'single')
+        # Javobsiz Word import: to'g'ri javob keyin "Javoblar kaliti" orqali yoziladi (faqat context['allow_pending'])
+        pending_ok = bool(self.context.get('allow_pending'))
         short = qtype == Question.QuestionType.SHORT_ANSWER
         type_changed = self.instance is not None and qtype != self.instance.question_type
         if short:
@@ -251,7 +259,7 @@ class QuestionSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({'choices': "Qisqa javob savolida variantlar bo'lmaydi."})
             if accepted is None and (self.instance is None or type_changed):
                 accepted = []
-            if accepted is not None and not accepted:
+            if accepted is not None and not accepted and not pending_ok:
                 raise serializers.ValidationError(
                     {'accepted_answers': "Qisqa javob savolida kamida 1 ta to'g'ri javob kiritilishi kerak."}
                 )
@@ -281,6 +289,10 @@ class QuestionSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({'choices': f"Ko'pi bilan {MAX_CHOICES} ta variant mumkin."})
         if any(not c['text'].strip() for c in choices):
             raise serializers.ValidationError({'choices': "Variant matni bo'sh bo'lishi mumkin emas."})
+        if pending_ok and n_correct == 0 and qtype != Question.QuestionType.TRUE_FALSE:
+            return attrs
+        if pending_ok and n_correct == 0 and len(choices) == 2:
+            return attrs
         if qtype == Question.QuestionType.SINGLE and n_correct != 1:
             raise serializers.ValidationError({'choices': "Single savolda aniq 1 ta to'g'ri javob bo'lishi kerak."})
         if qtype == Question.QuestionType.MULTIPLE and n_correct < 1:

@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.http import Http404, HttpResponse
@@ -23,7 +24,7 @@ from apps.classes.services import notify_test_assigned
 from apps.results import services
 from apps.results.models import TestAttempt
 
-from . import assignment, duplication
+from . import answer_key, assignment, duplication
 from .models import LANGUAGES, Question, Test, TestGradeLevel
 from .serializers import QuestionImageSerializer, QuestionSerializer, TestSerializer
 from .utils import (
@@ -158,6 +159,7 @@ class TestViewSet(viewsets.ModelViewSet):
     STUDENT_ACTIONS = ('start', 'submit', 'save_answer', 'tab_switch')
     TEACHER_ACTIONS = (
         'create', 'update', 'partial_update', 'destroy', 'activate', 'complete', 'assign', 'duplicate',
+        'answer_key',
     )
 
     def get_permissions(self):
@@ -237,6 +239,14 @@ class TestViewSet(viewsets.ModelViewSet):
                 )
             if needs_questions and not test.questions.exists():
                 raise ApiError('Savolsiz testni aktivlashtirib bo\'lmaydi.', 'no_questions')
+            if needs_questions:
+                pending = answer_key.pending_questions(test)
+                if pending:
+                    raise ApiError(
+                        f"{len(pending)} ta savolga to'g'ri javob belgilanmagan (masalan, {pending[0].order}-savol). "
+                        "Avval \"Javoblar kaliti\" oynasida javoblarni belgilang.",
+                        'questions_need_answers', extra={'needs_answers_count': len(pending)},
+                    )
             if needs_questions and (test.questions.aggregate(s=Sum('points'))['s'] or 0) <= 0:
                 raise ApiError("Testning jami balli 0 dan katta bo'lishi kerak.", 'zero_max_score')
             if (
@@ -266,6 +276,45 @@ class TestViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'])
     def activate(self, request, pk=None):
         return self._transition(request, Test.Status.DRAFT, Test.Status.ACTIVE, needs_questions=True)
+
+    @action(detail=True, methods=['get', 'put', 'post'], url_path='answer-key')
+    def answer_key(self, request, pk=None):
+        """
+        GET — javoblar kaliti: testning BARCHA savollari (sahifalarsiz) va qolgan javobsizlar soni (?summary=1 —
+        faqat sonlar va javobsiz savol id'lari).
+        PUT/POST {"answers": [{"question_id", "choice_ids": [...]} | {"question_id", "accepted_answers": [...]}]} —
+        faqat DRAFT testda, atomik (bitta xato bo'lsa hech narsa yozilmaydi). Javob: yangilangan savollar + qolgan soni.
+        """
+        if request.method == 'GET':
+            test = self.get_object()
+            if request.query_params.get('summary'):  # yengil: faqat sonlar (Savollar tabidagi banner uchun)
+                pending = answer_key.pending_questions(test)
+                return Response({
+                    'test_id': test.id, 'status': test.status, 'total': test.questions.count(),
+                    'needs_answers_count': len(pending), 'pending_question_ids': [q.id for q in pending],
+                })
+            return Response(self._answer_key_payload(test))
+        with transaction.atomic():
+            test = Test.objects.select_for_update().get(pk=self.get_object().pk)
+            ensure_draft(test)
+            changed, errors = answer_key.apply_answer_key(test, request.data.get('answers'))
+            if errors:
+                return Response(
+                    {'detail': 'Javoblar saqlanmadi: xatolar bor.', 'code': 'answer_key_errors', 'errors': errors},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        payload = self._answer_key_payload(test)
+        payload['updated'] = changed
+        return Response(payload)
+
+    def _answer_key_payload(self, test):
+        questions = list(test.questions.prefetch_related('choices').order_by('order', 'id'))
+        ctx = {'request': self.request}
+        data = QuestionSerializer(questions, many=True, context=ctx).data
+        return {
+            'test_id': test.id, 'status': test.status, 'total': len(questions),
+            'needs_answers_count': sum(1 for q in data if q['needs_answer']), 'questions': data,
+        }
 
     @action(detail=True, methods=['post'])
     def complete(self, request, pk=None):
@@ -538,6 +587,10 @@ class QuestionImportView(APIView):
 
     file_hint = '.xlsx'
     parse_file = staticmethod(parse_questions_workbook)
+    allow_pending = False  # javobsiz rejim (to'g'ri javobsiz savollar) faqat Word import -> test uchun
+
+    def parse_upload(self, file, request, is_test):
+        return self.parse_file(file)
 
     def post(self, request, test_pk=None):
         from apps.question_bank.models import QuestionBank
@@ -565,16 +618,16 @@ class QuestionImportView(APIView):
             raise ApiError('ID butun son bo\'lishi kerak.', 'invalid_target')
 
         try:
-            items, errors = self.parse_file(file)
+            items, errors = self.parse_upload(file, request, bool(test_id))
         except ImportFileError as exc:
             raise ApiError(str(exc), 'invalid_file')
 
         # Qator-qator validatsiya (xuddi API'dagi qoidalar bilan)
         serializers_ok = []
         for item in items:
-            ser = QuestionSerializer(data=item['data'])
+            ser = QuestionSerializer(data=item['data'], context={'allow_pending': self.allow_pending and bool(test_id)})
             if ser.is_valid():
-                serializers_ok.append(ser)
+                serializers_ok.append((ser, item.get('image')))
             else:
                 msgs = []
                 for field, errs in ser.errors.items():
@@ -589,8 +642,24 @@ class QuestionImportView(APIView):
             )
 
         with transaction.atomic():
-            ids = [ser.save(**scope).id for ser in serializers_ok]
-        return Response({'created': len(ids), 'question_ids': ids}, status=status.HTTP_201_CREATED)
+            saved = []
+            for ser, image in serializers_ok:
+                question = ser.save(**scope)
+                if image:  # Word'dan olingan rasm (qirqilgan) savolga biriktiriladi
+                    question.image.save(f'q{question.pk}.{image["ext"]}', ContentFile(image['bytes']), save=True)
+                saved.append(question)
+        ids = [q.id for q in saved]
+        pending = [q for q in saved if answer_key.question_needs_answer(q)]
+        return Response(
+            {
+                'created': len(ids), 'question_ids': ids,
+                # Javoblar kaliti oynasi uchun: savollar (tartib bilan) va javobsizlari soni
+                'questions': [{'id': q.id, 'order': q.order, 'type': q.question_type} for q in saved],
+                'needs_answers_count': len(pending),
+                'with_images': sum(1 for _, image in serializers_ok if image),
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class QuestionImportWordView(QuestionImportView):
@@ -602,6 +671,16 @@ class QuestionImportWordView(QuestionImportView):
 
     file_hint = '.docx'
     parse_file = staticmethod(parse_questions_docx)
+    allow_pending = True
+
+    def parse_upload(self, file, request, is_test):
+        # Javobsiz rejim: avtomatik (faylda hech bir savolda javob yo'q bo'lsa); bankka — hech qachon (javobsiz savol
+        # bankda bo'lmasligi kerak). `answers_pending=0` avtomatikani o'chiradi (qat'iy qoidalar), `=1` majburlaydi.
+        flag = str(request.data.get('answers_pending', 'auto')).strip().lower()
+        pending = None if flag in ('auto', '') else flag in ('1', 'true', 'yes')
+        if not is_test:
+            pending = False
+        return parse_questions_docx(file, pending=pending)
 
 
 class QuestionImportWordTemplateView(APIView):

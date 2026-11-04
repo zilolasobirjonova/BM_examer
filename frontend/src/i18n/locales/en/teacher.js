@@ -405,6 +405,7 @@ export default {
     atomic: 'If any row has an error, no question is added: fix the errors first and upload the file again.',
     shortHelp: "Short answer (the student types it): in Excel put short_answer in the type column and the answer in correct (several accepted answers separated by \"|\": 25 | 25 cm); leave the options empty.",
     shortHelpWord: "Short answer (the student types it): a \"Answer: 25\" line with no options whose value is not True/False; several accepted answers separated by \"|\": \"Answer: x=2 | 2\".",
+    noAnswersHelpWord: 'You can upload the file without answers too: after the upload the "Answer key" window opens and you mark the correct answers there. Word equations (formulas) and pictures are read automatically.',
     template: 'Download template',
     fileLabel: 'Excel file',
     fileHint: '.xlsx, up to 5 MB',

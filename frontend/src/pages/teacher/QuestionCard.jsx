@@ -20,6 +20,7 @@ function QuestionCard({ question, number, editable, onEdit, onDelete, onDuplicat
         <span className="qcard__number">{number}.</span>
         <Badge variant="primary">{label(QUESTION_TYPE_LABELS, q.question_type)}</Badge>
         <Badge variant={DIFFICULTY_VARIANTS[q.difficulty]}>{label(DIFFICULTY_LABELS, q.difficulty)}</Badge>
+        {q.needs_answer && <Badge variant="warning">{t('questions.card.needsAnswer')}</Badge>}
         <span className="qcard__points">{pointsLabel(q.points)}</span>
       </div>
       <MathRenderer as="div" className="qcard__text" text={q.text} />

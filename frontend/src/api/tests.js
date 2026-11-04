@@ -38,3 +38,11 @@ export const reorderTestQuestions = (id, order) => client.post(`/tests/${id}/que
 // Test nusxasi (faqat teacher; admin 403): yangi DRAFT test, yangi kod, access='code', sinflar tayinlanmaydi. title ixtiyoriy
 // (default "<nom> (nusxa)", <= 200). 201 + test. 429 — `duplicate` throttle (30/min).
 export const duplicateTest = (id, data = {}) => client.post(`/tests/${id}/duplicate/`, data).then((r) => r.data);
+
+// Javoblar kaliti (Bosqich: formulali/javobsiz Word import). GET /tests/{id}/answer-key/ — testning BARCHA savollari (sahifalarsiz,
+// to'g'ri javoblari bilan) + `needs_answers_count`; `?summary=1` — faqat sonlar va javobsiz savol id'lari (yengil).
+// PUT shu manzilga {answers:[{question_id, choice_ids:[..]} | {question_id, accepted_answers:[..]}]} — FAQAT draft test (409 test_not_draft),
+// atomik; 400 `answer_key_errors` {errors:[{question_id, errors:[..]}]}. Javob: GET bilan bir xil + `updated` (yangilangan savol id'lari).
+export const getAnswerKey = (id, opts) => get(`/tests/${id}/answer-key/`, undefined, opts);
+export const getAnswerKeySummary = (id, opts) => get(`/tests/${id}/answer-key/`, { summary: 1 }, opts);
+export const saveAnswerKey = (id, answers) => client.put(`/tests/${id}/answer-key/`, { answers }).then((r) => r.data);

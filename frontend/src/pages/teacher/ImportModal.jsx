@@ -22,6 +22,8 @@ const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingm
 /**
  * Excel (.xlsx) yoki Word (.docx) dan savollarni import qilish (`initialMode`: 'xlsx' | 'docx'). Hammasi atomik: bitta qator xato bo'lsa HECH narsa qo'shilmaydi va xato qatorlar
  * raqami bilan ko'rsatiladi (import_errors). Faqat draft testda (chaqiruvchi tekshiradi; backend ham 409 beradi); bankka import — cheklovsiz.
+ * Word fayl javobsiz bo'lsa ham import qilinadi: `onImported(created, result)` — result.needs_answers_count > 0 bo'lsa chaqiruvchi
+ * (QuestionsTab) "Javoblar kaliti" oynasini ochadi.
  */
 /** `bankId` berilsa savollar bankka (bank_id), aks holda testga (test_id) import qilinadi. */
 export default function ImportModal({ testId, bankId, onClose, onImported, initialMode = 'xlsx' }) {
@@ -92,7 +94,7 @@ export default function ImportModal({ testId, bankId, onClose, onImported, initi
           ? importBankQuestions
           : importQuestions;
       const result = await send(bankId != null ? bankId : testId, file);
-      onImported(result.created ?? 0);
+      onImported(result.created ?? 0, result);
     } catch (err) {
       const parsed = parseApiError(err);
       const rows = parsed.code === 'import_errors' && Array.isArray(err?.response?.data?.errors) ? err.response.data.errors : [];
@@ -167,6 +169,7 @@ export default function ImportModal({ testId, bankId, onClose, onImported, initi
           })}
         </p>
         <p>{t(isWord ? 'teacher.import.shortHelpWord' : 'teacher.import.shortHelp')}</p>
+        {isWord && <p>{t('teacher.import.noAnswersHelpWord')}</p>}
         <p>{t(isWord ? 'teacher.import.atomicWord' : 'teacher.import.atomic')}</p>
         <Button variant="secondary" size="sm" icon={<FiDownload aria-hidden="true" />} onClick={downloadTemplate} loading={downloading}>
           {t('teacher.import.template')}

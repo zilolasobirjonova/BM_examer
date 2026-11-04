@@ -14,6 +14,7 @@ import { makeUser } from '../../test/renderApp';
 vi.mock('../../api/tests', () => ({
   getTest: vi.fn(),
   listTestQuestions: vi.fn(),
+  getAnswerKeySummary: vi.fn(() => Promise.resolve({ needs_answers_count: 0, total: 0, pending_question_ids: [] })),
   createTest: vi.fn(),
   updateTest: vi.fn(),
   activateTest: vi.fn(),

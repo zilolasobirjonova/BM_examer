@@ -405,6 +405,7 @@ export default {
     atomic: "Biror qatorda xato bo'lsa, hech bir savol qo'shilmaydi: avval xatolarni tuzatib, faylni qayta yuklang.",
     shortHelp: "Qisqa javob (o'quvchi yozadi): Excel'da type ustuniga short_answer, correct ustuniga javob yoziladi (bir nechta qabul qilinadigan javob \"|\" bilan: 25 | 25 sm), variantlar bo'sh qoladi.",
     shortHelpWord: "Qisqa javob (o'quvchi yozadi): variantsiz va qiymati Rost/Yolg'on bo'lmagan \"Javob: 25\" qatori; bir nechta qabul qilinadigan javob \"|\" bilan: \"Javob: x=2 | 2\".",
+    noAnswersHelpWord: 'Javoblarsiz ham yuklash mumkin — yuklagach «Javoblar kaliti» oynasi ochiladi va to\'g\'ri javoblarni shu yerda belgilaysiz. Word tenglamalari (formulalar) va rasmlar avtomatik o\'qiladi.',
     template: 'Shablonni yuklab olish',
     fileLabel: 'Excel fayl',
     fileHint: '.xlsx, 5 MB gacha',

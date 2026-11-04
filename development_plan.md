@@ -607,3 +607,10 @@ Savol turi `short_answer`: o'quvchi javobni o'zi yozadi (son/qisqa matn), tizim 
 (to'liq ball yoki 0). API: `POST /tests/{id}/save-answer/` `{question_id, text_answer}`; start/resume `saved_text_answers`;
 savolda `accepted_answers` (faqat o'qituvchi/admin va natija rejimi ruxsat bergandan keyin). Excel `type=short_answer` + `correct` ("|" bilan
 ajratilgan javoblar); Word: variantsiz "Javob: 25". Frontend: `components/exam/TextAnswer.jsx`, `components/results/ShortAnswer.jsx`.
+
+## Formulali va javobsiz Word import + Javoblar kaliti (2026-11-04)
+- `tests_app/omml.py`: Word tenglamasi (OMML `m:oMath`) -> LaTeX; abzatsdagi matn/formula/rasm TARTIB bilan (`$...$`). `word_import.py`: bir qatordagi "A) .. B) .. C) .. D) .." (tab bilan, formulali) bo'linadi; "1) 2)" kichik ro'yxat savol emas; "Foydalanish uchun formulalar" bo'limi tashlanadi; srcRect bo'yicha qirqilgan rasm savolga (`Question.image`).
+- JAVOBSIZ REJIM (avtomatik, faylda hech bir savolda javob belgisi/kalit bo'lmasa): variantli savollar to'g'ri javobsiz, bo'sh "Javob:" yoki rasmli variantsiz savol -> `short_answer` (accepted_answers bo'sh). Xato: faqat variantsiz VA "Javob:" qatori yo'q VA rasmsiz savol. Bankka import — doim qat'iy. Majburlash/o'chirish: `answers_pending=1|0` (form maydoni).
+- `needs_answer` (savol serializerida): variantli savolda to'g'ri variant yo'q yoki short_answer da accepted_answers bo'sh. Faqat DRAFT testda; faollashtirishda `400 questions_need_answers`.
+- API: `GET /api/tests/{id}/answer-key/` (`?summary=1` yengil), `PUT|POST` `{answers:[{question_id, choice_ids}|{question_id, accepted_answers}]}` — atomik, faqat draft (409 test_not_draft), xato `400 answer_key_errors`. Import javobida `questions[]`, `needs_answers_count`, `with_images`.
+- Frontend: `AnswerKeyModal.jsx` (titul: A-D doirachalari 44px, KaTeX matn 2 qatorga qirqilgan, klaviatura A-F/strelkalar), Savollar tabida banner + "Javoblar kaliti" tugmasi; import (Word, javobsiz) tugagach oyna avtomatik ochiladi.

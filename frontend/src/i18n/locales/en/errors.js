@@ -47,6 +47,8 @@ export default {
     class_in_use: 'Find it in the "Assigned tests" section of the class details and change "Who can take it" in the test settings.',
     invalid_class: 'Select the class again, or clear the filter and try again.',
     no_assigned_classes: 'In the "Who can take it" section, select at least one class, or open the test to everyone by code.',
+    questions_need_answers: 'Use the "Answer key" button on the Questions tab to set the correct answer for every question, then activate the test again.',
+    answer_key_errors: 'Fix the answers in the questions marked with errors and save again.',
     test_completed: 'You cannot change the access settings of a finished test.',
     attempt_taken_over: 'This attempt is being continued on another device. Press the button to continue here.',
     invalid_device_id: 'The browser device ID is invalid. Refresh the page and try again.',

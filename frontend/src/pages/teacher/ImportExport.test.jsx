@@ -126,7 +126,7 @@ describe('ImportModal', () => {
     const file = xlsx();
     await upload(user, file);
     await submit(user);
-    await waitFor(() => expect(onImported).toHaveBeenCalledWith(12));
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith(12, expect.anything()));
     expect(questionsApi.importQuestions).toHaveBeenCalledWith(5, file);
   });
 
@@ -197,7 +197,7 @@ describe('ImportModal', () => {
     await user.keyboard('{Escape}');
     expect(onClose).not.toHaveBeenCalled();
     d.resolve({ created: 1 });
-    await waitFor(() => expect(onImported).toHaveBeenCalledWith(1));
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith(1, expect.anything()));
   });
 
   it('Esc va Bekor qilish yopadi', async () => {
@@ -277,7 +277,7 @@ describe('ImportModal: Word rejimi', () => {
     const file = docx();
     await user.upload(screen.getByLabelText('Word fayl'), file);
     await submit(user);
-    await waitFor(() => expect(onImported).toHaveBeenCalledWith(4));
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith(4, expect.anything()));
     expect(questionsApi.importQuestionsWord).toHaveBeenCalledWith(5, file);
     expect(questionsApi.importQuestions).not.toHaveBeenCalled();
   });
@@ -290,7 +290,7 @@ describe('ImportModal: Word rejimi', () => {
     const file = docx();
     await user.upload(screen.getByLabelText('Word fayl'), file);
     await submit(user);
-    await waitFor(() => expect(onImported).toHaveBeenCalledWith(1));
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith(1, expect.anything()));
     expect(questionsApi.importBankQuestionsWord).toHaveBeenCalledWith(8, file);
   });
 

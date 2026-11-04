@@ -47,6 +47,8 @@ export default {
     class_in_use: 'Buni sinf tafsilotidagi "Tayinlangan testlar" bo\'limidan topib, test sozlamalarida "Kim yecha oladi" ni o\'zgartiring.',
     invalid_class: "Sinfni qayta tanlang yoki filtrni tozalab, qayta urinib ko'ring.",
     no_assigned_classes: '"Kim yecha oladi" bo\'limida kamida bitta sinfni tanlang yoki testni kod bilan hammaga ochiq qiling.',
+    questions_need_answers: 'Savollar tabidagi «Javoblar kaliti» tugmasi orqali hamma savolga to\'g\'ri javob belgilang, so\'ng testni qayta faollashtiring.',
+    answer_key_errors: 'Xato ko\'rsatilgan savollardagi javoblarni tuzatib, qayta saqlang.',
     test_completed: "Yakunlangan testning kirish sozlamalarini o'zgartirib bo'lmaydi.",
     attempt_taken_over: "Bu urinish boshqa qurilmada davom ettirilmoqda. Bu yerda davom etish uchun tugmani bosing.",
     invalid_device_id: "Brauzer qurilma belgisi yaroqsiz. Sahifani yangilab, qayta urinib ko'ring.",

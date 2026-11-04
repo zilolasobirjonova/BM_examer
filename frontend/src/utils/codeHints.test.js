@@ -25,6 +25,8 @@ const BACKEND_API_ERROR_CODES = [
   'certificate_not_eligible', 'tie_for_first', 'student_not_first',
   // Qisqa javobli savol turi:
   'invalid_text_answer', 'answer_too_long',
+  // Javoblar kaliti (javobsiz Word import):
+  'questions_need_answers',
 ];
 
 // Maslahat kerak emas (sababi bilan): hozircha bo'sh.

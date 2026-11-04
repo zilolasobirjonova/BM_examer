@@ -9,7 +9,12 @@ import { apiError, deferred, page, renderPage } from '../../test/renderPage';
 import { axeViolations, formatViolations } from '../../test/axe';
 import { makeUser } from '../../test/renderApp';
 
-vi.mock('../../api/tests', () => ({ listTestQuestions: vi.fn() }));
+vi.mock('../../api/tests', () => ({
+  listTestQuestions: vi.fn(),
+  getAnswerKeySummary: vi.fn(() => Promise.resolve({ needs_answers_count: 0, total: 0, pending_question_ids: [] })),
+  getAnswerKey: vi.fn(),
+  saveAnswerKey: vi.fn(),
+}));
 vi.mock('../../api/questions', () => ({
   createQuestion: vi.fn(),
   updateQuestion: vi.fn(),

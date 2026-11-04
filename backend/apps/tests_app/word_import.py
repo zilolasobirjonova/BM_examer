@@ -15,8 +15,14 @@ WORD FORMATI (har bir qator alohida abzats; bo'sh qatorlar va ortiqcha bo'shliql
       ("|" belgisi javobda kerak bo'lsa "\\|"). Word EKSPORTda javob kalitda "21-Javob: ..." abzatsida turadi.
     * Formulalar $...$ (KaTeX) matn sifatida saqlanadi.
     * "Javoblar kaliti" (Word EKSPORT formati): "1-B; 2-A,C" — savolda o'z javobi bo'lmasa shundan olinadi.
-    * Birinchi savoldan oldingi matn (sarlavha, izoh) e'tiborga olinmaydi. Jadvallar o'qilmaydi.
-    * Rasmlar import QILINMAYDI.
+    * Birinchi savoldan oldingi matn (sarlavha, izoh) va "Javob:" dan keyingi begona matn e'tiborga olinmaydi.
+      Jadvallar o'qilmaydi.
+    * FORMULALAR: Word tenglamalari (OMML, "Insert > Equation") avtomatik LaTeX ($...$) ga o'tkaziladi (omml.py).
+    * RASMLAR: savol abzatsidagi yoki undan keyingi rasm savolga biriktiriladi (Word'dagi qirqish hisobga olinadi);
+      bir savolda bir nechta rasm bo'lsa faqat birinchisi olinadi.
+    * JAVOBSIZ REJIM: faylda hech bir savolda javob belgisi bo'lmasa, savollar to'g'ri javobsiz yaratiladi
+      (javoblar keyin "Javoblar kaliti" oynasida belgilanadi).
+    * Variantlar bir qatorda ham bo'lishi mumkin: "A) 6  B) 20".
     * Word'ning AVTOMATIK raqamlash/ro'yxatlari (numbering) ham qo'llab-quvvatlanadi: ko'rinadigan belgi
       (1. / A) / a. / bullet -> A, B, C...) hisoblanib abzats matni oldiga qo'shiladi (apply_auto_numbering).
 """
@@ -25,7 +31,11 @@ import re
 import zipfile
 from decimal import Decimal
 
+from . import omml
 from .utils import (
+    DOCX_MAX_IMAGE_BYTES,
+    DOCX_MAX_IMAGE_PIXELS,
+    DOCX_MAX_IMAGES,
     MAX_COMPRESSION_RATIO,
     MAX_IMPORT_BYTES,
     MAX_IMPORT_ROWS,
@@ -124,32 +134,73 @@ class _Q:
         self.points_raw = None
         self.difficulty = None
         self.has_answer_line = False
+        self.images = []  # savolga tegishli rasm indekslari (hujjatdagi tartibda)
+
+
+_LETTER_CLASS = {
+    'A': '[AАaа]', 'B': '[BВbв]', 'C': '[CСcс]', 'D': '[Dd]', 'E': '[EЕeе]', 'F': '[Ff]',
+}
+_STOP_RE = re.compile(r'^(?:foydalanish\s+uchun\s+)?(?:formulalar|формулы|formulas)\b', re.IGNORECASE)
+_MATH_SPAN = re.compile(r'\$[^$]*\$')
+
+
+def _split_inline_options(text, first_letter):
+    """Bir qatordagi "A) 6 B) 20 C) 25 D) 30" (tab/bo'shliq bilan) -> [(matn, harf), ...].
+
+    Faqat KETMA-KET keyingi harf (A dan keyin B, ...) bo'luvchi hisoblanadi va formula ($...$) ichi o'tkaziladi —
+    variant matnidagi tasodifiy "(B)" bo'lib tashlamaydi.
+    """
+    masked = _MATH_SPAN.sub(lambda m: 'x' * len(m.group(0)), text)
+    pieces, start, letter = [], 0, first_letter
+    while letter < 'F':
+        nxt = chr(ord(letter) + 1)
+        m = re.compile(rf'(?<=\s)\(?{_LETTER_CLASS[nxt]}(?:\)|\.(?=\s))\s*').search(masked, start)
+        if not m:
+            break
+        pieces.append((text[start:m.start()].strip(), letter))
+        start, letter = m.end(), nxt
+    pieces.append((text[start:].strip(), letter))
+    return pieces
+
+
+def _strip_images(line):
+    """Qatordagi rasm belgilarini (omml.IMG_OPEN n IMG_CLOSE) ajratadi -> (toza qator, [indekslar])."""
+    found = [int(n) for n in omml.IMG_RE.findall(line)]
+    if not found:
+        return line, []
+    return re.sub(r' {2,}', ' ', omml.IMG_RE.sub(' ', line)).strip(), found
 
 
 def _collect(lines):
-    questions, key_lines, key_mode = [], [], False
-    cur = None
-    for line in lines:
-        if not line:
-            continue
+    questions, key_lines = [], []
+    state = {'cur': None, 'key_mode': False, 'stopped': False}
+
+    def step(line):
+        cur = state['cur']
+        if cur is not None and cur.has_answer_line and len(line) <= 60 and _STOP_RE.match(line):
+            state['stopped'] = True  # oxirgi "Javob:" dan keyingi "Foydalanish uchun formulalar!" bo'limi savol emas
+            return
         km = _KEY_RE.match(line)
-        if km and not key_mode:
-            key_mode = True
+        if km and not state['key_mode']:
+            state['key_mode'] = True
             if km.group(1):
                 key_lines.append(km.group(1))
-            continue
-        if key_mode:
+            return
+        if state['key_mode']:
             key_lines.append(line)
-            continue
+            return
         qm = _QUESTION_RE.match(line)
+        if qm and cur is not None and not cur.options and not cur.has_answer_line and int(qm.group(1)) < cur.number:
+            qm = None  # savol ichidagi kichik ro'yxat ("1) ... 2) ..." — 19-savolda): yangi savol emas
         if qm:
             text, pts, diff = _split_tags(qm.group(2).strip())
             cur = _Q(len(questions) + 1, int(qm.group(1)), text)
             cur.points_raw, cur.difficulty = pts, diff
             questions.append(cur)
-            continue
+            state['cur'] = cur
+            return
         if cur is None:
-            continue  # birinchi savoldan oldingi matn
+            return  # birinchi savoldan oldingi matn
         am = _ANSWER_RE.match(line)
         if am:
             cur.has_answer_line = True
@@ -159,25 +210,28 @@ def _collect(lines):
                 cur.answer_raws.append(body)
             cur.points_raw = pts or cur.points_raw
             cur.difficulty = diff or cur.difficulty
-            continue
+            return
         pm = _POINTS_LINE_RE.match(line)
         if pm:
             cur.points_raw = pm.group(1).strip().rstrip('.')
             cur.points_raw = re.sub(rf'\s*{_UNIT}$', '', cur.points_raw, flags=re.IGNORECASE)
-            continue
+            return
         dm = _DIFF_LINE_RE.match(line)
         if dm:
             cur.difficulty = DIFFICULTY_WORDS.get(_norm_word(dm.group(1)), '?' + dm.group(1)[:20])
-            continue
+            return
         om = _OPTION_RE.match(line)
         if om:
             marked = om.group(1) is not None
-            text = om.group(3).strip()
-            tm = _TRAIL_MARK_RE.search(text)
-            if tm:
-                marked, text = True, text[: tm.start()].strip()
-            cur.options.append([text, marked, _letter(om.group(2))])
-            continue
+            for i, (text, letter) in enumerate(_split_inline_options(om.group(3).strip(), _letter(om.group(2)))):
+                tm = _TRAIL_MARK_RE.search(text)
+                piece_marked = marked if i == 0 else False
+                if tm:
+                    piece_marked, text = True, text[: tm.start()].strip()
+                cur.options.append([text, piece_marked, letter])
+            return
+        if cur.has_answer_line:
+            return  # "Javob:" dan keyingi begona matn (masalan formulalar jadvali) savolga qo'shilmaydi
         if cur.options:
             cur.options[-1][0] += '\n' + line  # variant matni keyingi qatorga o'tgan
         else:
@@ -185,6 +239,15 @@ def _collect(lines):
             cur.text_lines.append(text)
             cur.points_raw = pts or cur.points_raw
             cur.difficulty = diff or cur.difficulty
+
+    for raw in lines:
+        line, imgs = _strip_images(raw)
+        if state['stopped']:
+            continue
+        if line:
+            step(line)
+        if imgs and state['cur'] is not None and not state['key_mode'] and not state['stopped']:
+            state['cur'].images.extend(imgs)
     return questions, key_lines
 
 
@@ -207,7 +270,7 @@ def _parse_key(key_lines):
     return out
 
 
-def _build(q, key_map, key_number):
+def _build(q, key_map, key_number, pending=False):
     errs = []
     text = '\n'.join(t for t in q.text_lines if t).strip()
     if not text:
@@ -248,8 +311,17 @@ def _build(q, key_map, key_number):
             qtype = 'short_answer'
             for raw in raw_answers:
                 accepted.extend(split_accepted(raw))
-            if not accepted:
+            if not accepted and not pending:
                 errs.append("Qisqa javob savolida to'g'ri javob ko'rsatilmagan (\"Javob: 25\").")
+        elif pending and (q.has_answer_line or q.images):
+            qtype = 'short_answer'  # javobsiz rejim: "Javob:" (bo'sh) yoki rasmli variantsiz savol
+        elif pending:
+            qtype = 'short_answer'
+            errs.append(
+                "Variantlar topilmadi (A) B) ...) va \"Javob:\" qatori ham yo'q. Rost/Yolg'on savoli uchun "
+                '"Javob: Rost", qisqa javob uchun "Javob: 25" yozing; javobni keyin belgilamoqchi bo\'lsangiz '
+                'savol ostiga bo\'sh "Javob:" qatorini qo\'ying.'
+            )
         else:
             qtype = 'true_false'
             errs.append(
@@ -285,7 +357,7 @@ def _build(q, key_map, key_number):
         else:
             answer_errs.append(f"Javob \"{tok[:20]}\" variantlar orasida yo'q.")
     errs.extend(answer_errs)
-    if not correct and not answer_errs and q.options:
+    if not correct and not answer_errs and q.options and not pending:
         errs.append('To\'g\'ri javob ko\'rsatilmagan ("Javob: B" yozing yoki variant oldiga ✔ qo\'ying).')
 
     if qtype is None:
@@ -550,12 +622,23 @@ def apply_auto_numbering(paragraph_elements, texts, numbering_el, styles_el=None
     return out
 
 
-def parse_questions_paragraphs(paragraphs):
+def _has_any_answer(questions, key_map):
+    return bool(key_map) or any(q.answers or q.answer_raws or any(o[1] for o in q.options) for q in questions)
+
+
+def parse_questions_paragraphs(paragraphs, pending=None, images=None):
     """
     Abzatslar (str ro'yxati) -> (items, errors) — Excel parseri bilan bir xil shakl; 'row' = savol tartib raqami.
-      items  = [{'row': 1, 'data': {question_type, text, points, difficulty, has_formula, choices:[...]}}]
+      items  = [{'row': 1, 'data': {question_type, text, points, difficulty, has_formula, choices:[...]},
+                 'image'?: {...}}]
       errors = [{'row': 2, 'errors': ['...']}]
     ImportFileError — savollar topilmasa yoki soni limitdan oshsa.
+
+    pending (JAVOBSIZ REJIM): None = avtomatik (faylda HECH BIR savolda javob belgisi/kalit yo'q bo'lsa yoqiladi),
+    True = majburan, False = o'chirilgan (avvalgi qat'iy qoidalar). Yoqilganda variantli savollar to'g'ri javobsiz
+    (hamma is_correct=False), "Javob:" (bo'sh) yoki rasmli variantsiz savollar bo'sh accepted_answers bilan
+    short_answer sifatida qaytadi. Faqat "variantsiz VA "Javob:" qatori ham yo'q VA rasmsiz" savol xato.
+    images: abzatsdagi rasm belgilari ko'rsatadigan ro'yxat [{'bytes', 'ext'}]; savolga birinchi rasm biriktiriladi.
     """
     lines = []
     for p in paragraphs:
@@ -569,15 +652,22 @@ def parse_questions_paragraphs(paragraphs):
     if len(questions) > MAX_IMPORT_ROWS:
         raise ImportFileError(f"Bir martada ko'pi bilan {MAX_IMPORT_ROWS} ta savol import qilinadi.")
     key_map = _parse_key(key_lines)
+    if pending is None:
+        pending = not _has_any_answer(questions, key_map)
     numbers = [q.number for q in questions]
     unique_numbers = len(set(numbers)) == len(numbers)
     items, errors = [], []
     for q in questions:
-        data, errs = _build(q, key_map, q.number if unique_numbers else q.index)
+        data, errs = _build(q, key_map, q.number if unique_numbers else q.index, pending=pending)
         if errs:
             errors.append({'row': q.index, 'errors': errs})
         else:
-            items.append({'row': q.index, 'data': data})
+            item = {'row': q.index, 'data': data}
+            pics = [images[i] for i in q.images if images and 0 <= i < len(images)]
+            if pics:
+                item['image'] = pics[0]
+                item['extra_images'] = len(pics) - 1
+            items.append(item)
     return items, errors
 
 
@@ -626,8 +716,110 @@ def _numbering_element(doc):
     return None
 
 
-def read_docx_paragraphs(file_obj):
-    """Yuklangan .docx -> abzatslar matni ro'yxati (ImportFileError — fayl yaroqsiz)."""
+_DRAWING_TAGS = (omml._q(omml.W_NS, 'drawing'), omml._q(omml.W_NS, 'pict'), omml._q(omml.M_NS, 'oMath'))
+_BLIP = omml._q(omml.A_NS, 'blip')
+_SRC_RECT = omml._q(omml.A_NS, 'srcRect')
+_IMAGEDATA = omml._q(omml.V_NS, 'imagedata')
+_R_EMBED, _R_ID = omml._q(omml.R_NS, 'embed'), omml._q(omml.R_NS, 'id')
+_MIN_CROP_WIDTH = 480  # qirqilgan kichik rasm shu kenglikka (butun karra, NEAREST) kattalashtiriladi
+_MAX_UPSCALE = 4
+
+
+def _crop_fraction(rect, name):
+    try:
+        return min(max(int(rect.get(name, '0')) / 100000, 0.0), 1.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _prepare_image(blob, rect):
+    """Rasm baytlari + Word qirqishi (a:srcRect) -> {'bytes', 'ext'} yoki None (yaroqsiz/katta/qo'llanmaydigan)."""
+    if not blob or len(blob) > DOCX_MAX_IMAGE_BYTES:
+        return None
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(blob)) as im:
+            if im.width * im.height > DOCX_MAX_IMAGE_PIXELS:
+                return None
+            fmt = (im.format or '').upper()
+            left, top, right, bottom = (
+                tuple(_crop_fraction(rect, k) for k in ('l', 't', 'r', 'b')) if rect is not None else (0, 0, 0, 0)
+            )
+            cropped = (left or top or right or bottom) and left + right < 1 and top + bottom < 1
+            if not cropped:
+                if fmt in ('PNG', 'JPEG', 'GIF', 'WEBP'):
+                    return {'bytes': blob, 'ext': {'JPEG': 'jpg'}.get(fmt, fmt.lower())}
+                out = io.BytesIO()
+                im.convert('RGBA' if 'A' in im.getbands() else 'RGB').save(out, format='PNG')
+                return {'bytes': out.getvalue(), 'ext': 'png'}
+            w, h = im.size
+            box = (
+                int(w * left), int(h * top),
+                max(int(w * (1 - right)), int(w * left) + 1), max(int(h * (1 - bottom)), int(h * top) + 1),
+            )
+            part = im.convert('RGBA' if 'A' in im.getbands() else 'RGB').crop(box)
+            if part.width < _MIN_CROP_WIDTH:
+                k = min(_MAX_UPSCALE, -(-_MIN_CROP_WIDTH // part.width))
+                part = part.resize((part.width * k, part.height * k), Image.NEAREST)
+            out = io.BytesIO()
+            part.save(out, format='PNG')
+            data = out.getvalue()
+            return {'bytes': data, 'ext': 'png'} if len(data) <= DOCX_MAX_IMAGE_BYTES else None
+    except Exception:  # noqa: BLE001 — EMF/WMF yoki buzuq rasm: savol rasmsiz qoladi
+        return None
+
+
+class _ImageCollector:
+    """w:drawing / w:pict elementlaridan rasm ajratadi; bir xil (rId, qirqish) bir marta saqlanadi."""
+
+    def __init__(self, part):
+        self.part = part
+        self.images = []
+        self._seen = {}
+
+    def __call__(self, el):
+        if len(self.images) >= DOCX_MAX_IMAGES:
+            return None
+        blip = next(el.iter(_BLIP), None)
+        rect = None
+        if blip is not None:
+            rid = blip.get(_R_EMBED)
+            parent = blip.getparent()
+            rect = parent.find(_SRC_RECT) if parent is not None else None
+        else:
+            data = next(el.iter(_IMAGEDATA), None)
+            rid = data.get(_R_ID) if data is not None else None
+        if not rid:
+            return None
+        key = (rid, tuple(sorted(rect.attrib.items())) if rect is not None else ())
+        if key in self._seen:
+            return self._seen[key]
+        try:
+            blob = self.part.related_parts[rid].blob
+        except Exception:  # noqa: BLE001
+            return None
+        img = _prepare_image(blob, rect)
+        if img is None:
+            return None
+        self.images.append(img)
+        self._seen[key] = len(self.images) - 1
+        return self._seen[key]
+
+
+def _paragraph_text(p_el, fallback, collector):
+    """OMML formula/rasm bor abzats -> TARTIBLI "matn $latex$ matn" (+rasm belgisi); aks holda python-docx matni."""
+    if next(p_el.iter(*_DRAWING_TAGS), None) is None:
+        return fallback
+    tokens = omml.paragraph_tokens(p_el, collector)
+    text = omml.tokens_to_text(tokens)
+    if any(k == 'm' for k, _ in tokens) and _OPTION_RE.match(_norm_line(omml.IMG_RE.sub('', text))):
+        text = omml.tokens_to_text(tokens, display_fracs=True)  # variant qatorida kasrlar katta ko'rinishda
+    return text
+
+
+def read_docx_content(file_obj):
+    """Yuklangan .docx -> (abzatslar matni, rasmlar). Formulalar $...$ ga, rasmlar belgiga aylanadi."""
     if getattr(file_obj, 'size', 0) > MAX_IMPORT_BYTES:
         raise ImportFileError('Fayl hajmi 5 MB dan oshmasligi kerak.')
     name = getattr(file_obj, 'name', '') or ''
@@ -641,7 +833,8 @@ def read_docx_paragraphs(file_obj):
         paras = doc.paragraphs
         if len(paras) > MAX_PARAGRAPHS:
             raise ImportFileError('Word fayl juda katta (abzatslar soni cheklovdan oshdi).')
-        paragraphs = [p.text for p in paras]
+        collector = _ImageCollector(doc.part)
+        paragraphs = [_paragraph_text(p._p, p.text, collector) for p in paras]
         try:
             paragraphs = apply_auto_numbering(
                 [p._p for p in paras], paragraphs, _numbering_element(doc), doc.styles.element
@@ -652,15 +845,21 @@ def read_docx_paragraphs(file_obj):
         raise
     except Exception:
         raise ImportFileError("Word faylni o'qib bo'lmadi (yaroqsiz yoki buzuq .docx).") from None
-    return paragraphs
+    return paragraphs, collector.images
 
 
-def parse_questions_docx(file_obj):
-    """.docx -> (items, errors). Bo'sh hujjat va savol topilmasa ImportFileError."""
-    paragraphs = read_docx_paragraphs(file_obj)
-    if not any(p.strip() for p in paragraphs):
+def read_docx_paragraphs(file_obj):
+    """Yuklangan .docx -> abzatslar matni ro'yxati (rasm belgilarisiz; ImportFileError — fayl yaroqsiz)."""
+    paragraphs, _images = read_docx_content(file_obj)
+    return [omml.IMG_RE.sub('', p) for p in paragraphs]
+
+
+def parse_questions_docx(file_obj, pending=None):
+    """.docx -> (items, errors). Bo'sh hujjat/savol topilmasa ImportFileError. pending: parse_questions_paragraphs."""
+    paragraphs, images = read_docx_content(file_obj)
+    if not any(omml.IMG_RE.sub('', p).strip() for p in paragraphs):
         raise ImportFileError("Fayl bo'sh.")
-    return parse_questions_paragraphs(paragraphs)
+    return parse_questions_paragraphs(paragraphs, pending=pending, images=images)
 
 
 def build_template_docx():
@@ -677,7 +876,8 @@ def build_template_docx():
         ("Rost/Yolg'on", 'Variantsiz yozing: "Javob: Rost" yoki "Javob: Yolg\'on".'),
         ('Qisqa javob', 'Variantsiz yozing: "Javob: 25". Bir nechta javob "|" bilan: "Javob: x=2 | 2".'),
         ('Formula', 'Formulani $ belgilari orasiga yozing: $x^2+1$ (matn sifatida saqlanadi).'),
-        ('Eslatma', 'Bitta savolda xato bo\'lsa, hech biri qo\'shilmaydi. Rasmlar import qilinmaydi.'),
+        ('Eslatma', 'Bitta savolda xato bo\'lsa, hech biri qo\'shilmaydi. Word tenglamalari va rasmlar o\'qiladi.'),
+        ('Javobsiz yuklash', "Javoblarsiz ham yuklash mumkin — yuklagach \"Javoblar kaliti\" oynasi ochiladi."),
     ]
     table = doc.add_table(rows=1, cols=2)
     table.style = 'Table Grid'

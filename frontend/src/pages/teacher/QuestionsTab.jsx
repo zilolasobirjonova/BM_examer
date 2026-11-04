@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
-import { FiDatabase, FiHelpCircle, FiList, FiLock, FiPlus, FiUpload } from 'react-icons/fi';
+import { FiCheckSquare, FiDatabase, FiHelpCircle, FiList, FiLock, FiPlus, FiUpload } from 'react-icons/fi';
 import { deleteQuestion, duplicateQuestion } from '../../api/questions';
-import { listTestQuestions, reorderTestQuestions } from '../../api/tests';
+import { getAnswerKeySummary, listTestQuestions, reorderTestQuestions } from '../../api/tests';
 import { Button, ConfirmModal, EmptyState, ErrorState, Pagination, SearchInput, Select, Skeleton } from '../../components/common';
 import useAsync from '../../hooks/useAsync';
 import { useT } from '../../i18n';
@@ -11,6 +11,7 @@ import { errorWithHint } from '../../utils/extractApiError';
 import { fetchAll, lastPageAfterAdd } from '../../utils/fetchAll';
 import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS } from '../../utils/labels';
 import AddFromBankModal from './AddFromBankModal';
+import AnswerKeyModal from './AnswerKeyModal';
 import ExportMenu from './ExportMenu';
 import ImportModal from './ImportModal';
 import QuestionCard from './QuestionCard';
@@ -18,6 +19,7 @@ import QuestionEditorModal from './QuestionEditorModal';
 import QuestionReorder from './QuestionReorder';
 import TotalPoints from './TotalPoints';
 import './Teacher5b.css';
+import './AnswerKey.css';
 
 const INITIAL = { search: '', type: '', difficulty: '', page: 1, pageSize: 20 };
 
@@ -50,6 +52,7 @@ export default function QuestionsTab({ test, onChanged }) {
     }
   }, [searchParams, setSearchParams]);
   const [bankOpen, setBankOpen] = useState(false);
+  const [keyOpen, setKeyOpen] = useState(false); // "Javoblar kaliti" oynasi (javobsiz Word importdan keyin avtomatik ochiladi)
   const [reordering, setReordering] = useState(false);
   const [duplicatingId, setDuplicatingId] = useState(null);
   const focusIdRef = useRef(null); // nusxalangan savol: ro'yxat yangilangach unga skroll/fokus
@@ -75,6 +78,13 @@ export default function QuestionsTab({ test, onChanged }) {
     reload();
     onChanged?.();
   }, [reload, onChanged]);
+
+  // Javobsiz savollar soni (butun test bo'yicha, sahifalardan qat'i nazar): faqat draft testda ma'noli.
+  const { data: keySummary } = useAsync(
+    (signal) => (editable ? getAnswerKeySummary(test.id, { signal }) : Promise.resolve(null)),
+    `answer-key-summary:${test.id}:${editable}:${pointsVersion}`,
+  );
+  const pendingCount = editable ? (keySummary?.needs_answers_count ?? 0) : 0;
 
   const handleRetry = () => {
     if (error?.status === 404 && filters.page > 1) setFilters((f) => ({ ...f, page: 1 }));
@@ -122,10 +132,17 @@ export default function QuestionsTab({ test, onChanged }) {
     if (!addAnother) setEditorFor(undefined);
   };
 
-  const onImported = (created) => {
+  const onImported = (created, result) => {
     setImportOpen(false);
     toast.success(t('questions.tab.imported', { count: created }));
     refresh();
+    // Javobsiz Word import: to'g'ri javoblar yo'q -> darhol "Javoblar kaliti" oynasi
+    if (result?.needs_answers_count > 0) setKeyOpen(true);
+  };
+
+  const onKeyClosed = (saved) => {
+    setKeyOpen(false);
+    if (saved) refresh();
   };
 
   const onAddedFromBank = (added) => {
@@ -179,6 +196,15 @@ export default function QuestionsTab({ test, onChanged }) {
         />
       )}
 
+      {pendingCount > 0 && (
+        <div className="ak-banner" role="status" data-testid="pending-banner">
+          <p className="ak-banner__text">{t('questions.tab.pendingBanner', { count: pendingCount })}</p>
+          <Button size="sm" icon={<FiCheckSquare aria-hidden="true" />} onClick={() => setKeyOpen(true)}>
+            {t('questions.tab.fillAnswers')}
+          </Button>
+        </div>
+      )}
+
       <div className="q-actions">
         {editable && (
           <>
@@ -192,6 +218,11 @@ export default function QuestionsTab({ test, onChanged }) {
               {t('questions.tab.fromBank')}
             </Button>
           </>
+        )}
+        {editable && (test.questions_count ?? 0) > 0 && (
+          <Button variant="secondary" icon={<FiCheckSquare aria-hidden="true" />} onClick={() => setKeyOpen(true)}>
+            {t('questions.tab.answerKey')}
+          </Button>
         )}
         {editable && (test.questions_count ?? 0) > 1 && (
           <Button variant="secondary" icon={<FiList aria-hidden="true" />} onClick={() => setReordering(true)}>
@@ -267,6 +298,7 @@ export default function QuestionsTab({ test, onChanged }) {
       )}
       {bankOpen && <AddFromBankModal test={test} onClose={() => setBankOpen(false)} onAdded={onAddedFromBank} />}
       {importOpen && <ImportModal testId={test.id} onClose={() => setImportOpen(false)} onImported={onImported} />}
+      {keyOpen && <AnswerKeyModal testId={test.id} onClose={onKeyClosed} />}
 
       <ConfirmModal
         open={Boolean(deleting)}
