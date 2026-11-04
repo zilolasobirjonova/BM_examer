@@ -3,6 +3,8 @@ rem BM Examer - bitta bosish bilan ishga tushirish (backend 8000 + sayt 5173) va
 title BM Examer - ishga tushirish
 cd /d "%~dp0"
 set "ROOT=%~dp0"
+rem Test paytida oynadan chiqish limiti: 3 (telefonda ekran qulflanishi yoki qo'ng'iroq 1-2 marta sanalsa ham test tugamasin).
+set "EXAM_LEAVE_LIMIT=3"
 
 echo.
 echo  BM Examer ishga tushmoqda... (1-2 daqiqa kutishingiz mumkin)
