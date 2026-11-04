@@ -115,7 +115,7 @@ describe('QuestionsTab: javoblar kaliti', () => {
     expect(dialog).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: "Excel / Word'dan import" })).not.toBeInTheDocument();
     // bitta javobni belgilab saqlaymiz
-    await user.click(await within(dialog).findByRole('button', { name: '1-savol: B variant' }));
+    await user.click(await within(dialog).findByRole('button', { name: /^1-savol: B variant/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Saqlash' }));
     await waitFor(() => expect(testsApi.saveAnswerKey).toHaveBeenCalledWith(5, [{ question_id: 1, choice_ids: [12] }]));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Javoblar kaliti' })).not.toBeInTheDocument());

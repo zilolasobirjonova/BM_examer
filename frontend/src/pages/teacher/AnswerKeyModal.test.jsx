@@ -60,6 +60,9 @@ describe('AnswerKeyModal', () => {
     expect(screen.getByTestId('ak-progress')).toHaveTextContent('0/4 javob belgilandi');
     expect(r[0].querySelector('.katex')).not.toBeNull();
     expect(within(r[0]).getAllByRole('button', { pressed: false }).filter((b) => /variant/.test(b.getAttribute('aria-label') || ''))).toHaveLength(4);
+    // variant matni qatorning o'zida (savolni bosmasdan) ko'rinadi va tugma nomida harf + matn bor
+    expect(within(r[0]).getByRole('button', { name: '1-savol: B variant: variant 2' })).toHaveTextContent('variant 2');
+    expect(within(r[0]).getByRole('button', { name: '1-savol: B variant: variant 2' })).toHaveTextContent('B');
     expect(within(r[2]).getByRole('button', { name: /Rost/ })).toBeInTheDocument();
     expect(within(r[3]).getByRole('textbox')).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
@@ -70,12 +73,12 @@ describe('AnswerKeyModal', () => {
     testsApi.saveAnswerKey.mockResolvedValue({ needs_answers_count: 1, updated: [1, 2, 3] });
     renderModal();
     const r = await rows();
-    await user.click(within(r[0]).getByRole('button', { name: '1-savol: A variant' }));
-    await user.click(within(r[0]).getByRole('button', { name: '1-savol: C variant' }));
-    expect(within(r[0]).getByRole('button', { name: '1-savol: A variant' })).toHaveAttribute('aria-pressed', 'false');
-    expect(within(r[0]).getByRole('button', { name: '1-savol: C variant' })).toHaveAttribute('aria-pressed', 'true');
-    await user.click(within(r[1]).getByRole('button', { name: '2-savol: A variant' }));
-    await user.click(within(r[1]).getByRole('button', { name: '2-savol: B variant' }));
+    await user.click(within(r[0]).getByRole('button', { name: /^1-savol: A variant/ }));
+    await user.click(within(r[0]).getByRole('button', { name: /^1-savol: C variant/ }));
+    expect(within(r[0]).getByRole('button', { name: /^1-savol: A variant/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(r[0]).getByRole('button', { name: /^1-savol: C variant/ })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(within(r[1]).getByRole('button', { name: /^2-savol: A variant/ }));
+    await user.click(within(r[1]).getByRole('button', { name: /^2-savol: B variant/ }));
     await user.click(within(r[2]).getByRole('button', { name: /Yolg'on/ }));
     expect(screen.getByTestId('ak-progress')).toHaveTextContent('3/4 javob belgilandi');
     await user.click(screen.getByRole('button', { name: 'Saqlash' }));
@@ -107,16 +110,16 @@ describe('AnswerKeyModal', () => {
     const user = userEvent.setup();
     renderModal();
     const r = await rows();
-    const firstBubble = within(r[0]).getByRole('button', { name: '1-savol: A variant' });
+    const firstBubble = within(r[0]).getByRole('button', { name: /^1-savol: A variant/ });
     firstBubble.focus();
     await user.keyboard('c');
-    expect(within(r[0]).getByRole('button', { name: '1-savol: C variant' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(r[0]).getByRole('button', { name: /^1-savol: C variant/ })).toHaveAttribute('aria-pressed', 'true');
     expect(r[1].contains(document.activeElement)).toBe(true);
     await user.keyboard('a');
-    expect(within(r[1]).getByRole('button', { name: '2-savol: A variant' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(r[1]).getByRole('button', { name: /^2-savol: A variant/ })).toHaveAttribute('aria-pressed', 'true');
     expect(r[1].contains(document.activeElement)).toBe(true); // ko‘p javobli: joyida qoladi
     await user.keyboard('b');
-    expect(within(r[1]).getByRole('button', { name: '2-savol: B variant' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(r[1]).getByRole('button', { name: /^2-savol: B variant/ })).toHaveAttribute('aria-pressed', 'true');
     await user.keyboard('{ArrowDown}');
     expect(r[2].contains(document.activeElement)).toBe(true);
   });
@@ -140,7 +143,7 @@ describe('AnswerKeyModal', () => {
     expect(onClose).toHaveBeenCalledWith(null);
 
     onClose.mockClear();
-    await user.click(within(r[0]).getByRole('button', { name: '1-savol: A variant' }));
+    await user.click(within(r[0]).getByRole('button', { name: /^1-savol: A variant/ }));
     await user.click(screen.getByRole('button', { name: "Keyin to'ldiraman" }));
     expect(onClose).not.toHaveBeenCalled();
     await user.click(await screen.findByRole('button', { name: 'Ha, saqlamasdan yopish' }));
@@ -155,7 +158,7 @@ describe('AnswerKeyModal', () => {
     });
     renderModal();
     const r = await rows();
-    expect(within(r[0]).getByRole('button', { name: '1-savol: B variant' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(r[0]).getByRole('button', { name: /^1-savol: B variant/ })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('ak-progress')).toHaveTextContent('1/4 javob belgilandi');
     expect(screen.getByRole('button', { name: 'Saqlash' })).toBeDisabled();
   });
@@ -167,7 +170,7 @@ describe('AnswerKeyModal', () => {
     );
     renderModal();
     const r = await rows();
-    await user.click(within(r[0]).getByRole('button', { name: '1-savol: A variant' }));
+    await user.click(within(r[0]).getByRole('button', { name: /^1-savol: A variant/ }));
     await user.click(screen.getByRole('button', { name: 'Saqlash' }));
     expect(await within(r[0]).findByRole('alert')).toHaveTextContent('Variantlar shu savolga tegishli emas.');
     expect(onClose).not.toHaveBeenCalled();

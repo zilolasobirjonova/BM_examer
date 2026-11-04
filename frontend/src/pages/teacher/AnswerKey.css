@@ -260,7 +260,61 @@
   font-size: 0.88rem;
 }
 
+/* Variant qatori: doircha + matn (butun qator bosiladi); kengda 2 ustun, telefonda 1 ustun */
+.akrow__bubbles:not(.akrow__bubbles--pills) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+.akopt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-solid);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.akopt:hover {
+  border-color: var(--primary);
+  background: var(--surface-hover);
+}
+.akopt:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.akopt.is-on {
+  border: 2px solid var(--primary-solid);
+  padding: 3px 9px 3px 3px;
+}
+.akopt .akbubble {
+  flex: none;
+  pointer-events: none;
+}
+.akopt__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 10px;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+}
+.akopt__check {
+  flex: none;
+  margin-top: 14px;
+  color: var(--primary-solid);
+}
+
 @media (max-width: 560px) {
+  .akrow__bubbles:not(.akrow__bubbles--pills) {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .akrow__bubbles,
   .akrow__texts,
   .akrow__error {
@@ -275,6 +329,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .akbubble,
+  .akopt,
   .ak-progress__bar > span {
     transition: none;
   }

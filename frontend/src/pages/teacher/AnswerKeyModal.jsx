@@ -69,18 +69,6 @@ const AnswerRow = memo(function AnswerRow({ question, number, answer, error, onC
       {open && (
         <div className="akrow__full" id={fullId}>
           {q.image && <img className="akrow__image" src={q.image} alt={t('questions.card.imageAlt')} loading="lazy" decoding="async" />}
-          {!short && (
-            <ul className="akrow__options">
-              {q.choices.map((c, i) => (
-                <li key={c.id}>
-                  <span className="akrow__letter" aria-hidden="true">
-                    {choiceLetter(i)}
-                  </span>
-                  <MathRenderer text={c.text} />
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
       )}
 
@@ -120,21 +108,47 @@ const AnswerRow = memo(function AnswerRow({ question, number, answer, error, onC
           )}
         </div>
       ) : (
-        <div className="akrow__bubbles" role="group" aria-label={t(multiple ? 'questions.answerKey.groupMultiple' : 'questions.answerKey.groupSingle', { n: number })}>
+        <div
+          className={`akrow__bubbles${pills ? ' akrow__bubbles--pills' : ''}`}
+          role="group"
+          aria-label={t(multiple ? 'questions.answerKey.groupMultiple' : 'questions.answerKey.groupSingle', { n: number })}
+        >
           {q.choices.map((c, i) => {
             const on = answer.choices.includes(c.id);
+            if (pills) {
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={`akbubble akbubble--pill${on ? ' is-on' : ''}`}
+                  aria-pressed={on}
+                  aria-label={t('questions.answerKey.pillAria', { n: number, text: c.text })}
+                  aria-describedby={error ? errorId : undefined}
+                  data-ak-focus
+                  onClick={() => onChange(q.id, toggleChoice(q, answer, c.id))}
+                >
+                  {c.text}
+                </button>
+              );
+            }
             return (
               <button
                 key={c.id}
                 type="button"
-                className={`akbubble${on ? ' is-on' : ''}${pills ? ' akbubble--pill' : ''}${multiple ? ' akbubble--square' : ''}`}
+                className={`akopt${on ? ' is-on' : ''}`}
                 aria-pressed={on}
-                aria-label={pills ? t('questions.answerKey.pillAria', { n: number, text: c.text }) : t('questions.answerKey.bubbleAria', { n: number, letter: choiceLetter(i) })}
+                aria-label={t('questions.answerKey.optionAria', { n: number, letter: choiceLetter(i), text: c.text })}
                 aria-describedby={error ? errorId : undefined}
                 data-ak-focus
                 onClick={() => onChange(q.id, toggleChoice(q, answer, c.id))}
               >
-                {pills ? c.text : choiceLetter(i)}
+                <span className={`akbubble${on ? ' is-on' : ''}${multiple ? ' akbubble--square' : ''}`} aria-hidden="true">
+                  {choiceLetter(i)}
+                </span>
+                <span className="akopt__text" aria-hidden="true">
+                  <MathRenderer text={c.text} />
+                </span>
+                {on && <FiCheck className="akopt__check" aria-hidden="true" />}
               </button>
             );
           })}

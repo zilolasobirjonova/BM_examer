@@ -174,7 +174,7 @@ export default {
   },
   answerKey: {
     title: 'Answer key',
-    intro: 'Mark the correct answer for each question. Click the question text to see it in full with its options.',
+    intro: 'Mark the correct answer for each question. Click the question text to see it in full.',
     progress: '{done}/{total} answers marked',
     progressAria: 'Marked answers',
     nextTodo: 'Next unanswered question',
@@ -193,6 +193,7 @@ export default {
     groupSingle: 'Question {n}: choose the correct option',
     groupMultiple: 'Question {n}: choose the correct options (more than one allowed)',
     bubbleAria: 'Question {n}: option {letter}',
+    optionAria: 'Question {n}: option {letter}: {text}',
     pillAria: 'Question {n}: {text}',
     savedPartial: 'Answers saved: {done}/{total}. {left} still without an answer.',
     savedAll: 'All answers saved. You can activate the test now.',

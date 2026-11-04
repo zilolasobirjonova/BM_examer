@@ -174,7 +174,7 @@ export default {
   },
   answerKey: {
     title: 'Javoblar kaliti',
-    intro: 'Har bir savol uchun to\'g\'ri javobni belgilang. Savol matniga bosib, to\'liq matn va variantlarni ko\'ring.',
+    intro: 'Har bir savol uchun to\'g\'ri javobni belgilang. Savol matniga bosib, to\'liq matnni ko\'ring.',
     progress: '{done}/{total} javob belgilandi',
     progressAria: 'Belgilangan javoblar',
     nextTodo: 'Keyingi javobsiz savol',
@@ -193,6 +193,7 @@ export default {
     groupSingle: '{n}-savol: to\'g\'ri variantni tanlang',
     groupMultiple: '{n}-savol: to\'g\'ri variantlarni tanlang (bir nechta bo\'lishi mumkin)',
     bubbleAria: '{n}-savol: {letter} variant',
+    optionAria: '{n}-savol: {letter} variant: {text}',
     pillAria: '{n}-savol: {text}',
     savedPartial: 'Javoblar saqlandi: {done}/{total}. Hali {left} ta savol javobsiz.',
     savedAll: 'Hamma javoblar saqlandi. Testni faollashtirishingiz mumkin.',
