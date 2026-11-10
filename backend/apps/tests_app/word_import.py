@@ -270,6 +270,14 @@ def _parse_key(key_lines):
     return out
 
 
+def olympiad_points(position):
+    """Javobsiz (olimpiada) rejimda savol tartib raqami (1 dan) bo'yicha avtomatik ball:
+    1-10 -> 1.2, 11-20 -> 1.8, 21 va keyingilar -> 2.0 (30 savolda jami 50). Aniq [ball] yozilgan bo'lsa u ustun."""
+    if position <= 10:
+        return Decimal('1.2')
+    return Decimal('1.8') if position <= 20 else Decimal('2.0')
+
+
 def _build(q, key_map, key_number, pending=False):
     errs = []
     text = '\n'.join(t for t in q.text_lines if t).strip()
@@ -368,7 +376,7 @@ def _build(q, key_map, key_number, pending=False):
     if qtype != 'multiple' and len(correct) > 1:
         errs.append("Bu turdagi savolda faqat bitta to'g'ri javob bo'lishi kerak.")
 
-    points = Decimal('1')
+    points = olympiad_points(q.index) if pending else Decimal('1')
     if q.points_raw:
         points = parse_points(q.points_raw)
         if points is None:

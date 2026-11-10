@@ -46,3 +46,8 @@ export const duplicateTest = (id, data = {}) => client.post(`/tests/${id}/duplic
 export const getAnswerKey = (id, opts) => get(`/tests/${id}/answer-key/`, undefined, opts);
 export const getAnswerKeySummary = (id, opts) => get(`/tests/${id}/answer-key/`, { summary: 1 }, opts);
 export const saveAnswerKey = (id, answers) => client.put(`/tests/${id}/answer-key/`, { answers }).then((r) => r.data);
+
+// Ballar (olimpiada 50 ballik tuzilma). answer-key PUT elementlarida ixtiyoriy `points` (0.1..100, <= 2 kasr); faqat `points`
+// berilsa javob o'zgarmaydi. PUT /tests/{id}/points/ — ommaviy: {items:[{question_id, points}]} yoki {ranges:[{from, to, points}]}
+// (from/to — savol tartib raqami, 1 dan). Faqat draft (409 test_not_draft); 400 `answer_key_errors` | `invalid_points`.
+export const saveTestPoints = (id, body) => client.put(`/tests/${id}/points/`, body).then((r) => r.data);

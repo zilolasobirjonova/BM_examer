@@ -26,7 +26,7 @@ const BACKEND_API_ERROR_CODES = [
   // Qisqa javobli savol turi:
   'invalid_text_answer', 'answer_too_long',
   // Javoblar kaliti (javobsiz Word import):
-  'questions_need_answers',
+  'questions_need_answers', 'invalid_points',
 ];
 
 // Maslahat kerak emas (sababi bilan): hozircha bo'sh.

@@ -375,3 +375,90 @@
     display: none;
   }
 }
+
+/* Ball maydoni (har savol) va "Ball taqsimoti" paneli */
+.akrow__points {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 6px 0 4px 2.2em;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.akrow__pointsinput {
+  flex: 0 0 auto;
+  width: 96px;
+}
+.akrow__pointserr {
+  color: var(--danger-text, var(--text));
+  font-size: 0.82rem;
+}
+.ak-dist {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.ak-dist__title {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+.ak-dist__rows {
+  display: grid;
+  gap: 8px;
+}
+.ak-dist__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ak-dist__f {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 80px;
+  min-width: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.ak-dist__f input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-solid);
+  color: var(--text);
+  font: inherit;
+}
+.ak-dist__f input:focus-visible,
+.akrow__pointsinput:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.ak-dist__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 10px;
+}
+.ak-dist__foot button {
+  min-height: 44px;
+}
+.ak-dist__total {
+  margin: 0;
+  font-weight: 700;
+}
+.ak-dist__error {
+  margin: 8px 0 0;
+  color: var(--danger-text, var(--text));
+  font-size: 0.85rem;
+}
+@media (max-width: 480px) {
+  .ak-head {
+    position: static; /* ball paneli bilan sticky sarlavha ekranni egallamasin */
+  }
+}

@@ -47,7 +47,7 @@ export const CODE_HINT_CODES = Object.freeze([
   // Qisqa javobli savol turi:
   'invalid_text_answer', 'answer_too_long',
   // Javoblar kaliti (javobsiz Word import): faollashtirishda javobsiz savol bor; kalitni saqlashdagi xatolar (Response, ApiError emas):
-  'questions_need_answers', 'answer_key_errors',
+  'questions_need_answers', 'answer_key_errors', 'invalid_points',
 ]);
 
 /** code -> tarjima qilingan maslahat (getter: o'qilganda joriy tilda). `CODE_HINTS[code]` yo'q kod uchun undefined. */

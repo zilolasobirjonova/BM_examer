@@ -8,28 +8,36 @@ import useAsync from '../../hooks/useAsync';
 import { useT } from '../../i18n';
 import {
   MAX_ACCEPTED,
+  DEFAULT_RANGES,
   MAX_ANSWER_LENGTH,
+  POINTS_MAX,
+  POINTS_MIN,
   addText,
+  applyRanges,
   buildPayload,
   choiceLetter,
   countAnswered,
   initialAnswers,
+  initialPoints,
   isAnswered,
   isDirty,
+  isPointsDirty,
   isMultipleQuestion,
   isShortQuestion,
   letterToIndex,
   mapServerErrors,
   nextUnansweredIndex,
+  parsePointsCents,
   removeText,
   setText,
   toggleChoice,
+  totalPoints,
 } from '../../utils/answerKey';
 import { errorWithHint, parseApiError } from '../../utils/extractApiError';
 import './AnswerKey.css';
 
 /** Bitta savol qatori (OMR titul kabi): raqam + qisqa matn (2 qator, bosilsa to'liq) + A B C D doirachalari yoki matn maydoni. */
-const AnswerRow = memo(function AnswerRow({ question, number, answer, error, onChange }) {
+const AnswerRow = memo(function AnswerRow({ question, number, answer, points, pointsInvalid, error, onChange, onPoints }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const q = question;
@@ -39,6 +47,7 @@ const AnswerRow = memo(function AnswerRow({ question, number, answer, error, onC
   const pills = q.question_type === 'true_false';
   const fullId = `ak-full-${q.id}`;
   const errorId = `ak-err-${q.id}`;
+  const pointsId = `ak-pts-${q.id}`;
 
   return (
     <li className={`akrow${answered ? ' is-done' : ' is-todo'}${error ? ' has-error' : ''}`} data-qid={q.id} data-testid="ak-row">
@@ -64,6 +73,29 @@ const AnswerRow = memo(function AnswerRow({ question, number, answer, error, onC
             <Badge variant="warning">{t('questions.answerKey.rowTodo')}</Badge>
           )}
         </span>
+      </div>
+
+      <div className="akrow__points">
+        <label htmlFor={pointsId}>{t('questions.answerKey.pointsLabel')}</label>
+        <input
+          id={pointsId}
+          type="number"
+          className="akrow__input akrow__pointsinput"
+          value={points}
+          min={POINTS_MIN}
+          max={POINTS_MAX}
+          step="0.1"
+          inputMode="decimal"
+          aria-label={t('questions.answerKey.pointsAria', { n: number })}
+          aria-invalid={pointsInvalid || undefined}
+          data-ak-points
+          onChange={(e) => onPoints(q.id, e.target.value)}
+        />
+        {pointsInvalid && (
+          <span className="akrow__pointserr" role="alert">
+            {t('questions.answerKey.pointsInvalid', { min: POINTS_MIN, max: POINTS_MAX })}
+          </span>
+        )}
       </div>
 
       {open && (
@@ -175,6 +207,10 @@ export default function AnswerKeyModal({ testId, onClose }) {
   const questions = useMemo(() => data?.questions ?? [], [data]);
   const initial = useMemo(() => initialAnswers(questions), [questions]);
   const [edits, setEdits] = useState({}); // faqat o'zgartirilgan savollar; qolganlari `initial` dan
+  const initialPts = useMemo(() => initialPoints(questions), [questions]);
+  const [pointEdits, setPointEdits] = useState({}); // {id: "1.2"} — faqat o'zgartirilgan ballar
+  const [ranges, setRanges] = useState(DEFAULT_RANGES);
+  const [rangeError, setRangeError] = useState('');
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState('');
   const [rowErrors, setRowErrors] = useState({});
@@ -185,7 +221,28 @@ export default function AnswerKeyModal({ testId, onClose }) {
   const answers = useMemo(() => ({ ...initial, ...edits }), [initial, edits]);
   const total = questions.length;
   const done = countAnswered(questions, answers);
-  const dirty = useMemo(() => isDirty(initial, answers), [initial, answers]);
+  const points = useMemo(() => ({ ...initialPts, ...pointEdits }), [initialPts, pointEdits]);
+  const pointsDirty = useMemo(() => isPointsDirty(initialPts, points), [initialPts, points]);
+  const dirty = useMemo(() => isDirty(initial, answers) || pointsDirty, [initial, answers, pointsDirty]);
+  const sum = useMemo(() => totalPoints(questions, points), [questions, points]);
+
+  const onPoints = useCallback((qid, value) => {
+    setPointEdits((prev) => ({ ...prev, [qid]: value }));
+  }, []);
+
+  const setRange = (i, key, value) => {
+    setRangeError('');
+    setRanges((prev) => prev.map((r, idx) => (idx === i ? { ...r, [key]: value } : r)));
+  };
+
+  const applyDistribution = () => {
+    const result = applyRanges(questions, points, ranges);
+    setRangeError(result.error);
+    if (!result.error) {
+      setPointEdits(result.points);
+      toast.success(t('questions.answerKey.rangesApplied'));
+    }
+  };
 
   useEffect(() => {
     if (problem) problemRef.current?.focus();
@@ -218,6 +275,7 @@ export default function AnswerKeyModal({ testId, onClose }) {
     if (!li) return;
     const index = questions.findIndex((q) => String(q.id) === li.dataset.qid);
     if (index < 0) return;
+    if (e.target.dataset?.akPoints !== undefined) return; // ball maydoni: strelkalar qiymatni o'zgartiradi
     const isText = e.target.tagName === 'INPUT';
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || (isText && e.key === 'Enter')) {
       e.preventDefault();
@@ -239,7 +297,11 @@ export default function AnswerKeyModal({ testId, onClose }) {
 
   const save = async () => {
     if (saving) return;
-    const payload = buildPayload(questions, answers);
+    if (sum.invalid > 0) {
+      setProblem(t('questions.answerKey.pointsFix'));
+      return;
+    }
+    const payload = buildPayload(questions, answers, points, initialPts);
     if (payload.length === 0) return;
     setSaving(true);
     setProblem('');
@@ -285,7 +347,7 @@ export default function AnswerKeyModal({ testId, onClose }) {
             <Button variant="secondary" onClick={requestClose} disabled={saving}>
               {t('questions.answerKey.later')}
             </Button>
-            <Button icon={<FiSave aria-hidden="true" />} onClick={save} loading={saving} disabled={!dirty || done === 0 || !data}>
+            <Button icon={<FiSave aria-hidden="true" />} onClick={save} loading={saving} disabled={!dirty || (done === 0 && !pointsDirty) || !data}>
               {t('questions.answerKey.save')}
             </Button>
           </>
@@ -324,6 +386,58 @@ export default function AnswerKeyModal({ testId, onClose }) {
                   {t('questions.answerKey.nextTodo')}
                 </Button>
               </div>
+              <section className="ak-dist" aria-labelledby="ak-dist-title">
+                <h3 className="ak-dist__title" id="ak-dist-title">
+                  {t('questions.answerKey.distTitle')}
+                </h3>
+                <div className="ak-dist__rows">
+                  {ranges.map((r, i) => (
+                    <div className="ak-dist__row" key={i}>
+                      <label className="ak-dist__f">
+                        <span>{t('questions.answerKey.rangeFrom')}</span>
+                        <input type="number" min="1" step="1" inputMode="numeric" value={r.from} onChange={(e) => setRange(i, 'from', e.target.value)} />
+                      </label>
+                      <label className="ak-dist__f">
+                        <span>{t('questions.answerKey.rangeTo')}</span>
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          inputMode="numeric"
+                          value={r.to}
+                          placeholder={t('questions.answerKey.rangeEnd')}
+                          onChange={(e) => setRange(i, 'to', e.target.value)}
+                        />
+                      </label>
+                      <label className="ak-dist__f">
+                        <span>{t('questions.answerKey.rangePoints')}</span>
+                        <input
+                          type="number"
+                          min={POINTS_MIN}
+                          max={POINTS_MAX}
+                          step="0.1"
+                          inputMode="decimal"
+                          value={r.points}
+                          onChange={(e) => setRange(i, 'points', e.target.value)}
+                        />
+                      </label>
+                    </div>
+                  ))}
+                </div>
+                <div className="ak-dist__foot">
+                  <Button variant="secondary" size="sm" onClick={applyDistribution}>
+                    {t('questions.answerKey.applyRanges')}
+                  </Button>
+                  <p className="ak-dist__total" role="status" aria-live="polite" data-testid="ak-total">
+                    {t('questions.answerKey.total', { total: sum.total })}
+                  </p>
+                </div>
+                {rangeError && (
+                  <p className="ak-dist__error" role="alert">
+                    {t(rangeError === 'range' ? 'questions.answerKey.rangeInvalid' : 'questions.answerKey.pointsInvalid', { min: POINTS_MIN, max: POINTS_MAX })}
+                  </p>
+                )}
+              </section>
               <p className="ak-head__keys">{t('questions.answerKey.keysHint')}</p>
             </div>
 
@@ -336,7 +450,17 @@ export default function AnswerKeyModal({ testId, onClose }) {
             {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- klaviatura yorliqlari ichki tugmalardan hodisa delegatsiyasi bilan olinadi */}
             <ol className="ak-list" ref={listRef} onKeyDown={onKeyDown} aria-label={t('questions.answerKey.listAria')}>
               {questions.map((q, i) => (
-                <AnswerRow key={q.id} question={q} number={i + 1} answer={answers[q.id]} error={rowErrors[q.id]} onChange={onChange} />
+                <AnswerRow
+                  key={q.id}
+                  question={q}
+                  number={i + 1}
+                  answer={answers[q.id]}
+                  points={points[q.id]}
+                  pointsInvalid={parsePointsCents(points[q.id]) == null}
+                  error={rowErrors[q.id]}
+                  onChange={onChange}
+                  onPoints={onPoints}
+                />
               ))}
             </ol>
           </>

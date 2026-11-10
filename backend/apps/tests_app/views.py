@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import transaction
@@ -159,7 +161,7 @@ class TestViewSet(viewsets.ModelViewSet):
     STUDENT_ACTIONS = ('start', 'submit', 'save_answer', 'tab_switch')
     TEACHER_ACTIONS = (
         'create', 'update', 'partial_update', 'destroy', 'activate', 'complete', 'assign', 'duplicate',
-        'answer_key',
+        'answer_key', 'points',
     )
 
     def get_permissions(self):
@@ -307,6 +309,32 @@ class TestViewSet(viewsets.ModelViewSet):
         payload['updated'] = changed
         return Response(payload)
 
+    @action(detail=True, methods=['put', 'post'], url_path='points')
+    def points(self, request, pk=None):
+        """
+        PUT/POST ballarni ommaviy o'zgartirish — faqat DRAFT (faol test 409 test_not_draft), atomik.
+        Body: {"items": [{"question_id", "points"}]} YOKI {"ranges": [{"from": 1, "to": 10, "points": 1.2}]}
+        (from/to — savol tartib raqami, 1 dan). Xato -> 400 `answer_key_errors` (items) yoki `invalid_points` (ranges).
+        Javob: _answer_key_payload + `updated` + `total_points`.
+        """
+        with transaction.atomic():
+            test = Test.objects.select_for_update().get(pk=self.get_object().pk)
+            ensure_draft(test)
+            items = request.data.get('items')
+            if items is None and request.data.get('ranges') is not None:
+                items, err = answer_key.ranges_to_items(test, request.data.get('ranges'))
+                if err:
+                    raise ApiError(err, 'invalid_points')
+            changed, errors = answer_key.apply_points(test, items)
+            if errors:
+                return Response(
+                    {'detail': 'Ballar saqlanmadi: xatolar bor.', 'code': 'answer_key_errors', 'errors': errors},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        payload = self._answer_key_payload(test)
+        payload['updated'] = changed
+        return Response(payload)
+
     def _answer_key_payload(self, test):
         questions = list(test.questions.prefetch_related('choices').order_by('order', 'id'))
         ctx = {'request': self.request}
@@ -314,6 +342,7 @@ class TestViewSet(viewsets.ModelViewSet):
         return {
             'test_id': test.id, 'status': test.status, 'total': len(questions),
             'needs_answers_count': sum(1 for q in data if q['needs_answer']), 'questions': data,
+            'total_points': sum((q.points for q in questions), Decimal('0')),
         }
 
     @action(detail=True, methods=['post'])

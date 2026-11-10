@@ -49,6 +49,7 @@ export default {
     no_assigned_classes: '"Kim yecha oladi" bo\'limida kamida bitta sinfni tanlang yoki testni kod bilan hammaga ochiq qiling.',
     questions_need_answers: 'Savollar tabidagi «Javoblar kaliti» tugmasi orqali hamma savolga to\'g\'ri javob belgilang, so\'ng testni qayta faollashtiring.',
     answer_key_errors: 'Xato ko\'rsatilgan savollardagi javoblarni tuzatib, qayta saqlang.',
+    invalid_points: 'Ballar noto\'g\'ri. Har bir ball 0.1 dan 100 gacha bo\'lsin (ko\'pi bilan 2 ta kasr belgi) va oraliq savollar sonidan oshmasin.',
     test_completed: "Yakunlangan testning kirish sozlamalarini o'zgartirib bo'lmaydi.",
     attempt_taken_over: "Bu urinish boshqa qurilmada davom ettirilmoqda. Bu yerda davom etish uchun tugmani bosing.",
     invalid_device_id: "Brauzer qurilma belgisi yaroqsiz. Sahifani yangilab, qayta urinib ko'ring.",

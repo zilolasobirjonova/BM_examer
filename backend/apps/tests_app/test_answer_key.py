@@ -1,6 +1,7 @@
 """Formulali (OMML) va javobsiz Word import, rasm biriktirish, javoblar kaliti endpointi va faollashtirish cheklovi."""
 import io
 import tempfile
+from decimal import Decimal
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase, override_settings
@@ -13,7 +14,7 @@ from PIL import Image
 from apps.accounts.testing import add_question, add_short_question, client_for, make_subject, make_test, make_user
 
 from . import omml
-from .models import Question
+from .models import Question, Test
 from .word_import import parse_questions_docx, parse_questions_paragraphs, read_docx_paragraphs
 
 DOCX_CT = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
@@ -494,3 +495,123 @@ class AnswerKeyApiTests(TestCase):
         q = Question.objects.get(pk=r.data['question_ids'][0])
         self.assertTrue(q.image.name.startswith('questions/'))
         q.image.delete(save=False)
+
+
+class OlympiadPointsTests(SimpleTestCase):
+    """Javobsiz rejimda avtomatik ball: 1-10 -> 1.2, 11-20 -> 1.8, 21+ -> 2.0 (30 savolda jami 50)."""
+
+    @staticmethod
+    def lines(n, answered=False, explicit=None):
+        out = []
+        for i in range(1, n + 1):
+            out += [f'{i}. Savol {i}' + (f' [{explicit}]' if explicit and i == 2 else ''), 'A) 1', 'B) 2']
+            out.append('Javob: A' if answered else 'Javob:')
+        return out
+
+    def points(self, lines, **kw):
+        items, errors = parse_questions_paragraphs(lines, **kw)
+        self.assertEqual(errors, [])
+        return [i['data']['points'] for i in items]
+
+    def test_split_1_10_11_20_21_plus_total_50(self):
+        pts = self.points(self.lines(30))
+        self.assertEqual(pts[:10], [Decimal('1.2')] * 10)
+        self.assertEqual(pts[10:20], [Decimal('1.8')] * 10)
+        self.assertEqual(pts[20:], [Decimal('2.0')] * 10)
+        self.assertEqual(sum(pts), Decimal('50'))
+
+    def test_explicit_points_win(self):
+        pts = self.points(self.lines(3, explicit='5'))
+        self.assertEqual(pts, [Decimal('1.2'), Decimal('5'), Decimal('1.2')])
+
+    def test_answered_import_keeps_one_point(self):
+        self.assertEqual(self.points(self.lines(12, answered=True)), [Decimal('1')] * 12)
+
+    def test_forced_pending_uses_olympiad_and_disabled_uses_one(self):
+        lines = self.lines(12, answered=True)
+        self.assertEqual(self.points(lines, pending=True)[0], Decimal('1.2'))
+
+
+class PointsApiTests(TestCase):
+    def setUp(self):
+        self.t1 = make_user('pt_t1', 'teacher')
+        self.t2 = make_user('pt_t2', 'teacher')
+        self.admin = make_user('pt_adm', 'admin')
+        self.student = make_user('pt_s', 'student')
+        self.test = make_test(self.t1, make_subject())
+        self.qs = [add_question(self.test) for _ in range(5)]
+        self.c = client_for(self.t1)
+        self.url = f'/api/tests/{self.test.id}/points/'
+        self.key_url = f'/api/tests/{self.test.id}/answer-key/'
+
+    def pts(self):
+        return [Question.objects.get(pk=q.id).points for q in self.qs]
+
+    def test_ranges_apply_and_total(self):
+        r = self.c.put(
+            self.url, {'ranges': [{'from': 1, 'to': 2, 'points': 1.2}, {'from': 3, 'to': 99, 'points': '1,8'}]},
+            format='json',
+        )
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(self.pts(), [Decimal('1.2')] * 2 + [Decimal('1.8')] * 3)
+        self.assertEqual(Decimal(str(r.data['total_points'])), Decimal('7.8'))
+        self.assertEqual(len(r.data['updated']), 5)
+
+    def test_items(self):
+        r = self.c.post(self.url, {'items': [{'question_id': self.qs[0].id, 'points': 0.1}]}, format='json')
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(self.pts()[0], Decimal('0.10'))
+
+    def test_validation_and_atomicity(self):
+        before = self.pts()
+        good = {'question_id': self.qs[0].id, 'points': 3}
+        for bad in (
+            {'question_id': self.qs[1].id, 'points': 0},
+            {'question_id': self.qs[1].id, 'points': 101},
+            {'question_id': self.qs[1].id, 'points': 1.234},
+            {'question_id': self.qs[1].id, 'points': 'abc'},
+            {'question_id': self.qs[1].id, 'points': True},
+            {'question_id': self.qs[1].id},
+            {'question_id': 999999, 'points': 1},
+            good,
+        ):
+            r = self.c.put(self.url, {'items': [good, bad]}, format='json')
+            self.assertEqual((r.status_code, r.data['code']), (400, 'answer_key_errors'), bad)
+            self.assertEqual(self.pts(), before)
+        for body in ({}, {'items': []}, {'ranges': []}):
+            self.assertEqual(self.c.put(self.url, body, format='json').status_code, 400)
+        for ranges in ([{'from': 0, 'to': 2, 'points': 1}], [{'from': 3, 'to': 2, 'points': 1}],
+                       [{'from': 1, 'to': 2, 'points': 0}], [{'from': 9, 'to': 12, 'points': 1}]):
+            r = self.c.put(self.url, {'ranges': ranges}, format='json')
+            self.assertEqual((r.status_code, r.data['code']), (400, 'invalid_points'), ranges)
+        self.assertEqual(self.pts(), before)
+
+    def test_permissions_and_active(self):
+        body = {'ranges': [{'from': 1, 'to': 5, 'points': 2}]}
+        self.assertEqual(client_for(self.t2).put(self.url, body, format='json').status_code, 404)
+        self.assertEqual(client_for(self.student).put(self.url, body, format='json').status_code, 403)
+        self.assertEqual(client_for().put(self.url, body, format='json').status_code, 401)
+        self.assertEqual(client_for(self.admin).put(self.url, body, format='json').status_code, 200)
+        Test.objects.filter(pk=self.test.pk).update(status='active')
+        r = self.c.put(self.url, body, format='json')
+        self.assertEqual((r.status_code, r.data['code']), (409, 'test_not_draft'))
+
+    def test_answer_key_accepts_points(self):
+        q = self.qs[0]
+        cid = q.choices.exclude(is_correct=True).first().id
+        r = self.c.put(
+            self.key_url,
+            {'answers': [{'question_id': q.id, 'choice_ids': [cid], 'points': 2.5},
+                         {'question_id': self.qs[1].id, 'points': 4}]},
+            format='json',
+        )
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(self.pts()[:2], [Decimal('2.5'), Decimal('4')])
+        self.assertTrue(Question.objects.get(pk=q.id).choices.get(pk=cid).is_correct)
+        for bad in (0, 100.5, 'x', 1.234):
+            r = self.c.put(
+                self.key_url,
+                {'answers': [{'question_id': q.id, 'choice_ids': [cid], 'points': bad}]}, format='json',
+            )
+            self.assertEqual((r.status_code, r.data['code']), (400, 'answer_key_errors'), bad)
+        self.assertEqual(self.pts()[0], Decimal('2.5'))
