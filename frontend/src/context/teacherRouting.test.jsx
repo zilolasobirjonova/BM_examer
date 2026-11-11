@@ -26,6 +26,7 @@ vi.mock('../api/tests', () => ({
   listTests: vi.fn(),
   getTest: vi.fn(),
   listTestQuestions: vi.fn(),
+  getAnswerKeySummary: vi.fn().mockResolvedValue({ needs_answers_count: 0 }),
   createTest: vi.fn(),
   updateTest: vi.fn(),
   deleteTest: vi.fn(),
