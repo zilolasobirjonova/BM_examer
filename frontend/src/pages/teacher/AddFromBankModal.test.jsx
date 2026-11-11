@@ -10,7 +10,10 @@ import { axeViolations, formatViolations } from '../../test/axe';
 import { makeUser } from '../../test/renderApp';
 
 vi.mock('../../api/banks', () => ({ listBanks: vi.fn(), listBankQuestions: vi.fn(), addBankToTest: vi.fn() }));
-vi.mock('../../api/tests', () => ({ listTestQuestions: vi.fn() }));
+vi.mock('../../api/tests', () => ({
+  listTestQuestions: vi.fn(),
+  getAnswerKeySummary: vi.fn().mockResolvedValue({ needs_answers_count: 0 }),
+}));
 vi.mock('../../api/questions', () => ({
   createQuestion: vi.fn(),
   updateQuestion: vi.fn(),
