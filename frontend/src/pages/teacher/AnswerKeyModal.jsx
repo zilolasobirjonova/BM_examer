@@ -242,6 +242,7 @@ export default function AnswerKeyModal({ testId, onClose }) {
     setRangeError(result.error);
     if (!result.error) {
       setPointEdits(result.points);
+      setDistOpen(false); // qo'llangach panel yig'iladi: savollar ro'yxatiga joy qoladi
       toast.success(t('questions.answerKey.rangesApplied'));
     }
   };
