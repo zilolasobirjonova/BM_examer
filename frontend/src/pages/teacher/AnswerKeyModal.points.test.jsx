@@ -107,4 +107,33 @@ describe('AnswerKeyModal: ball taqsimoti', () => {
     await screen.findAllByTestId('ak-row');
     expect(formatViolations(await axeViolations(document.body))).toBe('');
   });
+
+  it('panel yig‘iladi (aria-expanded); Jami yopiq holatda ham ko‘rinadi; qiymatlar saqlanadi', async () => {
+    const user = userEvent.setup();
+    renderModal();
+    await screen.findAllByTestId('ak-row');
+    const toggle = screen.getByRole('button', { name: 'Ball taqsimoti' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true'); // jsdom (keng ekran): ochiq
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById(toggle.getAttribute('aria-controls'))).not.toBeVisible();
+    expect(screen.getByTestId('ak-total')).toBeVisible();
+    expect(screen.getByTestId('ak-total')).toHaveTextContent('Jami: 25 ball');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(document.querySelector('.ak-dist')).getAllByRole('spinbutton')[2].value).toBe('1.2');
+  });
+
+  it('telefonda (<=560px) panel default yopiq', async () => {
+    const orig = window.matchMedia;
+    window.matchMedia = (query) => ({ matches: query.includes('560px'), media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+    try {
+      renderModal();
+      await screen.findAllByTestId('ak-row');
+      expect(screen.getByRole('button', { name: 'Ball taqsimoti' })).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.getByTestId('ak-total')).toHaveTextContent('Jami: 25 ball');
+    } finally {
+      window.matchMedia = orig;
+    }
+  });
 });

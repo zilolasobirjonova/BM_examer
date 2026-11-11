@@ -32,13 +32,37 @@ export default function useTabSwitchTracker({ active, onSwitch, throttleMs = TAB
     let away = false;
     let lastCountedAt = -Infinity;
 
+    // Sahifa yuklanishi/yangilanishi (F5, yorliqni yopish) chiqish emas: `beforeunload` dialogi oynani blur qiladi va
+    // brauzer unload paytida to'liq ekrandan chiqaradi. `beforeunload` dan keyin hodisalar sanalmaydi; foydalanuvchi
+    // dialogda "Qolish"ni tanlasa, fokus qaytganda (yoki kiritishda) bayroq tushadi. `pagehide` — qaytmas.
+    let unloading = false;
+    let clearTimer = null;
+    const onBeforeUnload = () => {
+      unloading = true;
+    };
+    const onPageHide = () => {
+      unloading = true;
+    };
+    const onPageShow = (e) => {
+      if (e.persisted) unloading = false; // bfcache'dan qaytish
+    };
+    function onRefocus() {
+      // setTimeout 0: dialog vaqtida navbatga tushgan blur/fullscreenchange bayroq tushishidan OLDIN qayta ishlansin.
+      clearTimeout(clearTimer);
+      clearTimer = setTimeout(() => {
+        unloading = false;
+      }, 0);
+    }
+
     const count = () => {
+      if (unloading) return;
       const now = Date.now();
       if (now - lastCountedAt < throttleMs) return;
       lastCountedAt = now;
       onSwitchRef.current?.();
     };
     const leave = () => {
+      if (unloading) return;
       if (away) return;
       away = true;
       count();
@@ -62,8 +86,17 @@ export default function useTabSwitchTracker({ active, onSwitch, throttleMs = TAB
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('blur', onBlur);
     window.addEventListener('focus', back);
+    window.addEventListener('focus', onRefocus);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
     if (fullscreen) document.addEventListener('fullscreenchange', onFullscreen);
     return () => {
+      clearTimeout(clearTimer);
+      window.removeEventListener('focus', onRefocus);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pageshow', onPageShow);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('blur', onBlur);
       window.removeEventListener('focus', back);

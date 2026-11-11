@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiCheck, FiChevronsDown, FiPlus, FiSave, FiX } from 'react-icons/fi';
+import { FiCheck, FiChevronDown, FiChevronsDown, FiPlus, FiSave, FiX } from 'react-icons/fi';
 import { getAnswerKey, saveAnswerKey } from '../../api/tests';
 import { Badge, Button, ConfirmModal, ErrorState, Modal, Skeleton } from '../../components/common';
 import MathRenderer from '../../components/common/MathRenderer';
@@ -209,6 +209,8 @@ export default function AnswerKeyModal({ testId, onClose }) {
   const [edits, setEdits] = useState({}); // faqat o'zgartirilgan savollar; qolganlari `initial` dan
   const initialPts = useMemo(() => initialPoints(questions), [questions]);
   const [pointEdits, setPointEdits] = useState({}); // {id: "1.2"} — faqat o'zgartirilgan ballar
+  // "Ball taqsimoti" paneli: telefonda (<=560px) default yopiq (sarlavha ekranni egallamasin), kompyuterda ochiq.
+  const [distOpen, setDistOpen] = useState(() => !(typeof window !== 'undefined' && window.matchMedia?.('(max-width: 560px)').matches));
   const [ranges, setRanges] = useState(DEFAULT_RANGES);
   const [rangeError, setRangeError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -366,7 +368,7 @@ export default function AnswerKeyModal({ testId, onClose }) {
           <p>{t('questions.answerKey.empty')}</p>
         ) : (
           <>
-            <div className="ak-head">
+            <div className={`ak-head${distOpen ? ' ak-head--dist-open' : ''}`}>
               <p className="ak-head__intro">{t('questions.answerKey.intro')}</p>
               <div className="ak-progress">
                 <p className="ak-progress__label" role="status" aria-live="polite" data-testid="ak-progress">
@@ -387,9 +389,24 @@ export default function AnswerKeyModal({ testId, onClose }) {
                 </Button>
               </div>
               <section className="ak-dist" aria-labelledby="ak-dist-title">
-                <h3 className="ak-dist__title" id="ak-dist-title">
-                  {t('questions.answerKey.distTitle')}
-                </h3>
+                <div className="ak-dist__bar">
+                  <h3 className="ak-dist__title" id="ak-dist-title">
+                    <button
+                      type="button"
+                      className="ak-dist__toggle"
+                      aria-expanded={distOpen}
+                      aria-controls="ak-dist-panel"
+                      onClick={() => setDistOpen((v) => !v)}
+                    >
+                      <FiChevronDown className="ak-dist__chev" aria-hidden="true" />
+                      {t('questions.answerKey.distTitle')}
+                    </button>
+                  </h3>
+                  <p className="ak-dist__total" role="status" aria-live="polite" data-testid="ak-total">
+                    {t('questions.answerKey.total', { total: sum.total })}
+                  </p>
+                </div>
+                <div className="ak-dist__panel" id="ak-dist-panel" hidden={!distOpen}>
                 <div className="ak-dist__rows">
                   {ranges.map((r, i) => (
                     <div className="ak-dist__row" key={i}>
@@ -428,15 +445,13 @@ export default function AnswerKeyModal({ testId, onClose }) {
                   <Button variant="secondary" size="sm" onClick={applyDistribution}>
                     {t('questions.answerKey.applyRanges')}
                   </Button>
-                  <p className="ak-dist__total" role="status" aria-live="polite" data-testid="ak-total">
-                    {t('questions.answerKey.total', { total: sum.total })}
-                  </p>
                 </div>
                 {rangeError && (
                   <p className="ak-dist__error" role="alert">
                     {t(rangeError === 'range' ? 'questions.answerKey.rangeInvalid' : 'questions.answerKey.pointsInvalid', { min: POINTS_MIN, max: POINTS_MAX })}
                   </p>
                 )}
+                </div>
               </section>
               <p className="ak-head__keys">{t('questions.answerKey.keysHint')}</p>
             </div>

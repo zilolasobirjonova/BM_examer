@@ -170,4 +170,36 @@ describe('useTabSwitchTracker: to‘liq ekrandan chiqish (fullscreen=true)', () 
     fsm.leave();
     expect(onSwitch).not.toHaveBeenCalled();
   });
+
+  describe('sahifa yuklanishi/yangilanishi chiqish emas', () => {
+    it('beforeunload dan keyingi blur/visibility/fullscreen sanalmaydi', () => {
+      const fs = mockFullscreen();
+      const onSwitch = vi.fn();
+      renderHook(() => useTabSwitchTracker({ active: true, onSwitch, fullscreen: true }));
+      window.dispatchEvent(new Event('beforeunload'));
+      hide();
+      fs.leave();
+      expect(onSwitch).not.toHaveBeenCalled();
+      fs.restore();
+    });
+
+    it('pagehide dan keyingi hodisalar sanalmaydi', () => {
+      const onSwitch = vi.fn();
+      renderHook(() => useTabSwitchTracker({ active: true, onSwitch }));
+      window.dispatchEvent(new Event('pagehide'));
+      hide();
+      expect(onSwitch).not.toHaveBeenCalled();
+    });
+
+    it('beforeunload dialogida "Qolish": fokus qaytgach haqiqiy chiqish yana sanaladi', () => {
+      const onSwitch = vi.fn();
+      renderHook(() => useTabSwitchTracker({ active: true, onSwitch }));
+      window.dispatchEvent(new Event('beforeunload'));
+      hide(); // dialog tufayli blur
+      show(); // "Qolish"
+      vi.advanceTimersByTime(2000);
+      hide();
+      expect(onSwitch).toHaveBeenCalledTimes(1);
+    });
+  });
 });

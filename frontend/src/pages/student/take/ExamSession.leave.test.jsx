@@ -289,6 +289,31 @@ describe('ExamSession: bitta chiqish = bitta hisob (debounce)', () => {
   });
 });
 
+describe('ExamSession: sahifa yangilanishi (F5) chiqish hisoblanmaydi', () => {
+  it('beforeunload/pagehide dan keyingi blur + to‘liq ekrandan chiqish: so‘rov YO‘Q', async () => {
+    fsm = mockFullscreen({ startActive: true });
+    renderExam(startData({ requireFullscreen: true }));
+    act(() => {
+      window.dispatchEvent(new Event('beforeunload'));
+    });
+    leave();
+    act(() => fsm.leave());
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(api.registerTabSwitch).not.toHaveBeenCalled();
+  });
+
+  it('mount paytida to‘liq ekran yo‘q: chiqish yuborilmaydi, "to‘liq ekranga qaytish" oynasi chiqadi', async () => {
+    fsm = mockFullscreen({ startActive: false });
+    renderExam(startData({ requireFullscreen: true }));
+    await screen.findByRole('alertdialog');
+    await new Promise((r) => setTimeout(r, 30));
+    expect(api.registerTabSwitch).not.toHaveBeenCalled();
+  });
+});
+
 describe('ExamSession: xatolar', () => {
   it('tarmoq xatosi: shu hodisa qayta uriniladi (eksponensial), keyin muvaffaqiyat; hodisa yo‘qolmaydi', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout'] });

@@ -457,8 +457,66 @@
   color: var(--danger-text, var(--text));
   font-size: 0.85rem;
 }
-@media (max-width: 480px) {
+/* Panel sarlavhasi: yig'ish tugmasi (44px) + doim ko'rinadigan "Jami" */
+.ak-dist__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.ak-dist__title {
+  margin: 0;
+}
+.ak-dist__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ak-dist__toggle:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
+  border-radius: var(--radius-sm);
+}
+.ak-dist__chev {
+  transition: transform 0.15s ease;
+  transform: rotate(-90deg);
+}
+.ak-dist__toggle[aria-expanded='true'] .ak-dist__chev {
+  transform: none;
+}
+.ak-dist__panel {
+  margin-top: 6px;
+}
+.ak-dist__panel[hidden] {
+  display: none;
+}
+.ak-dist__foot {
+  margin-top: 8px;
+}
+
+/* Telefon: ixcham sarlavha — yopiq panelda sticky (ro'yxatga >=60% balandlik), ochiq panelda oddiy skroll */
+@media (max-width: 560px) {
   .ak-head {
-    position: static; /* ball paneli bilan sticky sarlavha ekranni egallamasin */
+    margin: -8px -12px 8px;
+    padding: 6px 12px 6px;
+  }
+  .ak-head--dist-open {
+    position: static;
+  }
+  .ak-dist {
+    margin-top: 4px;
+    padding: 0 8px;
+  }
+  .ak-progress {
+    gap: 4px 10px;
   }
 }
