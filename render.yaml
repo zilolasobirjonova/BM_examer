@@ -1,0 +1,111 @@
+# Render Blueprint: BM Examer (backend web service + frontend static site + PostgreSQL).
+# SINALMAGAN: Render'ga hali yuklanmagan (batafsil: DEPLOY_RENDER.md). Plan nomlari/narxlar o'zgarishi mumkin:
+# https://render.com/pricing va https://render.com/docs/blueprint-spec bilan solishtiring.
+#
+# MUHIM CHEKLOVLAR (free planlar):
+#  - free web service 15 daqiqa trafiksiz qolsa UXLAYDI; keyingi so'rov ~30-60 s kutadi (imtihon paytida xavfli).
+#  - free PostgreSQL yaratilgandan 30 kun o'tgach O'CHIRILADI (zaxirasiz); production uchun pullik plan.
+#  - free web service'da DOIMIY DISK YO'Q: yuklangan rasmlar (avatar, savol rasmi) qayta deploydan keyin YO'QOLADI.
+#    Doimiy disk uchun web plan'ni 'starter' ga o'zgartiring va quyidagi `disk:` blokini oching.
+#  - free web service'da Shell va preDeployCommand yo'q: migrate/ensure_admin start buyrug'ida bajariladi.
+# Maxfiy qiymatlar (sync: false) Dashboard'da KO'LDA kiritiladi; bu faylda haqiqiy maxfiy qiymat YO'Q.
+
+databases:
+  - name: bm-examer-db
+    databaseName: bm_examer
+    user: bm_examer
+    plan: free            # production: basic-256mb yoki yuqori (free 30 kundan keyin o'chadi)
+    ipAllowList: []       # tashqaridan ulanish yopiq; kerak bo'lsa Dashboard'dan o'z IP'ingizni qo'shing
+
+services:
+  # ---------------- Backend (Django + gunicorn) ----------------
+  - type: web
+    name: bm-examer-api
+    runtime: python
+    plan: free            # production: starter (uxlamaydi; doimiy disk faqat pullik planda)
+    region: frankfurt     # DB bilan BIR XIL region bo'lishi shart
+    rootDir: backend
+    buildCommand: pip install -r requirements-prod.txt && python manage.py collectstatic --noinput
+    # migrate har ishga tushishda (idempotent); ensure_admin env bo'lmasa jim o'tadi.
+    startCommand: >-
+      python manage.py migrate --noinput &&
+      python manage.py ensure_admin &&
+      gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --timeout 120 --access-logfile - --error-logfile -
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"   # avtomatik deploy o'chiq: deploy'ni qo'lda boshqarasiz (xohlasangiz "commit" qiling)
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.0     # loyiha 3.14 da yozilgan; Render qo'llamasa 3.13.x ga tushiring (Dockerfile ham 3.14)
+      - key: WEB_CONCURRENCY
+        value: "2"        # free: 512 MB RAM; starter: 2-3
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true   # Render tasodifiy 256-bit qiymat yaratadi; o'zgartirsangiz BARCHA sessiyalar bekor bo'ladi
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bm-examer-db
+          property: connectionString
+      # HTTPS Render'ning proxy'sida tugaydi: X-Forwarded-Proto ga ishonamiz + HTTPS redirect + HSTS (avval 300 s!)
+      - key: DJANGO_BEHIND_PROXY
+        value: "1"
+      - key: DJANGO_SECURE_SSL_REDIRECT
+        value: "1"
+      - key: DJANGO_SECURE_HSTS_SECONDS
+        value: "300"      # hammasi ishlagach 31536000 ga ko'taring (DEPLOY_RENDER.md)
+      # ---- Birinchi deploy'dan KEYIN Dashboard'da to'ldiriladi (frontend URL'i ma'lum bo'lgach) ----
+      - key: DJANGO_CORS_ALLOWED_ORIGINS
+        sync: false       # masalan https://bm-examer.onrender.com (frontend manzili, slashsiz)
+      - key: SITE_URL
+        sync: false       # xuddi shu frontend manzili (sertifikat QR-kodi uchun)
+      # CSRF_TRUSTED_ORIGINS API (JWT, headerda) uchun kerak emas; faqat /admin/ POST uchun: backend o'z URL'i
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        sync: false       # masalan https://bm-examer-api.onrender.com
+      # ---- Birinchi admin (yaratilgach BM_ADMIN_PASSWORD ni O'CHIRING) ----
+      - key: BM_ADMIN_USERNAME
+        sync: false
+      - key: BM_ADMIN_PASSWORD
+        sync: false
+      - key: SITE_NAME
+        value: BM Examer
+      # ---- /media/: free'da vaqtinchalik; Django o'zi beradi (faqat rasmlar). Doimiy disk ulansangiz MEDIA_ROOT ni o'zgartiring ----
+      - key: DJANGO_SERVE_MEDIA
+        value: "1"
+    # --- Doimiy disk (FAQAT pullik plan; free'da bu blok deploy'ni rad etadi) ---
+    # disk:
+    #   name: bm-media
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    # va envVars ga:  - key: DJANGO_MEDIA_ROOT
+    #                   value: /var/data/media
+
+  # ---------------- Frontend (Vite SPA, Static Site: bepul, uxlamaydi) ----------------
+  - type: web
+    name: bm-examer
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_API_URL
+        sync: false       # backend manzili + /api, slashsiz: https://bm-examer-api.onrender.com/api (BUILD paytida kiradi)
+    routes:
+      # SPA: barcha yo'llar index.html ga (React Router). /assets/* haqiqiy fayllar — rewrite faqat topilmaganlarga ta'sir qiladi
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN

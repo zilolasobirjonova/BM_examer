@@ -35,7 +35,7 @@
 .erate__fill {
   display: block;
   height: 100%;
-  background: var(--chart-2);
+  background: var(--chart-1);
 }
 .erate--hard .erate__fill {
   background: var(--chart-5);
@@ -44,7 +44,7 @@
   background: var(--chart-4);
 }
 .erate--easy .erate__fill {
-  background: var(--chart-3);
+  background: var(--chart-6);
 }
 .wchoices summary {
   cursor: pointer;

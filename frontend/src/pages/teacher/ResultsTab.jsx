@@ -38,7 +38,7 @@ function ByClass({ rows }) {
           max={100}
           nameLabel={t('teacher.dashboard.perClass.name')}
           valueLabel={t('teacher.dashboard.avgPct')}
-          color="var(--chart-2)"
+          color="var(--chart-1)"
           emptyText={t('teacher.dashboard.perClass.empty')}
           data={rows.map((r) => ({ id: r.class_id, name: r.name, value: Number(fmt(r.avg_percentage)), students: r.students, attempts: r.attempts, max: `${fmt(r.max_percentage)}%` }))}
           extraColumns={[

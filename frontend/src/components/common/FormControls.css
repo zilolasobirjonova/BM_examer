@@ -50,3 +50,15 @@
 .checkbox .field__hint {
   margin-top: 2px;
 }
+
+/* Mobil: belgilash katagi qatori ~44px bosiladigan (katak 24px qoladi; label ham bosadi) */
+@media (max-width: 560px) {
+  .checkbox__input {
+    margin-block: 10px;
+  }
+  .checkbox__label {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

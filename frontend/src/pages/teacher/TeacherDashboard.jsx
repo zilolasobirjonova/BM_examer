@@ -90,7 +90,7 @@ function StatsSection({ stats }) {
                 max={100}
                 nameLabel={t('common.test')}
                 valueLabel={t('teacher.dashboard.avgPct')}
-                color="var(--chart-2)"
+                color="var(--chart-1)"
                 emptyText={t('teacher.dashboard.noAttempts')}
                 hasData={(data.per_test || []).some((t) => t.attempts > 0)}
                 data={(data.per_test || [])
@@ -114,7 +114,7 @@ function StatsSection({ stats }) {
                 max={100}
                 nameLabel={t('teacher.dashboard.perClass.name')}
                 valueLabel={t('teacher.dashboard.avgPct')}
-                color="var(--chart-3)"
+                color="var(--chart-2)"
                 emptyText={t('teacher.dashboard.perClass.empty')}
                 data={(data.per_class || []).map((c) => ({ id: c.id, name: c.name, value: Math.round(Number(c.avg_percentage) * 10) / 10, students: c.students, attempts: c.attempts }))}
                 extraColumns={[

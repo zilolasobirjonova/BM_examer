@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import atexit
+import importlib.util
 import os
 import shutil
 import sys
@@ -41,7 +42,20 @@ SECRET_KEY = os.environ.get(
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
-ALLOWED_HOSTS = [h for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if h]
+
+
+def _env_list(name, default=''):
+    return [v.strip() for v in os.environ.get(name, default).split(',') if v.strip()]
+
+
+ALLOWED_HOSTS = _env_list('DJANGO_ALLOWED_HOSTS')
+# Render har web service uchun RENDER_EXTERNAL_HOSTNAME (xxx.onrender.com) ni o'zi beradi — qo'lda yozish shart emas.
+_render_host = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip()
+if _render_host and _render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
+# Prodda (HTTPS, boshqa origin'dan POST: admin paneli) CSRF uchun ishonchli origin'lar, sxema bilan:
+# DJANGO_CSRF_TRUSTED_ORIGINS=https://bm-examer-api.onrender.com
+CSRF_TRUSTED_ORIGINS = _env_list('DJANGO_CSRF_TRUSTED_ORIGINS')
 
 if not DEBUG and SECRET_KEY.startswith('django-insecure'):
     raise ImproperlyConfigured(
@@ -86,6 +100,8 @@ if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
     # HTTPS ni reverse proxy (nginx) tugatsa, SSL redirect va proxy header ni env bilan yoqing
     SECURE_SSL_REDIRECT = _env_bool('DJANGO_SECURE_SSL_REDIRECT')
+    # Platforma health-check'i (Render) HTTP orqali keladi: redirect uni buzmasin
+    SECURE_REDIRECT_EXEMPT = [r'^healthz/?$']
     SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_SECURE_HSTS_SECONDS', '0'))
     SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool('DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS')
     SECURE_HSTS_PRELOAD = _env_bool('DJANGO_SECURE_HSTS_PRELOAD')
@@ -117,6 +133,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # WhiteNoise (admin paneli static'i) — SecurityMiddleware'dan keyin; quyida faqat prodda qo'shiladi
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -125,6 +142,21 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
+# WhiteNoise: prodda (DEBUG=0) gunicorn admin paneli static fayllarini o'zi beradi (nginx/CDN siz, masalan Render).
+# Lokal (DEBUG=1) va testlarda ulanmaydi. Paket requirements-prod.txt da; o'rnatilmagan bo'lsa ogohlantirish
+# chiqadi va ilova ishlaydi (faqat /admin/ CSS'siz) — API'ga ta'sir qilmaydi.
+USE_WHITENOISE = False
+if not DEBUG:
+    if importlib.util.find_spec('whitenoise') is not None:
+        MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
+        USE_WHITENOISE = True
+    else:
+        warnings.warn(
+            "whitenoise o'rnatilmagan: /admin/ static fayllari berilmaydi (pip install -r requirements-prod.txt).",
+            RuntimeWarning,
+            stacklevel=2,
+        )
 
 ROOT_URLCONF = 'config.urls'
 
@@ -192,8 +224,19 @@ STATIC_URL = 'static/'
 # `manage.py collectstatic` shu yerga yig'adi (admin panel CSS/JS) — nginx shu papkani /static/ sifatida beradi
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+if USE_WHITENOISE:
+    STORAGES = {
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+    }
+
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+# Yuklangan fayllar (avatar, savol rasmi). Prodda DOIMIY diskka yo'naltiring (Render persistent disk: /var/data/media),
+# aks holda fayllar qayta deploydan keyin yo'qoladi.
+MEDIA_ROOT = Path(os.environ['DJANGO_MEDIA_ROOT']) if os.environ.get('DJANGO_MEDIA_ROOT') else BASE_DIR / 'media'
+# /media/ ni Django o'zi beradi: DEBUG=1 da doim; prodda nginx/CDN bo'lmasa DJANGO_SERVE_MEDIA=1 (config/media.py:
+# faqat rasm kengaytmalari, nosniff, ro'yxat yo'q).
+SERVE_MEDIA = DEBUG or _env_bool('DJANGO_SERVE_MEDIA')
 
 AUTH_USER_MODEL = 'accounts.User'
 
@@ -283,13 +326,7 @@ CORS_EXPOSE_HEADERS = ['Retry-After', 'Content-Disposition', 'X-Created-Count']
 CORS_ALLOW_HEADERS = (*default_headers, 'x-device-id')
 
 # Prodda: DJANGO_CORS_ALLOWED_ORIGINS=https://exam.example.com (vergul bilan, sxema bilan)
-CORS_ALLOWED_ORIGINS = [
-    o.strip()
-    for o in os.environ.get(
-        'DJANGO_CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173'
-    ).split(',')
-    if o.strip()
-]
+CORS_ALLOWED_ORIGINS = _env_list('DJANGO_CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173')
 
 # Logging: hammasi console'ga (systemd/docker log'ni o'zi yig'adi). Daraja: DJANGO_LOG_LEVEL (default INFO).
 LOG_LEVEL = os.environ.get('DJANGO_LOG_LEVEL', 'INFO').upper()

@@ -161,7 +161,7 @@ function ResultsSection() {
                 max={100}
                 nameLabel={t('admin.dashboard.results.perTestName')}
                 valueLabel={t('admin.dashboard.results.perTestValue')}
-                color="var(--chart-2)"
+                color="var(--chart-1)"
                 emptyText={t('admin.dashboard.results.scoreEmpty')}
                 hasData={(data.per_test || []).some((item) => item.attempts > 0)}
                 data={(data.per_test || [])

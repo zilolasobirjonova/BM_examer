@@ -91,3 +91,28 @@
     width: 110px;
   }
 }
+
+/* Mobil tap-target (<=560px, WCAG 2.5.5): ro'yxat/karta havolalari ~44px bosiladigan balandlikda.
+   Ko'rinish buzilmasin deb kattalik padding + teng manfiy margin bilan beriladi (joylashuv o'zgarmaydi).
+   Matn ichidagi (paragraf) havolalarga TEGILMAYDI. */
+@media (max-width: 560px) {
+  a.cell-title,
+  .section-head__link,
+  .row-links a,
+  .test-card__title a,
+  .page-header__back {
+    display: inline-block;
+    padding-block: 11px;
+    margin-block: -11px;
+  }
+  .section-head__link {
+    display: block;
+    width: fit-content;
+  }
+  .row-links {
+    gap: 4px 14px;
+  }
+  .row-links a {
+    min-width: 44px;
+  }
+}

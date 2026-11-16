@@ -2,6 +2,7 @@
   --stat-base: var(--primary);
   --stat-rgb: var(--primary-rgb);
   --stat-color: var(--primary-text);
+  --stat-tint: 18%;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -15,25 +16,21 @@
   -webkit-backdrop-filter: blur(14px);
 }
 
+/* Yagona ko'k palitra: ikonlar bitta ko'k oilasida, ochiqlik (to'ldirish kuchi) bilan ajraladi.
+   Faqat xato (danger) semantik qizil qoladi. Ikon rangi doim --primary-text (AA kontrast ikkala temada). */
 .stat-card--success {
-  --stat-base: var(--success);
-  --stat-rgb: var(--success-rgb);
-  --stat-color: var(--success-text);
+  --stat-tint: 30%;
 }
 .stat-card--warning {
-  --stat-base: var(--warning);
-  --stat-rgb: var(--warning-rgb);
-  --stat-color: var(--warning-text);
+  --stat-tint: 10%;
+}
+.stat-card--info {
+  --stat-tint: 24%;
 }
 .stat-card--danger {
   --stat-base: var(--danger);
   --stat-rgb: var(--danger-rgb);
   --stat-color: var(--danger-text);
-}
-.stat-card--info {
-  --stat-base: var(--info);
-  --stat-rgb: var(--info-rgb);
-  --stat-color: var(--info-text);
 }
 
 .stat-card__icon {
@@ -45,7 +42,7 @@
   height: 44px;
   border-radius: var(--radius-md);
   background: rgb(var(--stat-rgb) / 18%);
-  background: color-mix(in srgb, var(--stat-base) 18%, transparent);
+  background: color-mix(in srgb, var(--stat-base) var(--stat-tint), transparent);
   color: var(--stat-color);
   font-size: 1.3rem;
 }
