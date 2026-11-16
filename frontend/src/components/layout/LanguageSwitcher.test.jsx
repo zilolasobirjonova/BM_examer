@@ -161,15 +161,15 @@ describe('til almashtirilganda sahifa matni o‘zgaradi (qayta yuklanmasdan)', (
     const user = userEvent.setup();
     renderPage(<Navbar onMenuClick={() => {}} />, { user: student });
     expect(screen.getByRole('button', { name: /Foydalanuvchi menyusi: Ali Karimov/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Mavzu:/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /rejimga o'tish$/ })).toBeInTheDocument();
     await pick(user, 'Русский');
     expect(await screen.findByRole('button', { name: /Меню пользователя: Ali Karimov/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Тема:/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Переключить на светлую тему/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Открыть меню' })).toBeInTheDocument();
     await pick(user, 'English');
     expect(await screen.findByRole('button', { name: /User menu: Ali Karimov/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open menu' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Theme:/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Switch to light mode/ })).toBeInTheDocument();
   });
 });
 

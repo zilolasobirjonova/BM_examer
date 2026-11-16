@@ -1,52 +1,26 @@
-import { useCallback, useId, useRef, useState } from 'react';
-import useDismissable from '../../hooks/useDismissable';
 import useTheme from '../../hooks/useTheme';
 import { useT } from '../../i18n';
-import ThemeRadioGroup from './ThemeRadioGroup';
 import { MODE_ICONS } from './themeIcons';
 import './Navbar.css';
 import './ThemeToggle.css';
 
+const { light: SunIcon, dark: MoonIcon } = MODE_ICONS;
+
 /**
- * Ko'rinish almashtirgich (Navbar, Login/Register/ChangePassword): disclosure naqshi — tugma joriy rejimni ikonka + matn bilan
- * ko'rsatadi ("Mavzu: Avto"), bosilganda "Rejim" paneli ochiladi (Avto / Yorug' / Qorong'i). Esc / tashqariga bosish yopadi.
- * Rang palitrasi bitta (ko'k-oltin), tanlov faqat rejim.
+ * Tema tugmasi (Navbar, Login/Register/ChangePassword, public header): faqat ikonka, bosilganda darhol Yorug' <-> Qorong'i.
+ * Ikonka JORIY temani ko'rsatadi (qorong'i = oy, yorug' = quyosh); aria-label — bosilsa nima bo'lishi ("Yorug' rejimga o'tish").
+ * aria-pressed qo'yilmagan: label amalni aytadi va holat bilan o'zgaradi; ikkalasi birga ekran o'qigichni chalg'itadi. Enter/Space — native.
  */
 export default function ThemeToggle() {
-  const { mode } = useTheme();
+  const { theme, toggle } = useTheme();
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef(null);
-  const triggerRef = useRef(null);
-  const panelId = useId();
-  const close = useCallback(() => setOpen(false), []);
-  useDismissable({ open, onClose: close, containerRef: wrapRef, triggerRef });
-  const Icon = MODE_ICONS[mode];
-  const modeName = t(`layout.theme.mode.${mode}`);
-  const name = t('layout.theme.toggle', { mode: modeName });
-
+  const name = t(`layout.theme.switchTo.${theme === 'dark' ? 'light' : 'dark'}`);
   return (
-    <div className="theme-toggle" ref={wrapRef}>
-      <button
-        ref={triggerRef}
-        type="button"
-        className="icon-btn theme-toggle__trigger"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        aria-label={name}
-        title={name}
-      >
-        <Icon aria-hidden="true" />
-        <span className="theme-toggle__label" aria-hidden="true">
-          {modeName}
-        </span>
-      </button>
-      {open && (
-        <div className="theme-toggle__panel" id={panelId}>
-          <ThemeRadioGroup heading />
-        </div>
-      )}
-    </div>
+    <button type="button" className="icon-btn theme-switch" onClick={toggle} aria-label={name} title={name}>
+      <span className="theme-toggle__icons" data-theme-icon={theme} aria-hidden="true">
+        <SunIcon className="theme-toggle__icon theme-toggle__icon--sun" />
+        <MoonIcon className="theme-toggle__icon theme-toggle__icon--moon" />
+      </span>
+    </button>
   );
 }

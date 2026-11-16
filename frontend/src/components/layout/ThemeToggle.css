@@ -136,3 +136,38 @@
 .lang-radios .theme-opt__body {
   min-width: 108px;
 }
+
+/* ---- Tema tugmasi: bitta ikonka tugma (44px), bosilganda Yorug' <-> Qorong'i ---- */
+.theme-switch {
+  width: 44px;
+  height: 44px;
+}
+.theme-toggle__icons {
+  position: relative;
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+}
+.theme-toggle__icon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity var(--t-fast), transform 0.3s ease;
+}
+/* Ikonka JORIY temani ko'rsatadi: qorong'i = oy, yorug' = quyosh; almashganda aylanib silliq o'tadi. */
+.theme-toggle__icons[data-theme-icon='dark'] .theme-toggle__icon--sun,
+.theme-toggle__icons[data-theme-icon='light'] .theme-toggle__icon--moon {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+.theme-toggle__icons[data-theme-icon='dark'] .theme-toggle__icon--moon,
+.theme-toggle__icons[data-theme-icon='light'] .theme-toggle__icon--sun {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle__icon {
+    transition: none;
+  }
+}

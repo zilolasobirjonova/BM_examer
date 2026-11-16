@@ -92,7 +92,7 @@ describe('index.html', () => {
     expect(applyBrandToHtml(rawHtml, 'Maktab 1')).toContain('<title>Maktab 1</title>');
     expect(applyBrandToHtml(rawHtml, 'M', 'https://exam.uz')).toContain('property="og:image" content="https://exam.uz/icons/icon-512.png"');
   });
-  it('theme-init.js tashqi sinxron skript (inline emas); meta color-scheme default dark', () => {
+  it('theme-init.js tashqi sinxron skript (inline emas); meta color-scheme default dark (theme-init.js tizim/saqlangan temaga moslaydi)', () => {
     expect(rawHtml).toMatch(/<script src="\/theme-init\.js"><\/script>/);
     expect(rawHtml).not.toMatch(/<script>(?!\s*<\/script>)/);
   });

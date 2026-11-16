@@ -26,9 +26,9 @@ export default {
     loggedOut: 'You have signed out',
   },
   theme: {
-    toggle: 'Theme: {mode}',
+    switchTo: { light: 'Switch to light mode', dark: 'Switch to dark mode' },
     modeLabel: 'Mode',
-    mode: { auto: 'Auto', light: 'Light', dark: 'Dark' },
+    mode: { light: 'Light', dark: 'Dark' },
   },
   language: {
     label: 'Language',

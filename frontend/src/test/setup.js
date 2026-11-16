@@ -31,10 +31,10 @@ client.defaults.adapter = (config) => {
   return realAdapter(config);
 };
 
-// jsdom'da matchMedia yo'q (react-hot-toast ishlatadi).
+// jsdom'da matchMedia yo'q (react-hot-toast ishlatadi). Test tizimi = qorong'i (prefers-color-scheme: dark), ya'ni boshlang'ich tema 'dark'.
 if (!window.matchMedia) {
   window.matchMedia = (query) => ({
-    matches: false,
+    matches: /dark/.test(query),
     media: query,
     onchange: null,
     addEventListener: () => {},

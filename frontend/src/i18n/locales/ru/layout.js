@@ -26,9 +26,9 @@ export default {
     loggedOut: 'Вы вышли из системы',
   },
   theme: {
-    toggle: 'Тема: {mode}',
+    switchTo: { light: 'Переключить на светлую тему', dark: 'Переключить на тёмную тему' },
     modeLabel: 'Режим',
-    mode: { auto: 'Авто', light: 'Светлая', dark: 'Тёмная' },
+    mode: { light: 'Светлая', dark: 'Тёмная' },
   },
   language: {
     label: 'Язык',

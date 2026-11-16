@@ -26,9 +26,9 @@ export default {
     loggedOut: 'Tizimdan chiqdingiz',
   },
   theme: {
-    toggle: 'Mavzu: {mode}',
+    switchTo: { light: "Yorug' rejimga o'tish", dark: "Qorong'i rejimga o'tish" },
     modeLabel: 'Rejim',
-    mode: { auto: 'Avto', light: "Yorug'", dark: "Qorong'i" },
+    mode: { light: "Yorug'", dark: "Qorong'i" },
   },
   language: {
     label: 'Til',

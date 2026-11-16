@@ -9,7 +9,7 @@ import { makeUser } from '../test/renderApp';
 import { renderPage } from '../test/renderPage';
 import { axeViolations, formatViolations } from '../test/axe';
 
-// Bosqich 15: Profil "Ko'rinish" kartasi — "Til" va "Rejim" (Avto/Yorug'/Qorong'i) guruhlari.
+// Profil "Ko'rinish" kartasi — "Til" va "Rejim" (Yorug'/Qorong'i) guruhlari.
 const USER = makeUser('student', { id: 9, username: 'stu', first_name: 'Ali', last_name: 'Valiyev', email: 'a@x.uz', phone: '+998901234567' });
 
 beforeEach(() => {
@@ -26,13 +26,13 @@ async function openCard() {
 }
 
 describe("Profil: 'Ko'rinish' kartasi", () => {
-  it("ikkita radiogroup: 'Til' va 'Rejim' (3); rang sxemasi tanlovi yo'q", async () => {
+  it("ikkita radiogroup: 'Til' va 'Rejim' (2); rang sxemasi tanlovi yo'q", async () => {
     const card = await openCard();
     const groups = within(card).getAllByRole('radiogroup');
     expect(groups).toHaveLength(2);
     expect(within(card).getByRole('radiogroup', { name: 'Til' })).toBeInTheDocument();
     const modeGroup = within(card).getByRole('radiogroup', { name: 'Rejim' });
-    expect(within(modeGroup).getAllByRole('radio').map((r) => r.value)).toEqual(['auto', 'light', 'dark']);
+    expect(within(modeGroup).getAllByRole('radio').map((r) => r.value)).toEqual(['light', 'dark']);
     expect(within(card).queryByRole('radiogroup', { name: 'Rang sxemasi' })).not.toBeInTheDocument();
     expect(document.documentElement).not.toHaveAttribute('data-scheme');
   });

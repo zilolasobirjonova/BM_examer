@@ -2,18 +2,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as themeUtil from './theme';
-import { DEFAULT_MODE, THEME_COLORS, applyTheme, normalizeMode, resolveTheme } from './theme';
+import { THEME_COLORS, THEME_MODES, applyTheme, normalizeMode, oppositeTheme } from './theme';
 
 describe('theme util', () => {
-  it("normalizeMode: auto/light/dark o'zgarmaydi, qolgani (bo'sh ham) -> dark (NFR-2 default)", () => {
-    expect(DEFAULT_MODE).toBe('dark');
-    expect(['auto', 'light', 'dark', 'x', null, undefined, ''].map(normalizeMode)).toEqual(['auto', 'light', 'dark', 'dark', 'dark', 'dark', 'dark']);
+  it("THEME_MODES faqat light/dark (Avto yo'q)", () => {
+    expect([...THEME_MODES]).toEqual(['light', 'dark']);
+    expect(themeUtil.resolveTheme).toBeUndefined();
+    expect(themeUtil.MODE_LABELS).toBeUndefined();
   });
-  it('resolveTheme', () => {
-    expect(resolveTheme('light', true)).toBe('light');
-    expect(resolveTheme('dark', false)).toBe('dark');
-    expect(resolveTheme('auto', true)).toBe('dark');
-    expect(resolveTheme('auto', false)).toBe('light');
+  it("normalizeMode: light/dark o'zgarmaydi; auto/noma'lum/bo'sh -> tizim sozlamasi", () => {
+    const vals = ['light', 'dark', 'auto', 'x', null, undefined, ''];
+    expect(vals.map((v) => normalizeMode(v, true))).toEqual(['light', 'dark', 'dark', 'dark', 'dark', 'dark', 'dark']);
+    expect(vals.map((v) => normalizeMode(v, false))).toEqual(['light', 'dark', 'light', 'light', 'light', 'light', 'light']);
+  });
+  it('oppositeTheme', () => {
+    expect(oppositeTheme('dark')).toBe('light');
+    expect(oppositeTheme('light')).toBe('dark');
   });
   it("rang sxemasi API'si yo'q (palitra bitta)", () => {
     for (const k of ['SCHEMES', 'DEFAULT_SCHEME', 'normalizeScheme', 'readStoredScheme', 'writeStoredScheme', 'SCHEME_KEY']) expect(themeUtil[k], k).toBeUndefined();
@@ -21,19 +25,20 @@ describe('theme util', () => {
   it("THEME_COLORS[rejim]: ko'k palitra --bg si", () => {
     expect(THEME_COLORS).toEqual({ dark: '#0b1220', light: '#f6f8fc' });
   });
-  it("applyTheme: data-theme va theme-color rejimga mos; data-scheme qo'yilmaydi", () => {
-    document.head.innerHTML = '<meta name="color-scheme" content="dark light"><meta name="theme-color" content="x" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="x" media="(prefers-color-scheme: light)">';
+  it("applyTheme: data-theme, color-scheme va ikkala theme-color tanlangan temada; data-scheme qo'yilmaydi", () => {
+    document.head.innerHTML = '<meta name="color-scheme" content="dark"><meta name="theme-color" content="x" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="x" media="(prefers-color-scheme: light)">';
     document.documentElement.removeAttribute('data-scheme');
     const colors = () => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content);
-    applyTheme('auto', 'dark');
+    applyTheme('dark');
     expect(document.documentElement).not.toHaveAttribute('data-scheme');
-    expect(colors()).toEqual([THEME_COLORS.dark, THEME_COLORS.light]);
-    applyTheme('light', 'light');
+    expect(colors()).toEqual([THEME_COLORS.dark, THEME_COLORS.dark]);
+    applyTheme('light');
+    expect(document.querySelector('meta[name="color-scheme"]').content).toBe('light');
     expect(colors()).toEqual([THEME_COLORS.light, THEME_COLORS.light]);
   });
   it("applyTheme: meta bo'lmasa ham yiqilmaydi", () => {
     document.head.innerHTML = '';
-    expect(() => applyTheme('auto', 'dark')).not.toThrow();
+    expect(() => applyTheme('dark')).not.toThrow();
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
   });
 });
@@ -46,49 +51,53 @@ describe("public/theme-init.js (birinchi paint'dan oldin)", () => {
   const setSystem = (dark) => {
     window.matchMedia = (q) => ({ matches: /dark/.test(q) ? dark : !dark });
   };
+  const theme = () => document.documentElement.getAttribute('data-theme');
+  const metaColors = () => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content);
   beforeEach(() => {
     localStorage.clear();
     document.documentElement.removeAttribute('data-theme');
-    document.head.innerHTML = `<meta name="color-scheme" content="dark light">
+    document.head.innerHTML = `<meta name="color-scheme" content="dark">
       <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
       <meta name="theme-color" content="#f6f8fc" media="(prefers-color-scheme: light)">`;
   });
   afterEach(() => {
     window.matchMedia = original;
   });
-  const theme = () => document.documentElement.getAttribute('data-theme');
 
-  it("saqlangan qiymat yo'q -> dark (tizim yorug' bo'lsa ham); meta dark ga moslashadi", () => {
-    setSystem(false);
-    run();
-    expect(theme()).toBe('dark');
-    expect(document.querySelector('meta[name="color-scheme"]').content).toBe('dark');
-    expect(metaColors()).toEqual([THEME_COLORS.dark, THEME_COLORS.dark]);
-    setSystem(true);
-    run();
-    expect(theme()).toBe('dark');
-  });
-  it("saqlangan 'auto' o'zgarmaydi -> tizim; color-scheme 'dark light'", () => {
-    localStorage.setItem('bm_theme', 'auto');
+  it("saqlangan qiymat yo'q -> tizim sozlamasi; meta moslashadi", () => {
     setSystem(false);
     run();
     expect(theme()).toBe('light');
-    expect(document.querySelector('meta[name="color-scheme"]').content).toBe('dark light');
-    expect(metaColors()).toEqual([THEME_COLORS.dark, THEME_COLORS.light]);
+    expect(document.querySelector('meta[name="color-scheme"]').content).toBe('light');
+    expect(metaColors()).toEqual([THEME_COLORS.light, THEME_COLORS.light]);
     setSystem(true);
     run();
     expect(theme()).toBe('dark');
+    expect(metaColors()).toEqual([THEME_COLORS.dark, THEME_COLORS.dark]);
   });
-  it('eski light/dark aniq tanlov; meta moslashadi', () => {
+  it("saqlangan light/dark tizimga qaramaydi", () => {
     setSystem(true);
     localStorage.setItem('bm_theme', 'light');
     run();
     expect(theme()).toBe('light');
-    expect(document.querySelector('meta[name="color-scheme"]').content).toBe('light');
-    expect([...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content)).toEqual([THEME_COLORS.light, THEME_COLORS.light]);
+    expect(metaColors()).toEqual([THEME_COLORS.light, THEME_COLORS.light]);
+    setSystem(false);
+    localStorage.setItem('bm_theme', 'dark');
+    run();
+    expect(theme()).toBe('dark');
   });
-  const metaColors = () => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content);
-  it("eski bm_scheme (emerald/rose/noma'lum) e'tiborsiz: xato yo'q, data-scheme qo'yilmaydi, ko'k theme-color; bm_theme saqlanadi", () => {
+  it("eski 'auto' va noma'lum qiymat -> tizim sozlamasi (xatosiz)", () => {
+    for (const old of ['auto', 'zzz', '']) {
+      localStorage.setItem('bm_theme', old);
+      setSystem(false);
+      expect(run).not.toThrow();
+      expect(theme()).toBe('light');
+      setSystem(true);
+      run();
+      expect(theme()).toBe('dark');
+    }
+  });
+  it("eski bm_scheme e'tiborsiz: xato yo'q, data-scheme qo'yilmaydi; bm_theme saqlanadi", () => {
     setSystem(false);
     localStorage.setItem('bm_theme', 'dark');
     for (const old of ['rose', 'emerald', 'neon']) {
@@ -99,32 +108,18 @@ describe("public/theme-init.js (birinchi paint'dan oldin)", () => {
       expect(metaColors()).toEqual([THEME_COLORS.dark, THEME_COLORS.dark]);
     }
   });
-  it("auto da har bir theme-color o'z rangida", () => {
-    setSystem(true);
-    localStorage.setItem('bm_theme', 'auto');
-    run();
-    expect(theme()).toBe('dark');
-    expect(metaColors()).toEqual([THEME_COLORS.dark, THEME_COLORS.light]);
-    expect(document.querySelector('meta[name="color-scheme"]').content).toBe('dark light');
-  });
-  it("noto'g'ri qiymat -> dark; auto + matchMedia yo'q yoki storage xatosi -> dark", () => {
-    setSystem(false);
-    localStorage.setItem('bm_theme', 'zzz');
-    run();
-    expect(theme()).toBe('dark');
-    localStorage.setItem('bm_theme', 'auto');
-    run();
-    expect(theme()).toBe('light');
+  it("matchMedia yo'q yoki storage xatosi -> dark/tizim", () => {
     window.matchMedia = undefined;
     run();
     expect(theme()).toBe('dark');
+    setSystem(false);
     const orig = Storage.prototype.getItem;
     Storage.prototype.getItem = () => {
       throw new Error('blocked');
     };
     try {
       run();
-      expect(theme()).toBe('dark');
+      expect(theme()).toBe('light');
     } finally {
       Storage.prototype.getItem = orig;
     }
