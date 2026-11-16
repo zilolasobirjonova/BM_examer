@@ -26,11 +26,9 @@ export default {
     loggedOut: 'You have signed out',
   },
   theme: {
-    toggle: 'Theme: {mode}, {scheme}',
+    toggle: 'Theme: {mode}',
     modeLabel: 'Mode',
-    schemeLabel: 'Color scheme',
     mode: { auto: 'Auto', light: 'Light', dark: 'Dark' },
-    scheme: { blue: 'Blue-gold', emerald: 'Emerald', rose: 'Pink rose' },
   },
   language: {
     label: 'Language',

@@ -26,11 +26,9 @@ export default {
     loggedOut: 'Tizimdan chiqdingiz',
   },
   theme: {
-    toggle: 'Mavzu: {mode}, {scheme}',
+    toggle: 'Mavzu: {mode}',
     modeLabel: 'Rejim',
-    schemeLabel: 'Rang sxemasi',
     mode: { auto: 'Avto', light: "Yorug'", dark: "Qorong'i" },
-    scheme: { blue: "Ko'k-oltin", emerald: 'Zumrad', rose: 'Pushti gul' },
   },
   language: {
     label: 'Til',

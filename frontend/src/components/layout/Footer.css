@@ -15,11 +15,15 @@
 .footer {
   position: relative;
 }
-.footer__floral {
+.footer__line {
   position: absolute;
-  top: -7px;
+  top: -1px;
   left: 0;
   right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgb(var(--accent-rgb) / 70%) 50%, transparent);
+  opacity: 0.8;
+  pointer-events: none;
 }
 
 /* Bosqich 14b: ommaviy havolalar (Biz haqimizda / Yo'riqnoma / Sertifikatni tekshirish). Tegish maydoni >= 44px (mobil). */

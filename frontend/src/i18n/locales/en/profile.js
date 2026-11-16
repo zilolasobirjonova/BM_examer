@@ -42,6 +42,5 @@ export default {
   appearance: {
     title: 'Appearance',
     modeHint: 'Auto follows your device setting (light / dark) and changes along with it.',
-    schemeHint: 'The color scheme is independent of the mode: it works with any mode.',
   },
 };

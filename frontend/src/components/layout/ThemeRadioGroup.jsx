@@ -8,7 +8,7 @@ import './ThemeToggle.css';
 
 /**
  * Rejim tanlovi (Avto / Yorug' / Qorong'i): native radio'lar (strelka tugmalari va guruh semantikasi brauzerdan).
- * Tanlangan variant rangga emas, belgi (check) va qalin yozuvga ham tayanadi. Rang sxemasidan MUSTAQIL (SchemeRadioGroup).
+ * Tanlangan variant rangga emas, belgi (check) va qalin yozuvga ham tayanadi.
  * `heading` — ko'rinadigan sarlavha (aria-labelledby); aks holda faqat aria-label.
  */
 export default function ThemeRadioGroup({ label, heading = false, className = '' }) {

@@ -18,7 +18,6 @@ import useRobots from './hooks/useRobots';
 import useMediaQuery from './hooks/useMediaQuery';
 import { MOBILE_QUERY, toasterProps } from './utils/toastConfig';
 import { ROLES } from './utils/roles';
-import { SchemeFloralSprite } from './components/common/Floral';
 import { loaders } from './utils/routeLoaders';
 
 // Admin/teacher sahifalari (recharts, KaTeX) va profil faqat kerak bo'lganda yuklanadi — boshlang'ich bundle kichik qoladi.
@@ -61,7 +60,6 @@ export default function App() {
 
   return (
     <NotificationsProvider>
-      <SchemeFloralSprite />
       <Routes>
         {/* "/": mehmon -> landing, kirgan foydalanuvchi -> o'z paneli (RootRoute). Ommaviy sahifalar autentifikatsiyasiz ochiladi. */}
         <Route index element={<RootRoute />} />

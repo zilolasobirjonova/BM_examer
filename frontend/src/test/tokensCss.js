@@ -1,9 +1,8 @@
 // Rang tokenlarini src/styles/index.css dan statik o'qish + WCAG 2.x kontrast hisobi (test va qo'lda o'lchash uchun).
-// Tuzilma: :root (umumiy) + :root[data-theme=X] (rejim) + :root[data-scheme=S][data-theme=X] (sxema x rejim) bloklari.
+// Tuzilma: :root (umumiy) + :root[data-theme=X] (rejim) bloklari; palitra bitta (ko'k-oltin).
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-export const SCHEMES = ['blue', 'emerald', 'rose'];
 export const MODES = ['light', 'dark'];
 
 export function readCss(file = 'src/styles/index.css') {
@@ -31,18 +30,12 @@ function blockFor(css, selector) {
   return out;
 }
 
-/** { 'blue/dark': {...tokens}, ... } — :root + rejim + sxema bloklari birlashtirilgan. */
+/** { dark: {...tokens}, light: {...tokens} } — :root + rejim bloklari birlashtirilgan. */
 export function loadTokens(css = readCss()) {
   const base = blockFor(css, ':root');
   const result = {};
-  for (const scheme of SCHEMES) {
-    for (const mode of MODES) {
-      result[`${scheme}/${mode}`] = {
-        ...base,
-        ...blockFor(css, `:root[data-theme='${mode}']`),
-        ...blockFor(css, `:root[data-scheme='${scheme}'][data-theme='${mode}']`),
-      };
-    }
+  for (const mode of MODES) {
+    result[mode] = { ...base, ...blockFor(css, `:root[data-theme='${mode}']`) };
   }
   return result;
 }

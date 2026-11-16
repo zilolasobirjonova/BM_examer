@@ -8,6 +8,7 @@ import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import './styles/index.css';
 import './styles/pages.css';
+import './components/common/Decor.css';
 import { installGlobalErrorHandlers } from './utils/globalErrors';
 import { I18nProvider, initI18n } from './i18n';
 

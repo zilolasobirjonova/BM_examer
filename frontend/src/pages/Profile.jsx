@@ -3,7 +3,6 @@ import toast from 'react-hot-toast';
 import { FiAward, FiKey, FiLayers, FiSave, FiSun, FiTrash2, FiUser } from 'react-icons/fi';
 import { changePassword, requestTeacher, updateProfile } from '../api/auth';
 import MyClasses from '../components/classes/MyClasses';
-import SchemeRadioGroup from '../components/layout/SchemeRadioGroup';
 import ThemeRadioGroup from '../components/layout/ThemeRadioGroup';
 import { Avatar, Badge, Button, ConfirmModal, Input, PageHeader, Select } from '../components/common';
 import useAuth from '../hooks/useAuth';
@@ -424,9 +423,6 @@ function AppearanceCard() {
       <div className="profile-appearance__gap" />
       <p className="profile-hint">{t('profile.appearance.modeHint')}</p>
       <ThemeRadioGroup heading />
-      <div className="profile-appearance__gap" />
-      <p className="profile-hint">{t('profile.appearance.schemeHint')}</p>
-      <SchemeRadioGroup heading />
     </section>
   );
 }

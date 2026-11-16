@@ -1,0 +1,80 @@
+/* Dekorativ bezaklar: faqat CSS (qo'shimcha DOM/rasm yo'q), pointer-events yo'q, past opacity, ranglar tokenlardan (--deco-line, --accent-rgb). */
+/* Login/Register: burchaklarda konsentrik yoylar (chap-yuqori — asosiy rang, o'ng-pastki — oltin) */
+.auth-page::before,
+.auth-page::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  width: clamp(180px, 32vw, 380px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  --deco-x: 0%;
+  --deco-y: 0%;
+  background: repeating-radial-gradient(circle at var(--deco-x) var(--deco-y), transparent 0 20px, var(--deco-line) 20px 21.5px);
+  -webkit-mask-image: radial-gradient(circle at var(--deco-x) var(--deco-y), #000 0, transparent 75%);
+  mask-image: radial-gradient(circle at var(--deco-x) var(--deco-y), #000 0, transparent 75%);
+}
+.auth-page::before {
+  top: 0;
+  left: 0;
+}
+.auth-page::after {
+  right: 0;
+  bottom: 0;
+  --deco-x: 100%;
+  --deco-y: 100%;
+  background: repeating-radial-gradient(circle at 100% 100%, transparent 0 20px, rgb(var(--accent-rgb) / 30%) 20px 21.5px);
+}
+
+/* PageHeader: o'ng-yuqori burchakda nuqtali to'r */
+.page-header::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  z-index: -1;
+  width: 96px;
+  height: 60px;
+  pointer-events: none;
+  background: radial-gradient(circle, var(--deco-line) 1.3px, transparent 1.8px) 0 0 / 12px 12px;
+  -webkit-mask-image: linear-gradient(225deg, #000, transparent 85%);
+  mask-image: linear-gradient(225deg, #000, transparent 85%);
+}
+
+/* EmptyState: qisqa ikki rangli chiziq */
+.state-box:not(.state-box--compact)::before {
+  content: '';
+  width: 56px;
+  height: 3px;
+  margin-bottom: 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--primary) 0 62%, rgb(var(--accent-rgb)) 62% 100%);
+  opacity: 0.75;
+}
+
+/* Landing hero: burchaklarda konsentrik yoylar va nuqtali to'r (matn ostida, z-index 0) */
+.hero::before,
+.hero::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+.hero::before {
+  top: 0;
+  right: 0;
+  width: clamp(150px, 30vw, 320px);
+  aspect-ratio: 1;
+  background: repeating-radial-gradient(circle at 100% 0, transparent 0 18px, var(--deco-line) 18px 19.5px);
+  -webkit-mask-image: radial-gradient(circle at 100% 0, #000 0, transparent 72%);
+  mask-image: radial-gradient(circle at 100% 0, #000 0, transparent 72%);
+}
+.hero::after {
+  left: 0;
+  bottom: 0;
+  width: clamp(120px, 24vw, 240px);
+  height: clamp(80px, 16vw, 150px);
+  background: radial-gradient(circle, rgb(var(--accent-rgb) / 55%) 1.4px, transparent 2px) 0 0 / 14px 14px;
+  -webkit-mask-image: linear-gradient(45deg, #000, transparent 85%);
+  mask-image: linear-gradient(45deg, #000, transparent 85%);
+}

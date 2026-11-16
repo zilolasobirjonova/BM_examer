@@ -42,6 +42,5 @@ export default {
   appearance: {
     title: "Ko'rinish",
     modeHint: "Avto — qurilmangiz sozlamasiga (yorug' / qorong'i) mos keladi va u o'zgarsa birga o'zgaradi.",
-    schemeHint: "Rang sxemasi rejimdan mustaqil: istalgan rejim bilan birga ishlaydi.",
   },
 };

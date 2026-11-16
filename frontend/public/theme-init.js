@@ -1,17 +1,14 @@
-// Birinchi paint'dan oldin saqlangan mavzu va rang sxemasini qo'llash (yonib ketishning oldini oladi). Sinxron, tashqi fayl (CSP: inline yo'q).
+// Birinchi paint'dan oldin saqlangan mavzuni qo'llash (yonib ketishning oldini oladi). Sinxron, tashqi fayl (CSP: inline yo'q).
 // Qoidalar src/utils/theme.js bilan BIR XIL (o'zgartirsangiz ikkalasini yangilang; test: src/utils/theme.test.js):
 //   bm_theme  = 'light' | 'dark' -> aniq tanlov; 'auto' -> tizim sozlamasi (faqat foydalanuvchi tanlagan bo'lsa); boshqa/bo'sh -> 'dark' (default).
-//   bm_scheme = 'blue' | 'emerald' | 'rose'; boshqa/bo'sh -> 'blue' (standart). <html data-scheme> va theme-color meta shunga mos.
+//   Eski `bm_scheme` kaliti e'tiborsiz qoldiriladi (palitra bitta — ko'k).
 (function () {
   var mode = 'dark';
-  var scheme = 'blue';
   try {
     var saved = localStorage.getItem('bm_theme');
     if (saved === 'light' || saved === 'dark' || saved === 'auto') mode = saved;
-    var savedScheme = localStorage.getItem('bm_scheme');
-    if (savedScheme === 'emerald' || savedScheme === 'rose') scheme = savedScheme;
   } catch {
-    /* storage yo'q: dark + blue */
+    /* storage yo'q: dark */
   }
   var theme = mode;
   if (mode === 'auto') {
@@ -25,13 +22,8 @@
   }
   var doc = document;
   doc.documentElement.setAttribute('data-theme', theme);
-  doc.documentElement.setAttribute('data-scheme', scheme);
-  // theme-color = shu sxema/rejimdagi --bg (src/utils/theme.js: THEME_COLORS)
-  var colors = {
-    blue: { dark: '#0b1220', light: '#f6f8fc' },
-    emerald: { dark: '#08181a', light: '#f2f8f6' },
-    rose: { dark: '#1d0f1f', light: '#fff7fa' },
-  }[scheme];
+  // theme-color = shu rejimdagi --bg (src/utils/theme.js: THEME_COLORS)
+  var colors = { dark: '#0b1220', light: '#f6f8fc' };
   if (mode !== 'auto') {
     var cs = doc.querySelector('meta[name="color-scheme"]');
     if (cs) cs.setAttribute('content', mode);

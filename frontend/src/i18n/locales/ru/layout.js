@@ -26,11 +26,9 @@ export default {
     loggedOut: 'Вы вышли из системы',
   },
   theme: {
-    toggle: 'Тема: {mode}, {scheme}',
+    toggle: 'Тема: {mode}',
     modeLabel: 'Режим',
-    schemeLabel: 'Цветовая схема',
     mode: { auto: 'Авто', light: 'Светлая', dark: 'Тёмная' },
-    scheme: { blue: 'Сине-золотая', emerald: 'Изумруд', rose: 'Розовая' },
   },
   language: {
     label: 'Язык',

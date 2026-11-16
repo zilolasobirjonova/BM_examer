@@ -9,12 +9,11 @@ import { makeUser } from '../test/renderApp';
 import { renderPage } from '../test/renderPage';
 import { axeViolations, formatViolations } from '../test/axe';
 
-// Bosqich 15: Profil "Ko'rinish" kartasi — "Rejim" (Avto/Yorug'/Qorong'i) va "Rang sxemasi" (3 variant) mustaqil guruhlari.
+// Bosqich 15: Profil "Ko'rinish" kartasi — "Til" va "Rejim" (Avto/Yorug'/Qorong'i) guruhlari.
 const USER = makeUser('student', { id: 9, username: 'stu', first_name: 'Ali', last_name: 'Valiyev', email: 'a@x.uz', phone: '+998901234567' });
 
 beforeEach(() => {
   localStorage.clear();
-  document.documentElement.removeAttribute('data-scheme');
   tokenStorage.clear();
   tokenStorage.setTokens({ access: 'A', refresh: 'R' });
   client.defaults.adapter = makeAdapter(() => ({ status: 200, data: {} })).adapter;
@@ -26,43 +25,36 @@ async function openCard() {
   return heading.closest('section');
 }
 
-describe("Profil: 'Ko'rinish' kartasi — rang sxemasi tanlagichi", () => {
-  it("ikkita radiogroup: 'Rejim' (3) va 'Rang sxemasi' (3, matn nomlari bilan); standart = Ko'k-oltin", async () => {
+describe("Profil: 'Ko'rinish' kartasi", () => {
+  it("ikkita radiogroup: 'Til' va 'Rejim' (3); rang sxemasi tanlovi yo'q", async () => {
     const card = await openCard();
     const groups = within(card).getAllByRole('radiogroup');
-    expect(groups).toHaveLength(3); // Bosqich 16a: + 'Til' (interfeys tili)
+    expect(groups).toHaveLength(2);
     expect(within(card).getByRole('radiogroup', { name: 'Til' })).toBeInTheDocument();
-    expect(within(card).getByRole('radiogroup', { name: 'Rejim' })).toBeInTheDocument();
-    const schemes = within(card).getByRole('radiogroup', { name: 'Rang sxemasi' });
-    const radios = within(schemes).getAllByRole('radio');
-    expect(radios.map((r) => r.value)).toEqual(['blue', 'emerald', 'rose']);
-    expect(within(schemes).getByRole('radio', { name: "Ko'k-oltin" })).toBeChecked();
-    expect(within(schemes).getByRole('radio', { name: 'Zumrad' })).not.toBeChecked();
-    expect(within(schemes).getByRole('radio', { name: 'Pushti gul' })).not.toBeChecked();
-    expect(document.documentElement).toHaveAttribute('data-scheme', 'blue');
+    const modeGroup = within(card).getByRole('radiogroup', { name: 'Rejim' });
+    expect(within(modeGroup).getAllByRole('radio').map((r) => r.value)).toEqual(['auto', 'light', 'dark']);
+    expect(within(card).queryByRole('radiogroup', { name: 'Rang sxemasi' })).not.toBeInTheDocument();
+    expect(document.documentElement).not.toHaveAttribute('data-scheme');
   });
 
-  it("tanlash <html data-scheme> va localStorage (bm_scheme) ga yoziladi; rejim guruhi tegilmaydi", async () => {
+  it("rejim tanlash localStorage (bm_theme) ga yoziladi, bm_scheme yozilmaydi", async () => {
     const user = userEvent.setup();
     const card = await openCard();
     const modeGroup = within(card).getByRole('radiogroup', { name: 'Rejim' });
     expect(within(modeGroup).getByRole('radio', { name: "Qorong'i" })).toBeChecked();
-    await user.click(within(card).getByRole('radio', { name: 'Pushti gul' }));
-    expect(document.documentElement).toHaveAttribute('data-scheme', 'rose');
-    expect(localStorage.getItem('bm_scheme')).toBe('rose');
-    expect(localStorage.getItem('bm_theme')).toBeNull();
-    expect(within(modeGroup).getByRole('radio', { name: "Qorong'i" })).toBeChecked();
+    await user.click(within(modeGroup).getByRole('radio', { name: "Yorug'" }));
+    expect(localStorage.getItem('bm_theme')).toBe('light');
+    expect(localStorage.getItem('bm_scheme')).toBeNull();
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
   });
 
-  it("klaviatura: Tab bilan guruhga kirib, strelka bilan sxema almashadi", async () => {
+  it("klaviatura: strelka bilan rejim almashadi", async () => {
     const user = userEvent.setup();
     const card = await openCard();
-    within(card).getByRole('radio', { name: "Ko'k-oltin" }).focus();
-    await user.keyboard('{ArrowDown}');
-    expect(within(card).getByRole('radio', { name: 'Zumrad' })).toBeChecked();
-    expect(document.documentElement).toHaveAttribute('data-scheme', 'emerald');
+    const modeGroup = within(card).getByRole('radiogroup', { name: 'Rejim' });
+    within(modeGroup).getByRole('radio', { name: "Qorong'i" }).focus();
     await user.keyboard('{ArrowUp}');
-    expect(within(card).getByRole('radio', { name: "Ko'k-oltin" })).toBeChecked();
+    expect(within(modeGroup).getByRole('radio', { name: "Yorug'" })).toBeChecked();
   });
 
   it('axe: kartada buzilish yo\'q', async () => {

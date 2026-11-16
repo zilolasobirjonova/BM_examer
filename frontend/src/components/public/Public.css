@@ -133,27 +133,9 @@
   color: var(--primary-text);
   font-weight: 600;
 }
-.hero__floral {
-  position: absolute;
-  width: 90px;
-  height: 90px;
-  z-index: 0;
-}
-.hero__floral--rose {
-  top: -14px;
-  right: -10px;
-}
-.hero__floral--daisy {
-  bottom: -18px;
-  left: -12px;
-}
 @media (max-width: 560px) {
   .hero__actions .btn {
     flex: 1 1 100%;
-  }
-  .hero__floral {
-    width: 64px;
-    height: 64px;
   }
 }
 

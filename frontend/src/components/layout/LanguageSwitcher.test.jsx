@@ -172,3 +172,24 @@ describe('til almashtirilganda sahifa matni o‘zgaradi (qayta yuklanmasdan)', (
     expect(screen.getByRole('button', { name: /^Theme:/ })).toBeInTheDocument();
   });
 });
+
+describe('LanguageSwitcher: bayroqlar', () => {
+  it("tugmada joriy til bayrog'i (dekorativ svg) + kod; panelda har tilda bayroq, matn nomi va aria-hidden", async () => {
+    const user = userEvent.setup();
+    const { container } = renderPage(<LanguageSwitcher />);
+    const trigger = screen.getByRole('button', { name: "Til: O'zbekcha" });
+    const flag = trigger.querySelector('svg.flag');
+    expect(flag).toHaveAttribute('aria-hidden', 'true');
+    expect(trigger).toHaveTextContent('UZ');
+    await user.click(trigger);
+    const radios = screen.getAllByRole('radio');
+    expect(radios).toHaveLength(3);
+    for (const r of radios) {
+      const body = r.nextElementSibling;
+      expect(body.querySelector('svg.flag')).toHaveAttribute('aria-hidden', 'true');
+      expect(body.textContent.trim().length).toBeGreaterThan(2); // til nomi matn sifatida qoladi
+    }
+    const violations = await axeViolations(container);
+    expect(violations, formatViolations(violations)).toEqual([]);
+  });
+});

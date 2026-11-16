@@ -42,12 +42,3 @@
 .page-header {
   position: relative;
 }
-.page-header .page-header__floral {
-  position: absolute;
-  top: -14px;
-  right: -8px;
-  z-index: -1;
-  width: 72px;
-  height: 72px;
-  opacity: 0.35;
-}

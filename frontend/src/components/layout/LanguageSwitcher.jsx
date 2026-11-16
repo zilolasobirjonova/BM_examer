@@ -1,7 +1,8 @@
 import { useCallback, useId, useRef, useState } from 'react';
-import { FiCheck, FiGlobe } from 'react-icons/fi';
+import { FiCheck } from 'react-icons/fi';
 import useDismissable from '../../hooks/useDismissable';
 import { LANGS, LANG_NAMES, useI18n } from '../../i18n';
+import Flag from './Flag';
 import './Navbar.css';
 import './ThemeToggle.css';
 
@@ -25,6 +26,7 @@ function LanguageRadios({ onPick, className = '', ariaLabel }) {
             lang={code}
           />
           <span className="theme-opt__body">
+            <Flag lang={code} />
             <span className="theme-opt__text" lang={code}>
               {LANG_NAMES[code]}
             </span>
@@ -38,8 +40,8 @@ function LanguageRadios({ onPick, className = '', ariaLabel }) {
 
 /**
  * Interfeys tili tanlagichi (O'zbekcha / Русский / English — har tilning O'Z nomi bilan).
- *  - `variant="menu"` (standart; Navbar, ommaviy sarlavha, Login/Register): ixcham disclosure (globus + "UZ"), ochilganda panel ichida
- *    native radiogroup. Mobilda faqat belgi + kod: joy tejaladi.
+ *  - `variant="menu"` (standart; Navbar, ommaviy sarlavha, Login/Register): ixcham disclosure (joriy til bayrog'i + "UZ"), ochilganda panel ichida
+ *    native radiogroup. Mobilda faqat bayroq + kod: joy tejaladi.
  *  - `variant="radios"` (Profil "Ko'rinish" kartasi): to'g'ridan-to'g'ri radiogroup.
  * Almashtirish sahifani qayta yuklamaydi: til paketi yuklangach (dinamik chunk) barcha matnlar bir zumda yangilanadi.
  */
@@ -67,7 +69,7 @@ export default function LanguageSwitcher({ variant = 'menu', className = '' }) {
         aria-label={label}
         title={label}
       >
-        <FiGlobe aria-hidden="true" />
+        <Flag lang={lang} />
         <span className="lang-switch__code" aria-hidden="true">
           {lang.toUpperCase()}
         </span>

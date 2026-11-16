@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { FiAward, FiBookOpen, FiCheckCircle, FiClock, FiLayers, FiMaximize, FiRepeat, FiSearch, FiUsers } from 'react-icons/fi';
 import ContactBlock from '../../components/public/ContactBlock';
-import Floral from '../../components/common/Floral';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
 import useMetaDescription from '../../hooks/useMetaDescription';
 import { APP_NAME } from '../../utils/brand';
@@ -33,8 +32,6 @@ export default function Landing() {
   return (
     <>
       <section className="hero card card--accent" aria-labelledby="hero-title">
-        <Floral name="rose" className="hero__floral hero__floral--rose floral--sway" />
-        <Floral name="daisy" className="hero__floral hero__floral--daisy floral--sway" />
         <div className="hero__body">
           <h1 id="hero-title" className="hero__title">
             {APP_NAME}

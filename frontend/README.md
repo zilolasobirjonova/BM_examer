@@ -509,6 +509,8 @@ Backend kontrakti: `backend/README.md` "Bosqich 14a". Yangi fayllar: `src/pages/
 
 ## Bosqich 15: xalqaro dizayn — rang sxemalari
 
+> **YANGILANDI (yagona palitra):** rang sxemalari (`emerald`, `rose`) va sxema tanlovi OLIB TASHLANDI; faqat ko'k-oltin (`blue`) qoldi, `data-scheme`, `bm_scheme` (eski qiymat e'tiborsiz), `SchemeRadioGroup`, gul bezaklari (`Floral`) yo'q. Tokenlar endi `:root[data-theme=dark|light]` bloklarida; dekor — `components/common/Decor.css`. Tema menyusida faqat rejim (Avto/Yorug'/Qorong'i); til menyusida bayroqlar (`components/layout/Flag.jsx`, inline SVG). Quyidagi bo'lim tarixiy.
+
 Sayt faqat pushti-gulli edi (qizlarga mo'ljallangan). Xalqaro auditoriya uchun NEYTRAL standart kerak bo'ldi, shuning uchun rejimdan (Avto/Yorug'/Qorong'i) MUSTAQIL ikkinchi o'q qo'shildi: **rang sxemasi**. "Pushti gul" o'chirilmadi — u uchinchi sxema sifatida qoldi (yuqoridagi "Pushti gul dizayni" bo'limi `rose` sxemasi uchun amal qiladi).
 
 ### Sxemalar
