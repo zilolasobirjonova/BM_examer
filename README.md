@@ -4,7 +4,7 @@ O'quvchilardan onlayn test olish uchun to'liq (fullstack) ilova: o'qituvchi test
 
 - **Backend:** Django 5 + Django REST Framework, JWT (simplejwt), SQLite
 - **Frontend:** React 18 + Vite (JavaScript), React Router, Axios, Recharts, KaTeX
-- **Til:** interfeys o'zbekcha; tema Avto (tizimga mos) / Yorug' / Qorong'i, sayt nomi va logotipni o'zgartirish mumkin ("Brendni o'zgartirish"), mobil/planshet/desktop uchun moslashuvchan
+- **Til:** interfeys o'zbekcha; tema Yorug' / Qorong'i (birinchi kirishda qurilma sozlamasidan, keyin tanlov saqlanadi), sayt nomi va logotipni o'zgartirish mumkin ("Brendni o'zgartirish"), mobil/planshet/desktop uchun moslashuvchan
 
 > Batafsil texnik hujjatlar: [`backend/README.md`](backend/README.md) (API, throttling, JWT, prod checklist) va [`frontend/README.md`](frontend/README.md) (qarorlar, a11y, bosqichma-bosqich o'zgarishlar, deploy sarlavhalari). Reja: [`development_plan.md`](development_plan.md).
 
@@ -54,7 +54,7 @@ O'quvchilardan onlayn test olish uchun to'liq (fullstack) ilova: o'qituvchi test
 - Foydalanuvchi yaratish, parolni tiklash (vaqtinchalik parol -> foydalanuvchi birinchi kirishda parolni majburan almashtiradi), ommaviy import.
 
 ### Hammasiga
-- Tema: **Avto / Yorug' / Qorong'i** (Navbar, kirish sahifalari va Profil'da), default Avto.
+- Tema: **Yorug' / Qorong'i** (bitta tugma: Navbar, kirish sahifalari va Profil'da); birinchi kirishda tizim sozlamasidan olinadi, keyin tanlov saqlanadi.
 
 ## Asosiy oqimlar
 

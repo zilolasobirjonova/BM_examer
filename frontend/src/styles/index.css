@@ -26,13 +26,13 @@
   --success-text: #86efac;
   --warning: #f59e0b;
   --warning-text: #fcd34d;
-  --info: #a78bfa; /* lavanda: ko'k va oltin aksentdan ajraladi */
-  --info-text: #c4b5fd;
+  --info: #38bdf8; /* osmon ko'k: yagona ko'k oila, --primary dan ochroq/yashilroq ton */
+  --info-text: #7dd3fc;
   /* RGB tripletlar: color-mix() ni bilmaydigan brauzerlar uchun fallback (rgb(var(--x-rgb) / 12%)) */
   --danger-rgb: 239 68 68;
   --success-rgb: 34 197 94;
   --warning-rgb: 245 158 11;
-  --info-rgb: 167 139 250;
+  --info-rgb: 56 189 248;
 
   /* Ko'k-oltin palitra (yagona): xalqaro neytral; sertifikat dizayni (#1e3a5f + #b8923a) bilan uyg'un. */
   --bg: #0b1220;
@@ -92,12 +92,12 @@
   --success-text: #166534;
   --warning: #d97706;
   --warning-text: #92400e;
-  --info: #7c3aed;
-  --info-text: #6d28d9;
+  --info: #0369a1;
+  --info-text: #075985;
   --danger-rgb: 220 38 38;
   --success-rgb: 22 163 74;
   --warning-rgb: 217 119 6;
-  --info-rgb: 124 58 237;
+  --info-rgb: 3 105 161;
 
   --bg: #f6f8fc;
   --bg-glow-1: rgba(42, 79, 168, 0.1);

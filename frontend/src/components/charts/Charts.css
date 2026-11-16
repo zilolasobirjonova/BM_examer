@@ -166,3 +166,10 @@
     width: 100%;
   }
 }
+
+/* Mobil: "Jadval ko'rinishi" tugmasi kamida 44px balandlikda. */
+@media (max-width: 560px) {
+  .chart-card__toggle {
+    min-height: 44px;
+  }
+}

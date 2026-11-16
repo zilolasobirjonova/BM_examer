@@ -97,3 +97,11 @@
     display: inline;
   }
 }
+
+/* Mobil: sahifalash tugmalari kamida 44px. */
+@media (max-width: 560px) {
+  .pagination__btn {
+    min-width: 44px;
+    height: 44px;
+  }
+}

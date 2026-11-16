@@ -41,6 +41,6 @@ export default {
   },
   appearance: {
     title: 'Appearance',
-    modeHint: 'Auto follows your device setting (light / dark) and changes along with it.',
+    modeHint: 'Your choice is saved. On first visit your device setting (light / dark) is used.',
   },
 };

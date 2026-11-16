@@ -421,8 +421,8 @@ function AppearanceCard() {
       </div>
       <p className="profile-hint">{t('layout.language.hint')}</p>
       <div className="profile-appearance__gap" />
-      <p className="profile-hint">{t('profile.appearance.modeHint')}</p>
       <ThemeRadioGroup heading />
+      <p className="profile-hint">{t('profile.appearance.modeHint')}</p>
     </section>
   );
 }

@@ -116,3 +116,23 @@
     min-width: 44px;
   }
 }
+
+/* Mobil tap-target (davomi): jadvaldagi raqam-havola (urinishlar soni), saralash tugmalari, logo.
+   Padding + teng manfiy margin: satr balandligi/joylashuv o'zgarmaydi, faqat bosiladigan maydon ~44px. */
+@media (max-width: 560px) {
+  .data-table__table td.is-num > a {
+    display: inline-block;
+    min-width: 44px;
+    padding-block: 12px;
+    margin-block: -12px;
+    text-align: right;
+  }
+  .data-table__sort {
+    padding: 12px 8px;
+    margin: -12px -8px;
+  }
+  .logo:not(.logo--lg) {
+    padding: 4px;
+    margin: -4px;
+  }
+}

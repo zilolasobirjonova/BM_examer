@@ -41,6 +41,6 @@ export default {
   },
   appearance: {
     title: "Ko'rinish",
-    modeHint: "Avto — qurilmangiz sozlamasiga (yorug' / qorong'i) mos keladi va u o'zgarsa birga o'zgaradi.",
+    modeHint: "Tanlovingiz saqlanadi. Birinchi kirishda qurilmangiz sozlamasi (yorug' / qorong'i) olinadi.",
   },
 };
