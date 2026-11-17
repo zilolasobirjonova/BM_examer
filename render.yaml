@@ -29,7 +29,7 @@ services:
     # migrate har ishga tushishda (idempotent); ensure_admin env bo'lmasa jim o'tadi.
     startCommand: >-
       python manage.py migrate --noinput &&
-      python manage.py ensure_admin &&
+      (python manage.py ensure_admin || echo "ensure_admin xato: BM_ADMIN_* ni tekshiring") &&
       gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --timeout 120 --access-logfile - --error-logfile -
     healthCheckPath: /healthz
     autoDeployTrigger: "off"   # avtomatik deploy o'chiq: deploy'ni qo'lda boshqarasiz (xohlasangiz "commit" qiling)

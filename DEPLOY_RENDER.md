@@ -26,12 +26,12 @@ nginx): `deploy/README.md`.
 
 1. Loyihani GitHub'ga yuklang (`.env`, `db.sqlite3`, `media/` `.gitignore` da; sir repoga tushmasin). *(Bu men qilmadim.)*
 2. Render Dashboard -> New -> **Blueprint** -> repo -> `render.yaml`. Uch resurs yaratiladi: `bm-examer-db`, `bm-examer-api`, `bm-examer`.
-3. Dashboard so'ragan `sync: false` qiymatlar (birinchi marta bo'sh qoldirsangiz bo'ladi, keyin to'ldiring):
-   `VITE_API_URL`, `DJANGO_CORS_ALLOWED_ORIGINS`, `SITE_URL`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `BM_ADMIN_USERNAME`, `BM_ADMIN_PASSWORD`.
+3. Dashboard so'ragan `sync: false` qiymatlar. `VITE_API_URL` BO'SH QOLMASIN (bo'sh bo'lsa frontend build yiqiladi): birinchi marta vaqtinchalik `https://placeholder.onrender.com/api` kiriting, API URL ma'lum bo'lgach to'g'rilab qayta deploy qiling. Qolganlarini (`DJANGO_CORS_ALLOWED_ORIGINS`, `SITE_URL`, `DJANGO_CSRF_TRUSTED_ORIGINS`) bo'sh qoldirsangiz bo'ladi, keyin to'ldiring. `BM_ADMIN_USERNAME` va `BM_ADMIN_PASSWORD` ni darhol kiriting (5-qadam).
 4. Birinchi deploy tugagach URL'larni bilasiz (masalan `https://bm-examer-api.onrender.com`, `https://bm-examer.onrender.com`). Quyidagilarni kiriting va ikkala servisni **qayta deploy** qiling (VITE_ build vaqtida kiradi):
    - frontend: `VITE_API_URL=https://bm-examer-api.onrender.com/api`
    - backend: `DJANGO_CORS_ALLOWED_ORIGINS=https://bm-examer.onrender.com`, `SITE_URL=https://bm-examer.onrender.com`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://bm-examer-api.onrender.com`
-5. Birinchi admin: backend env'ga `BM_ADMIN_USERNAME` va kuchli `BM_ADMIN_PASSWORD` (Django validatoridan o'tishi shart) kiriting -> deploy. `ensure_admin` role=admin yaratadi, kirgach parol almashtirish majburiy. **Keyin `BM_ADMIN_PASSWORD` ni o'chiring.** Mavjud foydalanuvchi paroli hech qachon o'zgartirilmaydi. `createsuperuser` ishlatmang: u role=student beradi.
+5. Birinchi admin: backend env'ga `BM_ADMIN_USERNAME` va kuchli `BM_ADMIN_PASSWORD` (Django validatoridan o'tishi shart) kiriting -> deploy. `ensure_admin` role=admin yaratadi, kirgach parol almashtirish majburiy. Parol Django validatoridan o'tmasa yoki `BM_ADMIN_USERNAME` mavjud admin bo'lmagan foydalanuvchiga to'g'ri kelsa, `ensure_admin` xato chiqaradi: servis baribir ko'tariladi (start buyrug'ida `|| true`), lekin admin yaratilmaydi: Logs'da "ensure_admin" xatosini qidiring. **Keyin `BM_ADMIN_PASSWORD` ni o'chiring.** Mavjud foydalanuvchi paroli hech qachon o'zgartirilmaydi. `createsuperuser` ishlatmang: u role=student beradi.
+   **Birinchi deployda tekshiring (lokalda sinab bo'lmagan):** (a) `/healthz` Render health-check'dan 400 (`DisallowedHost`) bermayaptimi, bersa `DJANGO_ALLOWED_HOSTS=.onrender.com` qo'shing; (b) Python 3.14 qabul qilinmasa `PYTHON_VERSION` ni `3.13.x` ga tushiring; (c) bazadagi migratsiya va ilova Postgres'da birinchi marta ishlaydi (testlar faqat SQLite'da yurgan): asosiy oqimlarni (login, test yaratish, imtihon, natija) qo'lda bir marta o'ting; (d) throttle hamma uchun bitta IP deb hisoblasa `DJANGO_NUM_PROXIES=2`.
 6. HSTS: hammasi ishlagach `DJANGO_SECURE_HSTS_SECONDS` ni `300` dan `31536000` ga ko'taring (qaytarib bo'lmaydi: avval sinang).
 
 ## 4. Env o'zgaruvchilar
@@ -51,7 +51,10 @@ nginx): `deploy/README.md`.
 | `DJANGO_SERVE_MEDIA` | api | `1` (nginx/CDN yo'q) |
 | `EXAM_LEAVE_LIMIT` | api | 1..10, default 2 (`ISHGA_TUSHIRISH.bat` lokalda 3 qo'yadi; prodda kerak bo'lsa qo'ying) |
 | `BM_ADMIN_USERNAME/PASSWORD/EMAIL` | api | birinchi admin (yuqorida) |
-| `DJANGO_THROTTLE_*`, `DJANGO_LOG_LEVEL`, `SENTRY_DSN` | api | ixtiyoriy, `backend/.env.example` |
+| `DJANGO_THROTTLE_*`, `DJANGO_LOG_LEVEL`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE` | api | ixtiyoriy, `backend/.env.example` |
+| `DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS`, `DJANGO_SECURE_HSTS_PRELOAD` | api | ixtiyoriy (`check --deploy` W005/W021 ni yopadi). Preload qaytarib bo'lmaydi: faqat o'z domeningiz bo'lib, hamma subdomen HTTPS ekaniga ishonsangiz yoqing; `*.onrender.com` da yoqmang |
+| `RENDER_EXTERNAL_HOSTNAME` | api | Render o'zi beradi (qo'lda kiritmang) |
+| `VITE_SITE_URL` | frontend | ixtiyoriy: ommaviy saytning to'liq URL'i (og:image uchun) |
 | `WEB_CONCURRENCY`, `PYTHON_VERSION` | api | gunicorn worker soni; Python (3.14 qo'llanmasa 3.13) |
 | `VITE_API_URL` | frontend | `https://<api>.onrender.com/api` (majburiy: bo'lmasa build yiqiladi) |
 | `VITE_CONTACT_*`, `VITE_APP_NAME` | frontend | ixtiyoriy |
