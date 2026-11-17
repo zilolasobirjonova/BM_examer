@@ -84,6 +84,70 @@
   font-size: 0.92rem;
 }
 
+.auth-form__aside {
+  display: flex;
+  justify-content: flex-end;
+  margin: -6px 0 -4px;
+}
+.auth-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.auth-card__footer .auth-link {
+  justify-content: center;
+}
+
+.auth-info {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.auth-info__title {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.auth-info__text {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+.auth-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.auth-contact__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.auth-contact__item:hover {
+  border-color: var(--border-strong);
+}
+.auth-contact__item svg {
+  flex: none;
+  color: var(--primary);
+}
+.auth-contact__kind {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
 .role-picker {
   margin: 0;
   padding: 0;

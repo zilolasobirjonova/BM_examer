@@ -84,6 +84,11 @@ export default function Login() {
           onChange={onChange}
           error={fieldErrors.password}
         />
+        <div className="auth-form__aside">
+          <Link to="/forgot-password" className="auth-link">
+            {t('auth.login.forgot')}
+          </Link>
+        </div>
         <Button type="submit" size="lg" fullWidth loading={submitting}>
           {t('auth.login.submit')}
         </Button>

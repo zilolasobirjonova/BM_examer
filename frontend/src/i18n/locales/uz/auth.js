@@ -12,6 +12,20 @@ export default {
     usernameRequired: 'Login kiritilishi shart.',
     passwordRequired: 'Parol kiritilishi shart.',
     welcome: 'Xush kelibsiz, {name}!',
+    forgot: 'Parolni unutdingizmi?',
+  },
+  forgot: {
+    docTitle: 'Parolni unutdingizmi?',
+    title: 'Parolni unutdingizmi?',
+    subtitle: "Parolni faqat administrator tiklaydi. Elektron pochta orqali tiklash yo'q.",
+    studentTitle: "O'quvchi bo'lsangiz",
+    studentText:
+      "O'qituvchingiz yoki maktab administratoriga murojaat qiling. U parolingizni tiklab, vaqtinchalik parol beradi. Shu parol bilan kirgach, yangi parol qo'yishingiz so'raladi.",
+    teacherTitle: "O'qituvchi bo'lsangiz",
+    teacherText: 'Sayt administratoriga murojaat qiling.',
+    contactTitle: "Administrator bilan bog'lanish",
+    phone: 'Telefon',
+    back: 'Login sahifasiga qaytish',
   },
   register: {
     docTitle: "Ro'yxatdan o'tish",

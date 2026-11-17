@@ -291,6 +291,7 @@ Qisqacha:
 2. **Logotip:** `frontend/public/logo.svg` ni o'z logotipingiz bilan almashtiring (kvadrat, yumaloq burchakli, ~64x64 viewBox; navbar, login va favicon shu fayldan). PNG ikonkalarni (`public/icons/icon-192.png`, `icon-512.png`, `maskable-512.png`, `apple-touch-icon-180.png`) shu logotipdan yangidan tayyorlab, nomini o'zgartirmay almashtiring.
 3. **Ranglar:** dizayn tokenlari `frontend/src/styles/index.css` boshida (`:root[data-theme='dark']` va `[data-theme='light']`): `--primary`, `--gradient`, `--bg`, `--chart-N` va h.k. Ikkala mavzuni o'zgartiring va kontrastni (matn >= 4.5:1) tekshiring. Brauzer paneli rangi: `index.html` dagi `theme-color`, `frontend/src/utils/theme.js` (`THEME_COLORS`), `public/theme-init.js`, `manifest.webmanifest` (`theme_color`).
 4. Ixtiyoriy: `VITE_SITE_URL=https://domen.uz` — `og:image` uchun. `description` matni `index.html` da.
+5. **Parolni unutdingizmi?** `/login` da havola `/forgot-password` sahifasiga olib boradi: parolni faqat administrator tiklaydi (email orqali tiklash yo'q); aloqa `VITE_CONTACT_*` dan (bo'sh bo'lsa ko'rsatilmaydi).
 
 ## GitHub'ga yuklash
 

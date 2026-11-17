@@ -12,6 +12,20 @@ export default {
     usernameRequired: 'Username is required.',
     passwordRequired: 'Password is required.',
     welcome: 'Welcome, {name}!',
+    forgot: 'Forgot your password?',
+  },
+  forgot: {
+    docTitle: 'Forgot your password?',
+    title: 'Forgot your password?',
+    subtitle: 'Only an administrator can reset your password. There is no reset by email.',
+    studentTitle: 'If you are a student',
+    studentText:
+      'Contact your teacher or the school administrator. They will reset your password and give you a temporary one. After you sign in with it, you will be asked to set a new password.',
+    teacherTitle: 'If you are a teacher',
+    teacherText: 'Contact the site administrator.',
+    contactTitle: 'Contact the administrator',
+    phone: 'Phone',
+    back: 'Back to sign in',
   },
   register: {
     docTitle: 'Sign up',

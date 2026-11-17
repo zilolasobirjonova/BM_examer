@@ -11,6 +11,7 @@ import RootRoute from './components/routing/RootRoute';
 import PublicLayout from './components/public/PublicLayout';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
+import ForgotPassword from './pages/auth/ForgotPassword';
 import ChangePassword from './pages/auth/ChangePassword';
 import { ExamSkeleton } from './components/common/PageSkeleton';
 import NotFound from './pages/NotFound';
@@ -75,6 +76,7 @@ export default function App() {
         <Route element={<PublicOnlyRoute />}>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
         </Route>
 
         <Route element={<ProtectedRoute />}>
