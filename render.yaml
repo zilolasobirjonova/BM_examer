@@ -15,6 +15,7 @@ databases:
     databaseName: bm_examer
     user: bm_examer
     plan: free            # production: basic-256mb yoki yuqori (free 30 kundan keyin o'chadi)
+    region: frankfurt     # web service bilan BIR XIL region (ichki host faqat bir regionda ishlaydi)
     ipAllowList: []       # tashqaridan ulanish yopiq; kerak bo'lsa Dashboard'dan o'z IP'ingizni qo'shing
 
 services:
