@@ -33,7 +33,7 @@ services:
       (python manage.py ensure_admin || echo "ensure_admin xato: BM_ADMIN_* ni tekshiring") &&
       gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --timeout 120 --access-logfile - --error-logfile -
     healthCheckPath: /healthz
-    autoDeployTrigger: "off"   # avtomatik deploy o'chiq: deploy'ni qo'lda boshqarasiz (xohlasangiz "commit" qiling)
+    autoDeployTrigger: commit  # main branch'ga har push'da avtomatik deploy (o'chirish uchun "off")
     envVars:
       - key: PYTHON_VERSION
         value: 3.14.0     # loyiha 3.14 da yozilgan; Render qo'llamasa 3.13.x ga tushiring (Dockerfile ham 3.14)
@@ -84,6 +84,7 @@ services:
   - type: web
     name: bm-examer
     runtime: static
+    autoDeployTrigger: commit  # main branch'ga har push'da avtomatik deploy
     rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: dist

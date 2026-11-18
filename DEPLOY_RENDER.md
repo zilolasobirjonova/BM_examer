@@ -99,4 +99,4 @@ Maxfiy qiymatlar faqat Dashboard'da; `render.yaml` da haqiqiy sir yo'q.
 
 ## 8. Yangilash
 
-`git push` -> (autoDeploy o'chiq) Dashboard'da "Manual Deploy". Migratsiya har start'da bajariladi. Migratsiyali yangilanishdan oldin Postgres zaxirasi (pullik planda Render backups; free'da yo'q).
+`git push` -> Render avtomatik deploy qiladi (`autoDeployTrigger: commit`, main branch). Eslatma: har push ishlayotgan serverni qayta ishga tushiradi (bepul planda 1-2 daqiqa uzilish); imtihon paytida push qilmang. Migratsiya har start'da bajariladi. Migratsiyali yangilanishdan oldin Postgres zaxirasi (pullik planda Render backups; free'da yo'q).
