@@ -64,6 +64,7 @@ Maxfiy qiymatlar faqat Dashboard'da; `render.yaml` da haqiqiy sir yo'q.
 ## 5. Boshlang'ich ma'lumot
 
 - Demo hisoblar (`DEMO_LOGINS.txt`) prodda **yaratilmaydi**: ular lokal skriptlarda, deploy buyruqlarida yo'q.
+- **Olimpiada testlari avtomatik (free'da tavsiya):** admin panelda `oqituvchi` nomli o'qituvchi yarating (Foydalanuvchilar -> yaratish), keyin serverni qayta ishga tushiring: `startCommand` `BM_SEED_TEACHER` (default `oqituvchi`) o'qituvchisi uchun `seed_olympiad_tests --activate` ni bajaradi (idempotent, mavjudini o'tkazib yuboradi; o'qituvchi topilmasa faqat logga yozadi). Boshqa username kerak bo'lsa shu env'ni o'zgartiring, o'chirish uchun bo'sh qoldiring.
 - Fanlar/testlar (o'qituvchi hisobi kerak; avval admin orqali o'qituvchi yarating). Free'da Shell yo'q: komputeringizdan prod DB'ga **tashqi ulanish URL'i** bilan (Postgres `ipAllowList` ga o'z IP'ingizni qo'shing):
   ```
   cd backend
