@@ -178,3 +178,37 @@ class EnsureAdminTests(TestCase):
         with self.assertRaises(CommandError):
             self.run_cmd(BM_ADMIN_USERNAME='boss', BM_ADMIN_PASSWORD='12345678')
         self.assertFalse(get_user_model().objects.exists())
+
+
+class ResetPasswordsTests(TestCase):
+    def run_cmd(self, **env):
+        env = {'BM_RESET_USERS': '', 'BM_RESET_PASSWORD': '', **env}
+        out = StringIO()
+        with mock.patch.dict(os.environ, env):
+            call_command('reset_passwords', stdout=out, stderr=StringIO())
+        return out.getvalue()
+
+    def test_skipped_without_env(self):
+        User = get_user_model()
+        User.objects.create_user('boss', password='old-Pass-123x', role='admin')
+        self.run_cmd()
+        self.assertTrue(User.objects.get(username='boss').check_password('old-Pass-123x'))
+
+    def test_resets_listed_users_and_forces_change(self):
+        User = get_user_model()
+        User.objects.create_user('boss', password='old-Pass-123x', role='admin')
+        User.objects.create_user('teach', password='old-Pass-456y', role='teacher')
+        User.objects.create_user('other', password='old-Pass-789z', role='student')
+        self.run_cmd(BM_RESET_USERS='Boss, teach, ghost', BM_RESET_PASSWORD='Zq9-long-Pass-47')
+        for name in ('boss', 'teach'):
+            u = User.objects.get(username=name)
+            self.assertTrue(u.check_password('Zq9-long-Pass-47'))
+            self.assertTrue(u.must_change_password)
+        self.assertTrue(User.objects.get(username='other').check_password('old-Pass-789z'))
+
+    def test_weak_password_rejected(self):
+        User = get_user_model()
+        User.objects.create_user('boss', password='old-Pass-123x', role='admin')
+        with self.assertRaises(CommandError):
+            self.run_cmd(BM_RESET_USERS='boss', BM_RESET_PASSWORD='12345678')
+        self.assertTrue(User.objects.get(username='boss').check_password('old-Pass-123x'))
