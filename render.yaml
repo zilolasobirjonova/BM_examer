@@ -31,7 +31,6 @@ services:
     startCommand: >-
       python manage.py migrate --noinput &&
       (python manage.py ensure_admin || echo "ensure_admin xato: BM_ADMIN_* ni tekshiring") &&
-      (python manage.py reset_passwords || echo "reset_passwords xato: BM_RESET_* ni tekshiring") &&
       (if [ -n "$BM_SEED_TEACHER" ]; then python manage.py seed_olympiad_tests --teacher "$BM_SEED_TEACHER" --activate || echo "seed xato: '$BM_SEED_TEACHER' nomli faol o'qituvchi bormi?"; fi) &&
       gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --timeout 120 --access-logfile - --error-logfile -
     healthCheckPath: /healthz
@@ -69,12 +68,6 @@ services:
         sync: false
       - key: BM_ADMIN_PASSWORD
         sync: false
-      # ---- BIR MARTALIK parol tiklash (parol esdan chiqqanda). Render BM_RESET_PASSWORD ni o'zi yaratadi:
-      # Dashboard -> Environment -> BM_RESET_PASSWORD (ko'z belgisi). Kirgach yangi parol so'raladi. Ishlatgach OLIB TASHLANG.
-      - key: BM_RESET_USERS
-        value: admin_zilola,oqituvchi
-      - key: BM_RESET_PASSWORD
-        generateValue: true
       # ---- Olimpiada testlari (Matematika/Ingliz/Rus, 1-11 sinf, 30 savol, jami 50 ball) ----
       # Har ishga tushishda: shu username'li FAOL o'qituvchi bo'lsa testlarni yaratadi (idempotent: mavjudini o'tkazadi).
       # O'qituvchi yo'q bo'lsa xato faqat logga yoziladi, server baribir ko'tariladi. O'chirish uchun qiymatni bo'sh qiling.
