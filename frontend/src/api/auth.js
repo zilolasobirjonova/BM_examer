@@ -2,11 +2,15 @@ import client, { UPLOAD_TIMEOUT_MS } from './client';
 import tokenStorage from './tokenStorage';
 
 // Login/register: Authorization header yuborilmaydi va 401 da refresh urinilmaydi (skipAuth).
+// Uxlab yotgan (bepul hosting) server uyg'onishi ~50 s oladi: login/register uchun umumiy 20 s chegarasi yetmaydi.
+export const COLD_START_TIMEOUT_MS = 90000;
+
 export const login = (username, password) =>
-  client.post('/auth/login/', { username, password }, { skipAuth: true }).then((r) => r.data);
+  client.post('/auth/login/', { username, password }, { skipAuth: true, timeout: COLD_START_TIMEOUT_MS }).then((r) => r.data);
 
 // payload: username, password, role, first_name?, last_name?, email?, phone?, `grade_level?` (1..11; faqat o'quvchi — Bosqich 12b).
-export const register = (payload) => client.post('/auth/register/', payload, { skipAuth: true }).then((r) => r.data);
+export const register = (payload) =>
+  client.post('/auth/register/', payload, { skipAuth: true, timeout: COLD_START_TIMEOUT_MS }).then((r) => r.data);
 
 // Faqat student. Javob: yangilangan profil (teacher_request: 'pending'). 409 already_requested.
 export const requestTeacher = () => client.post('/auth/request-teacher/').then((r) => r.data);

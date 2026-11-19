@@ -10,9 +10,11 @@ import './styles/index.css';
 import './styles/pages.css';
 import './components/common/Decor.css';
 import { installGlobalErrorHandlers } from './utils/globalErrors';
+import { wakeServer } from './utils/wakeServer';
 import { I18nProvider, initI18n } from './i18n';
 
 installGlobalErrorHandlers();
+wakeServer(); // uxlab yotgan (bepul hosting) serverni oldindan uyg'otadi
 
 // Til paketi (uz/ru/en chunk) render'dan OLDIN yuklanadi: birinchi paintda kalit nomlari yoki boshqa til miltillamaydi.
 initI18n()
